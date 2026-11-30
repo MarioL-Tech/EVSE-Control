@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 00:11 (Europe/Vienna)
+
+- `AGENTS.md` auf dauerhafte Arbeitsregeln, Freigabegrenzen und technische
+  Vorgaben gekürzt. Verlauf und datierte Nachweise gehören ins Changelog,
+  Auftragsstand und Abnahmenachweise in die Aufgabencheckliste. Die
+  [bisherige Fassung](https://github.com/MarioL-Tech/EVSE-Control/blob/1686ff055da5e24729bfd410c9122313f8474818/AGENTS.md)
+  bleibt in Git nachvollziehbar. Keine Änderung an der Projektsoftware.
+
 ## 2026-11-27 01:02 (Europe/Vienna)
 
 - Nach unabhängig bestandenem E3 genau einen nicht-Draft-Gesamt-PR
