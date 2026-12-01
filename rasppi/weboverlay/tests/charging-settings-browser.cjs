@@ -83,6 +83,15 @@ const defaults = () => {
     await page.waitForFunction(() => !document.getElementById('env-fields').disabled);
     assert.equal(await page.locator('.env-service-category[open]').count(), 0, 'Service categories start collapsed');
     assert.equal(await page.locator('#env-services [data-service]').count(), 4, 'All four service names are present');
+    const categories = page.locator('.setting-category > summary');
+    assert.deepEqual(await categories.allTextContents(), ['Ladeprofile','RFID-Karten','Dienstkonfiguration (.env)','Darstellung']);
+    for (const summary of await categories.all()) {
+      await summary.focus(); await summary.press('Enter');
+      assert(!await summary.evaluate(el => el.parentElement.open));
+      await summary.click();
+      assert(await summary.evaluate(el => el.parentElement.open));
+    }
+    for (const summary of await page.locator('.env-service-category > summary').all()) assert(await summary.isVisible());
     assert(!await page.locator('#env-form').isVisible());
     await page.locator('[data-service="weboverlay"] > summary').click();
     await page.locator('.env-group > summary').click();
@@ -145,8 +154,12 @@ const defaults = () => {
     for (const [from, to] of [['07:15', '09:00'], ['22:30', '06:00']]) {
       await page.locator('#charging-add-window').click();
       assert(await page.locator('#charging-save').isDisabled(), 'New incomplete window is a genuinely invalid draft');
+      const examples = page.locator('.charging-window').last().locator('.time-example:visible');
+      assert.equal(await examples.count(), 2);
       await page.locator('.charging-window').last().locator('[data-time="from"]').fill(from);
+      assert.equal(await examples.count(), 1);
       await page.locator('.charging-window').last().locator('[data-time="to"]').fill(to);
+      assert.equal(await examples.count(), 0);
     }
     const secondWindow = page.locator('.charging-window').last();
     await secondWindow.locator('[data-time="to"]').fill('22:30');

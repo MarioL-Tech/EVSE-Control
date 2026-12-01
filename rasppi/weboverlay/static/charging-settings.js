@@ -164,6 +164,14 @@
       const input = element('input'); input.type = 'time'; input.required = true;
       input.id = `charging-time-${seq}-${key}`; input.dataset.time = key; input.value = value[key];
       place(row, input, title, key === 'from' ? 'Beginn am gewählten Wochentag (Ortszeit Wien).' : 'Liegt das Ende vor dem Beginn, endet das Zeitfenster am Folgetag.');
+      // Native time controls ignore placeholder. Keep the picker and its
+      // keyboard behavior; show an example beside the label, never a default.
+      const example = element('small', key === 'from' ? 'z. B. 07:30' : 'z. B. 09:00');
+      example.className = 'time-example';
+      input.parentElement.querySelector('label').append(' ', example);
+      const updateExample = () => { example.hidden = input.value !== ''; };
+      input.addEventListener('input', updateExample);
+      updateExample();
     }
     const remove = element('button', 'Entfernen'); remove.type = 'button';
     remove.addEventListener('click', () => { row.remove(); mark(); add.focus(); }); row.append(remove); windows.append(row);

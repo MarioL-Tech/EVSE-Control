@@ -56,6 +56,7 @@ function envelope(r = result(), command = null) {
             ...unavailable, status: postMode === '400' ? 'invalid' : 'forbidden'
           } });
           if (postMode === 'unknown') return route.fulfill({ json: { ...unavailable, status: 'outcome_unknown', command_sent: true } });
+          if (posts <= 2 && ['lock','unlock'].includes(body.operation)) getMode = 'offline';
           return route.fulfill({ json: envelope(current, result({ operation: body.operation, status: 'acknowledged', command_sent: true })) });
         }
         gets++;
@@ -104,16 +105,19 @@ function envelope(r = result(), command = null) {
       assert.equal(posts, 1);
       if (!settings) {
         assert.equal(bodies.at(-1).operation, 'lock');
-        assert.equal(await root.getAttribute('data-target'), 'inactive', 'Lock ACK cannot change the inspected target');
+        assert.equal(await root.getAttribute('data-target'), 'unknown', 'No new toggle direction from a pre-command inspection');
+        assert(await action.isDisabled());
         current = result({ state: { ...result().state, antitheft: true } });
+        getMode = 'ok';
         await page.waitForFunction(() => document.getElementById('esp32-control').dataset.target === 'active');
         assert.equal(await root.getAttribute('data-target'), 'active', 'Unlock direction requires a fresh observed active state');
         await action.tap();
-        await page.waitForFunction(() => !document.getElementById('esp32-toggle').disabled);
+        await page.waitForFunction(() => document.getElementById('esp32-control').dataset.target === 'unknown' &&
+          document.getElementById('esp32-result').textContent.includes('Firmware bestätigt'));
         assert.equal(posts, 2, 'One explicit touch sends one unlock');
         assert.equal(bodies.at(-1).operation, 'unlock');
         assert.match(await resultText.innerText(), /Keine mechanische Bestätigung/);
-        assert.equal(await root.getAttribute('data-target'), 'active', 'ACK without a changed inspection does not claim an unlock');
+        assert(await action.isDisabled(), 'Next toggle waits for a new independent inspection');
       }
       getMode = 'offline';
       if (settings) await page.waitForFunction(id => document.getElementById(id).textContent.includes('nicht verfügbar'), prefix + 'status');

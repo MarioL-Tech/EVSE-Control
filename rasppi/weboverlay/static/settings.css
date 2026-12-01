@@ -2,6 +2,10 @@
 .settings-main .section-intro { color: var(--muted); margin: .35rem 0 1rem; max-width: 70ch; }
 .settings-main .eyebrow { color: var(--blue); }
 .settings-main .card h2 { font-size: 1.18rem; }
+.settings-main .time-example { color: var(--muted); font-weight: normal; white-space: nowrap; }
+.settings-main .setting-category > summary { cursor: pointer; min-height: 44px; padding: 8px 0; }
+.settings-main .setting-category > summary::marker { color: var(--accent); }
+.settings-main .setting-category > summary h2 { display: inline; }
 .settings-main #charging-fields, .settings-main #env-fields { min-width: 0; padding: 0; margin: 12px 0; border: 0; }
 .settings-main .settings-group-title, .settings-main .setting-heading strong { font-size: .88rem; margin: 0; }
 .settings-main .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -14,7 +18,7 @@
 .settings-main .env-service-category { border: 1px solid var(--border); border-radius: 7px; margin-top: 7px; padding: 0 12px; background: var(--surface); }
 .settings-main .env-services { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
 .settings-main .env-service-category { min-width: 0; }
-.settings-main .env-service-category[data-selected=true] { border-color: var(--accent); background: var(--accent-soft); }
+.settings-main .env-service-category[data-selected][open] { border-color: var(--accent); background: var(--surface-top); }
 .settings-main .setting-help:hover > summary::before, .settings-main .setting-help:focus-within > summary::before { color: var(--on-accent); background: var(--accent); }
 .settings-main .charging-profile > summary::marker, .settings-main .env-group > summary::marker { color: var(--accent); }
 .settings-main .settings-grid, .settings-main .charging-profile-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 20px; align-items: start; }

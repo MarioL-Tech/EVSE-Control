@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-01 02:22 (Europe/Vienna)
+
+- Vier aufklappbare Settings-Kategorien; jede Dienstliste startet zugeklappt.
+  Leere Zeitfelder zeigen Beispiele ohne vorbelegten Wert. Im Docker-Browser
+  Eingabe, Konflikte, Kategoriebedienung und 37 Themefälle geprüft.
+- Ein Schlossauftrag sperrt den nächsten Klick bis zu einer neuen Inspektion.
+  Die vor dem Schreiben ermittelte Zielrichtung gilt nicht als Wirkung.
+  Beide Richtungen im Browser mit simuliertem Gateway geprüft, ohne Hardware.
+- A2: Der unabhängige Prüfer bestätigt den Kaltstartnachweis für beide
+  Kalenderkurven auf `20e4e6d`. Begründete Nichtänderungen im Reader,
+  Storage, Gateway, Firmware und Stack gesondert dokumentiert.
+
 ## 2026-12-01 02:10 (Europe/Vienna)
 
 - Alle 71 bearbeitbaren Dienstfelder über echten Browser und PHP gespeichert,

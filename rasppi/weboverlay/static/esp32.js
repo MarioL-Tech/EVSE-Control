@@ -120,7 +120,9 @@
         if (gen !== generation || !allowed()) return;
         if (!validateEnvelope(e)) throw new Error('invalid');
         fresh.clear(); csrf = null;
-        if (response.ok && e.status === 'ok' && e.inspection && e.inspection.operation === 'inspect') {
+        // A setter POST carries the server's *pre-command* inspection. Never
+        // use it to pick the next toggle direction, even on a firmware ACK.
+        if ((!post || settings) && response.ok && e.status === 'ok' && e.inspection && e.inspection.operation === 'inspect') {
           fresh.set(e.inspection, w, m, clockEpoch); csrf = e.csrf;
         }
         if (post) {
