@@ -1,1 +1,1 @@
-Gesamtprüfung: unvollständiges PV-Profil, echter Settings-Save, Zeitplan, Hauswertausfall mit Schutz-Stop, manuelle Priorität und befristete PTY-Kette.
+Gesamtprüfung: eindeutiger Archivzeitraum und PWA v33; beide GUI-Durchgänge und die erweiterte Steuerungs-/PTY-Kette.

@@ -228,7 +228,8 @@ async function interactions(page, name, observed, shot, touch) {
     const request = page.waitForResponse(r => new URL(r.url()).pathname === '/api/history' && new URL(r.url()).searchParams.get('date') === '2024-01-02T12:00');
     await page.locator('#calendar-date').fill('2024-01-02T12:00');
     await page.locator('#calendar-date').dispatchEvent('change'); await request;
-    if (!negative) await page.waitForFunction(() => document.getElementById('history-source').dataset.historyStatus === 'ok' && document.querySelector('.chart-line'));
+    if (!negative) await page.waitForFunction(() => document.getElementById('history-source').dataset.historyStatus === 'ok' && document.querySelector('.chart-line') &&
+      /02\. (Jänner|Januar) 2024/.test(document.getElementById('calendar-label').textContent));
     else await page.waitForFunction(() => /nicht verfügbar/.test(document.getElementById('calendar-label').textContent) &&
       document.getElementById('history-source').dataset.historyStatus === 'unavailable');
     if (name === 'diagrams' && !negative) await page.waitForFunction(() => {

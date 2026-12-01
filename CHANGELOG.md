@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-01 03:16 (Europe/Vienna)
+
+- Unabhängige Sichtprüfung fand im Stundenarchiv zwei mehrdeutige numerische
+  Datumsformate: Der native Picker richtet sich nach dem Gerät. Die geladene
+  Zeitspanne schreibt den Monat jetzt aus und behält beide UTC-Offsets bei.
+  Keine Änderung an Auswahlwert, Abfragegrenzen oder Verdichtung. PWA v33.
+- 34 Kalenderfälle, PWA-Generationswechsel und zwei Browserläufe mit je
+  16 Zellen auf dem Kandidaten bestanden; mobile befüllte Archivansicht
+  tatsächlich angesehen. Unabhängige Nachsicht der Änderung steht separat aus.
+- Gehosteter Vorstand `1f50a06`: beide Webjobs vollständig grün, zwei
+  GUI-Archivdownloads und Startplan per SHA-256 bestätigt. Beide Manifeste
+  enthalten alle 16 Zellen und ihre referenzierten Bilder. Startplan: genau
+  eine `bin/.env` (0600), Inhalt identisch zum Git-Beispielblob. Kein Deployment.
+
 ## 2026-12-01 03:11 (Europe/Vienna)
 
 - B2/B3-Fixture beginnt mit unvollständigem PV-Entwurf. Auswahl darf

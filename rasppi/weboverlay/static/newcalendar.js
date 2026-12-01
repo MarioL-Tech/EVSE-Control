@@ -295,7 +295,7 @@
       ...(compact ? ['hour', 'day'].includes(period) ? { hour: '2-digit', minute: '2-digit' }
         : { day: '2-digit', month: '2-digit', ...(period === 'custom' ? { year: '2-digit' } : {}) }
         : period === 'hour' ? { hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' }
-        : period === 'day' ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' }
+        : period === 'day' || period === 'range' ? { day: '2-digit', month: period === 'range' ? 'long' : '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' }
           : { day: '2-digit', month: '2-digit', year: 'numeric' }) }));
     return timeFormats.get(key).format(t);
   }
@@ -394,7 +394,9 @@
         ? `KW ${batch.selection.date.slice(6)} · ${batch.selection.date.slice(0, 4)}`
         : ['day', 'month'].includes(period) ? new Intl.DateTimeFormat('de-AT', { timeZone: ZONE,
           ...(period === 'day' ? { dateStyle: 'long' } : { month: 'long', year: 'numeric' }) }).format(utc(batch.range.from))
-          : `${axisLabel(utc(batch.range.from), 'day')} – ${axisLabel(utc(batch.range.to), 'day')}`;
+          // Native pickers use the device locale. Spell out the month so
+          // 01/02 cannot be misread, and retain both offsets across DST.
+          : `${axisLabel(utc(batch.range.from), 'range')} – ${axisLabel(utc(batch.range.to), 'range')}`;
       label.textContent = `${title} · ${ZONE}`;
       controls(); publish(batch.range);
     }
