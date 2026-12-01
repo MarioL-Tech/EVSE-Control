@@ -1,1 +1,1 @@
-Gesamtprüfung: kurze Regler- und Profilmeldungen, Browser/PTY und PWA v36.
+Gesamtprüfung: PWA v36, einmalige Browser-POST-Antworten und tatsächliche PTY-Frames.

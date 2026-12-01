@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 04:20 (Europe/Vienna)
+
+- CI: Chromium lieferte dem Test den Antwortkörper eines Modus-POST über das
+  Debugprotokoll nicht mehr. Die Fixture liest jetzt im Browser einen Klon
+  der originalen Antwort und übernimmt nur die geprüften Felder. Kein zweiter
+  HTTP-Aufruf, kein Mock der Antwort; Status, IDs, UI-Beobachtungen und die
+  exakte PTY-Schreibfolge bleiben Pflicht. Positive/negative Streamprobe mit
+  echtem Chromium und lokalem HTTP im isolierten Container bestanden. Keine
+  Produktionsänderung.
+
 ## 2026-12-01 04:08 (Europe/Vienna)
 
 - Zweite Sichtprüfung: Der Readerstatus war gekürzt, aber die getrennte

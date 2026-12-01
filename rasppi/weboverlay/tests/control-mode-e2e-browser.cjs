@@ -8,6 +8,35 @@ const assert = require('node:assert/strict');
     const posts = [];
     page.on('request', r => { if (r.method() === 'POST') posts.push(new URL(r.url()).pathname); });
     page.setDefaultTimeout(15000);
+    // CDP's response.json() can lose a completed stream. Observe one clone in
+    // the actual page instead; never replay a request or replace its response.
+    await page.addInitScript(() => {
+      const send = window.fetch.bind(window);
+      let armed = null;
+      window.armPost = path => { armed = path; window.postReceipt = null; };
+      window.fetch = function(input, init) {
+        const request = send(input, init);
+        if (armed !== null && init?.method === 'POST' && new URL(input, location.href).pathname === armed) {
+          armed = null;
+          request.then(r => r.clone().json().then(b => {
+            // Only assertion fields from the synthetic response, never CSRF.
+            window.postReceipt = { http: r.status, status: b.status,
+              activation: b.activation && { id: b.activation.id, mode: b.activation.mode },
+              command: b.command && { operation: b.command.operation, write: {
+                status: b.command.write?.status, acknowledged: b.command.write?.acknowledged
+              }, preparation: { acknowledged: b.command.preparation?.acknowledged } } };
+          })).catch(() => { window.postReceipt = { unreadable: true }; });
+        }
+        return request;
+      };
+    });
+    async function clickPost(path, button) {
+      await page.evaluate(p => window.armPost(p), path);
+      await button.click();
+      const receipt = await (await page.waitForFunction(() => window.postReceipt)).jsonValue();
+      assert(!receipt.unreadable, 'Browser must receive a readable response to the original POST');
+      return receipt;
+    }
     await page.goto('http://127.0.0.1:8080/');
     const limit = value => page.waitForFunction(v =>
       document.getElementById('status').textContent === 'Live' &&
@@ -23,20 +52,15 @@ const assert = require('node:assert/strict');
     await page.locator('details.charging-profile').filter({has: watts}).locator('summary').first().click();
     assert.equal(await watts.inputValue(), '');
     await watts.fill('10000');
-    const [saved] = await Promise.all([
-      page.waitForResponse(r => r.url().endsWith('/api/charging-settings') && r.request().method()==='POST'),
-      page.locator('#charging-save').click()
-    ]);
-    assert.equal((await saved.json()).status, 'ok');
+    const saved = await clickPost('/api/charging-settings', page.locator('#charging-save'));
+    assert.equal(saved.status, 'ok');
     await page.goto('http://127.0.0.1:8080/'); await limit('6,0 A');
     assert.deepEqual(posts, ['/api/charging-settings'], 'Saving the draft did not activate it');
     let previous;
     for (const [mode, label] of [['custom','10,0 A'], ['pv','8,0 A']]) {
       const radio = page.locator('#control-mode-'+mode);
-      const response = page.waitForResponse(r => r.url().endsWith('/api/charging-mode') && r.request().method()==='POST');
-      await radio.click();
-      const reply = await response, body = await reply.json();
-      assert.equal(reply.status(), 200); assert.equal(body.activation.mode, mode);
+      const body = await clickPost('/api/charging-mode', radio);
+      assert.equal(body.http, 200); assert.equal(body.activation.mode, mode);
       assert.match(body.activation.id, /^[a-f0-9]{32}$/);
       assert.notEqual(body.activation.id, previous); previous = body.activation.id;
       // Comes back from the PTY on a new FC03 poll, through the real MQTT
@@ -54,13 +78,10 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => /durch manuellen Eingriff gesperrt/u.test(document.getElementById('automation-status').textContent)
       && document.getElementById('control-mode-manual').checked && document.getElementById('grid-status').textContent === 'Live',
       null, {timeout: 30000});
-    const manual = page.waitForResponse(r => r.url().endsWith('/api/charging-mode') && r.request().method()==='POST');
-    await page.locator('#control-mode-manual').click();
-    assert.equal((await (await manual).json()).activation.mode, 'manual');
+    const manual = await clickPost('/api/charging-mode', page.locator('#control-mode-manual'));
+    assert.equal(manual.activation.mode, 'manual');
     async function command(button, operation, status) {
-      const response = page.waitForResponse(r => r.url().endsWith('/api/wallbox-control') && r.request().method()==='POST');
-      await page.locator('#control-'+button).click();
-      const result = await (await response).json();
+      const result = await clickPost('/api/wallbox-control', page.locator('#control-'+button));
       assert.equal(result.command?.operation, operation);
       assert.equal(result.command?.write?.status, status);
       return result.command;
