@@ -100,7 +100,7 @@ jobs:
           trap 'docker logs mode-fixture; docker rm -f mode-browser mode-fixture >/dev/null 2>&1 || :' EXIT
           timeout 40s bash -ec 'until docker exec mode-fixture test -f /tmp/mode-fixture-ready; do
             test "$(docker inspect -f "{{.State.Running}}" mode-fixture)" = true; sleep 1; done'
-          timeout 65s docker run --name mode-browser --network container:mode-fixture \
+          timeout 145s docker run --name mode-browser --network container:mode-fixture \
             evse-web-browser:test node control-mode-e2e-browser.cjs
           docker exec mode-fixture touch /tmp/mode-browser-done
           test "$(timeout 10s docker wait mode-fixture)" = 0

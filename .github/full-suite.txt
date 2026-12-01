@@ -1,1 +1,1 @@
-Gesamtprüfung: Browser-Moduswahl mit PTY-Rücklesung und GUI-Bewegungsnachweis.
+Gesamtprüfung: manuelle Browserbedienung und Moduswahl mit PTY-Rücklesung, Geräteablehnung und verlorenem Schreibecho.

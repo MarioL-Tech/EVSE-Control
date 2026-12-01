@@ -117,11 +117,18 @@ class Simulator:
                         if function == 16:
                             check(address == 0x4100 and count == 2 and frame[6] == 4,
                                   'Current must use exact FC16 pair')
-                            self.limit = struct.unpack('>I', frame[7:11])[0]
+                            target = struct.unpack('>I', frame[7:11])[0]
+                            if self.mode_test and target == 11000:
+                                response = bytes([9, 0x90, 3])  # Illegal data value; did not apply.
+                                os.write(self.master, response + crc(response))
+                                continue
+                            self.limit = target
                             check(6000 <= self.limit <= 16000, 'Install/hardware limit exceeded')
                         else:
                             check(address == 0x4105 and count in (0, 1), 'Start/Stop address or value')
                             self.state = 4 if count == 0 else 1
+                            if self.mode_test and count == 1 and self.writes.count(frame[:-2]) == 2:
+                                self.drop_ack = True
                         if self.drop_ack:
                             self.drop_ack = False
                             continue  # Device applied it; client MUST NOT blindly resend.
@@ -181,6 +188,10 @@ def main():
             reader = subprocess.Popen(reader_args, env=env,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             processes.append(reader)
+            # A waiting ESP inspection must not serialize the independent
+            # plan/telemetry requests behind it, unlike a single-threaded CLI server.
+            if mode_test:
+                env['PHP_CLI_SERVER_WORKERS'] = '6'
             web = subprocess.Popen(['php', '-S', f'127.0.0.1:{web_port}', '-t', '/app/public', router],
                                    env=env, cwd='/app', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             processes.append(web)
@@ -220,11 +231,13 @@ def main():
                 wait(baseline, 'Mode fixture baseline', seconds=15)
                 check(simulator.count() == 0, 'Draft or baseline wrote to the PTY')
                 open('/tmp/mode-fixture-ready', 'x').close()
-                wait(lambda: os.path.exists('/tmp/mode-browser-done'), 'Browser did not finish', seconds=80)
+                wait(lambda: os.path.exists('/tmp/mode-browser-done'), 'Browser did not finish', seconds=160)
+                cur = lambda ma: bytes.fromhex('09104100000204') + struct.pack('>I', ma)
+                stop, start = bytes.fromhex('090641050001'), bytes.fromhex('090641050000')
                 with simulator.lock:
-                    check(simulator.writes == [bytes.fromhex('09104100000204') + struct.pack('>I', ma)
-                          for ma in (10000, 8000)], 'Expected exactly two ordered FC16 setpoints, no Start/Stop')
-                print('Custom/PV: fresh UI telemetry and exactly the two expected PTY writes; no manual write')
+                    check(simulator.writes == [cur(10000), cur(8000), cur(9000), stop, cur(9000),
+                          start, cur(11000), stop], 'Unexpected PTY write or missing/retried command')
+                print('Automatic and manual UI: all eight PTY frames in order; no write on reload or duplicate after lost ACK')
                 return
             check(automation['plan'] == automation['house'] == 'disabled' and automation['activation_id'] is None,
                   'Empty reader URL must report disabled, not an active/staged automation')

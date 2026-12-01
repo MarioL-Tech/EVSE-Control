@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-01 02:50 (Europe/Vienna)
+
+- Manuelle Vorlage und Apply/Stop/Start im selben realen Browser-/Readerpfad
+  wie die Moduswahl prüfen. Die simulierte Station lehnt einen konkreten
+  Stromwert ab und verliert beim zweiten Stop das Echo; die Fixture verlangt
+  genau acht erwartete Frames, kein Nachholen beim Neuladen.
+- Separater lokaler PTY-Test prüfte beide Fehlerreaktionen der Teststation;
+  kein Ersatz für die vollständige gehostete Browserkette. Kein Hardwarezugriff.
+- Kaltstart mit beiden SQL-Kalenderkurven auf `f2d8cbd` wiederholt. Beide
+  erweiterte GUI-Matrizen auf diesem Stand erzeugt; 32 Vergleichsbilder
+  aus getrennten Baseline-/Ziel-Checkouts. Die unabhängigen Sichturteile
+  werden separat geprüft, kein Haken allein für erzeugte Bilder.
+
 ## 2026-12-01 02:43 (Europe/Vienna)
 
 - Tastatur-Sprunglink bei Fokus oberhalb der Marke statt über der Navigation.
