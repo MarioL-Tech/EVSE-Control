@@ -9,6 +9,6 @@ COPY --from=reader /usr/local/bin/evse-wallbox /usr/local/bin/evse-wallbox
 COPY --from=reader /usr/local/lib/libmosquitto.so* /usr/local/lib/
 COPY --from=reader /usr/share/doc/evse-libmosquitto /usr/share/doc/evse-libmosquitto
 RUN ldconfig
-COPY tests/control-e2e.py /app/tests/control-e2e.py
+COPY tests/control-e2e.py tests/mode-profile.php tests/mode-router.php /app/tests/
 USER 10001:10001
 ENTRYPOINT ["python3", "/app/tests/control-e2e.py"]

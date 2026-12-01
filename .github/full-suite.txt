@@ -1,0 +1,1 @@
+Gesamtprüfung: PWA v36, einmalige Browser-POST-Antworten und tatsächliche PTY-Frames.

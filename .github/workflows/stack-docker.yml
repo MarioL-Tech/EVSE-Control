@@ -1,9 +1,9 @@
 name: Unified stack and archive drift (isolated Docker)
 on:
   push:
-    paths: ['bin/**', 'tests/stack/**', 'docs/stack.md', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
+    paths: ['.github/full-suite.txt', 'bin/**', 'tests/stack/**', 'docs/stack.md', 'docs/settings-feldmatrix.md', 'rasppi/weboverlay/php/EnvSettings*.php', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
   pull_request:
-    paths: ['bin/**', 'tests/stack/**', 'docs/stack.md', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
+    paths: ['.github/full-suite.txt', 'bin/**', 'tests/stack/**', 'docs/stack.md', 'docs/settings-feldmatrix.md', 'rasppi/weboverlay/php/EnvSettings*.php', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,3 +27,14 @@ jobs:
       - uses: actions/checkout@v5
       - name: Real separate Compose projects, external fixture DB/broker, restart and lost network endpoint
         run: bash tests/stack/isolated-ci.sh
+      - name: Check each editable field through the HTTP editor and effective Compose model
+        run: |
+          docker build -t c4-browser:test -f rasppi/weboverlay/Dockerfile.browser rasppi/weboverlay
+          bash tests/stack/settings-model.sh weboverlay-weboverlay c4-browser:test
+      - name: Prepare editable bin/.env without reading any operator plan
+        run: bash tests/stack/package-plan.sh > "${RUNNER_TEMP}/evse-plan.tar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evse-startplan
+          path: ${{ runner.temp }}/evse-plan.tar
+          if-no-files-found: error

@@ -1,5 +1,227 @@
 # Changelog
 
+## 2026-12-01 05:14 (Europe/Vienna)
+
+- G5 unabhängig bestätigt: genau ein offener, nicht als Draft markierter
+  Gesamt-PR #75 nach G4. 77 erwartete Dateien und 13 erfolgreiche PR-Checks
+  auf `80dae36`. Die Checkliste dokumentiert damit alle 28 Abnahmen im
+  hardwarefreien Umfang. Kein Merge, Flash oder Deployment.
+
+## 2026-12-01 04:49 (Europe/Vienna)
+
+- Unabhängige Gesamtprüfung nach der Textkorrektur auf `fc9c6bd` bestanden.
+  Anforderungsmatrix, überprüfte Logik und Grenzen in
+  `docs/abschlusspruefung.md`. Die Bereitstellung und getrennte Verifikation
+  des Gesamt-PR sind der nachgelagerte Übergabeschritt.
+
+## 2026-12-01 04:45 (Europe/Vienna)
+
+- Gesamttest auf `1314cf2`: alle 13 Jobs der sechs Workflows bestanden,
+  einschließlich beider Browser-/PTY-Tests mit einmaliger POST-Beobachtung.
+  Beide Screenshot-ZIPs und der Startplan wurden heruntergeladen und geprüft.
+  Unabhängige Paketabnahmen mit Fundstellen in der Aufgabencheckliste.
+- Der Kaltstart mit beiden SQL-Kalenderkurven und die zwei unabhängigen
+  16-Zellen-Sichtprüfungen liefen auf `397e697`; seitdem sind Produktcode,
+  Stack, Bilderzeugung und Kaltstartfixture unverändert. Kein Hardwaretest.
+
+## 2026-12-01 04:20 (Europe/Vienna)
+
+- CI: Chromium lieferte dem Test den Antwortkörper eines Modus-POST über das
+  Debugprotokoll nicht mehr. Die Fixture liest jetzt im Browser einen Klon
+  der originalen Antwort und übernimmt nur die geprüften Felder. Kein zweiter
+  HTTP-Aufruf, kein Mock der Antwort; Status, IDs, UI-Beobachtungen und die
+  exakte PTY-Schreibfolge bleiben Pflicht. Positive/negative Streamprobe mit
+  echtem Chromium und lokalem HTTP im isolierten Container bestanden. Keine
+  Produktionsänderung.
+
+## 2026-12-01 04:08 (Europe/Vienna)
+
+- Zweite Sichtprüfung: Der Readerstatus war gekürzt, aber die getrennte
+  Rückmeldung des Profilabrufs enthielt weiterhin technische Einrichtungsdetails.
+  Sie nennt jetzt nur den Profilstatus und verlinkt weiterhin die Profile.
+  Browserregression für deaktivierte/nicht verfügbare Profile, Verlinkung
+  und ausbleibende POSTs. Theme-Test erwartet den kurzen Status, prüft aber
+  weiter den echten Settings-Sprung sowie Start-/Stop-Freigaben. Shell v36.
+
+## 2026-12-01 03:58 (Europe/Vienna)
+
+- Unabhängige Schlussprüfung: technische Einrichtungsschritte standen noch
+  direkt auf der Übersicht. Jetzt zeigen kurze Statusmeldungen die fehlende
+  Voraussetzung; die vorhandenen Links führen weiterhin zum richtigen
+  Settings-Bereich. Einrichtungsdetails bleiben in der Installationsanleitung.
+  Keine Änderung an Bedienfreigaben, Regler, Schnittstellen oder Aufträgen.
+  PWA-Shell v35. Betroffene Abnahmen werden erneut geprüft.
+
+## 2026-12-01 03:51 (Europe/Vienna)
+
+- B2/B3 unabhängig auf `e1da064` bestätigt: beide Webrunner prüften auch
+  den Quellenverlust, den Schutz-Stop und die manuelle Übernahme bis zu den
+  neun erwarteten PTY-Schreibframes. Zeitumstellung separat im Reader getestet.
+- F1/F3 unabhängig nachgeprüft. Alle 13 Jobs der sechs Workflows bestanden
+  auf demselben Softwarestand. Beide Screenshot-Archive und das auslieferbare
+  Startplan-TAR gegen Prüfsummen, Inhalt und Revision geprüft. Kein Flash,
+  keine produktive Konfigurationsänderung und kein Pi-Test.
+
+## 2026-12-01 03:38 (Europe/Vienna)
+
+- Unabhängige aktuelle Abnahmen D1/D3/E3/G2/G3 in der Aufgabencheckliste
+  zusammengeführt. Zwei visuelle Prüfdurchgänge mit je 16 Zellbögen und
+  Originalbildern, ergänzt um Chromiumprüfungen in sechs Breiten und 37
+  Themefällen. Synthetische Daten; keine Hardwareabnahme.
+- Kaltstart auf `e1da064` bestätigt beide historischen SQL-Kurven bei
+  unveränderten Web-/DB-Identitäten vor und nach dem Neustart. Fehler in der
+  äußeren Aufräumhülle und die separat bestätigte Abschaltung sind dokumentiert.
+
+## 2026-12-01 03:26 (Europe/Vienna)
+
+- CI-Fehler im neuen Quellenverlusttest eingegrenzt: Die simulierte
+  Offlineantwort gab fälschlich noch zehn Sekunden Frische an und wurde von
+  der Website als Lesefehler statt als Offline erkannt. Dieselbe PHP-Fixture
+  durch den echten JS-Parser geschickt: vorher **Lesefehler**, jetzt
+  **Offline** bei null verbleibender Frische. Produktionsparser, Schutz-Stop,
+  Zeitgrenzen und PTY-Assertions unverändert. Kein behaupteter End-to-End-
+  Erfolg allein aus dieser gezielten Gegenprobe.
+
+## 2026-12-01 03:24 (Europe/Vienna)
+
+- PHP-Router lädt Composer nicht mehr für statische Dokumente, Assets und
+  Liveness; APIs behalten den Loader. Vier frische PHP-Aufrufe und ein
+  netzloser HTTP-Test prüfen Antwortbytes, Typen, Header und Weiterleitung.
+- PHP-Quellprüfung in drei Bereichen dokumentiert. Die vermutete Einsparung
+  im Smartmeter-Cache wurde **nicht** übernommen: Ein gezielter Gegenversuch
+  verlor sonst den Zeitrücksprung zwischen zwei Lesern (82 Prüffälle mit
+  Originalcode bestanden).
+- Diagnose zeigt keine doppelte Altersangabe mehr; Messzeit, Restgültigkeit
+  und Frischeprüfung bleiben. 58 Kalender-/Frontendfälle und separater
+  PWA-Generationswechsel auf Shell v34 im Testcontainer bestanden.
+
+## 2026-12-01 03:16 (Europe/Vienna)
+
+- Unabhängige Sichtprüfung fand im Stundenarchiv zwei mehrdeutige numerische
+  Datumsformate: Der native Picker richtet sich nach dem Gerät. Die geladene
+  Zeitspanne schreibt den Monat jetzt aus und behält beide UTC-Offsets bei.
+  Keine Änderung an Auswahlwert, Abfragegrenzen oder Verdichtung. PWA v33.
+- 34 Kalenderfälle, PWA-Generationswechsel und zwei Browserläufe mit je
+  16 Zellen auf dem Kandidaten bestanden; mobile befüllte Archivansicht
+  tatsächlich angesehen. Unabhängige Nachsicht der Änderung steht separat aus.
+- Gehosteter Vorstand `1f50a06`: beide Webjobs vollständig grün, zwei
+  GUI-Archivdownloads und Startplan per SHA-256 bestätigt. Beide Manifeste
+  enthalten alle 16 Zellen und ihre referenzierten Bilder. Startplan: genau
+  eine `bin/.env` (0600), Inhalt identisch zum Git-Beispielblob. Kein Deployment.
+
+## 2026-12-01 03:11 (Europe/Vienna)
+
+- B2/B3-Fixture beginnt mit unvollständigem PV-Entwurf. Auswahl darf
+  bis zur echten Bearbeitung in Settings nichts aktivieren. Custom nutzt
+  Zeitfenster; Wiener Zeitumstellungen bleiben deterministisch im Engine-Test.
+- Nach dem am PTY beobachteten PV-Sollwert fällt die simulierte Hausquelle
+  aus. Die Browserprüfung verlangt Schutz-Stop, passende Reader-Rückmeldung
+  und manuellen Vorrang, auch nach Wiederkehr. Kein Fehlerschalter im Produkt.
+  Neun Frames und die beiden Quellenwechsel separat am lokalen Test-PTY
+  geprüft; der gehostete Gesamtlauf wird getrennt bewertet.
+
+## 2026-12-01 03:06 (Europe/Vienna)
+
+- Browser prüft den Service-Worker-Wechsel mit einem tatsächlich offenen,
+  kontrollierten Altclient: Die neue Generation wartet, bis der letzte alte
+  Client schließt; danach ist nur der neue Cache mit der aktuellen CSS belegt.
+  Zwei erfolgreiche Läufe in Chromium im netzlosen Testcontainer. Eigene
+  synthetische Altgeneration; vertrauenswürdiges HTTPS, echte Offline-Navigation
+  und API-Grenzen bleiben Aufgaben des separaten TLS-Tests.
+- Veraltete Bedienhinweise in README und Installation berichtigt. Beide
+  16-Zellen-GUI-Fixtures prüfen sichtbare Texte auch nach Fehler, Erholung
+  und Reload; beide im Wegwerfgast bestanden. Erster Sichtdurchgang und
+  Stackpakete unabhängig bestätigt; keine Hardwareabnahme.
+- Die durchgängige Browser-/PTY-Kette auf `1f50a06` bestand in beiden
+  Webjobs (142333755428 und 142333756089). Der frühere Lauf auf
+  `f2d8cbd` meldete einen Timeout beim Warten auf die Modusantwort;
+  dessen Ursache ist nicht zweifelsfrei belegt.
+
+## 2026-12-01 02:50 (Europe/Vienna)
+
+- Manuelle Vorlage und Apply/Stop/Start im selben realen Browser-/Readerpfad
+  wie die Moduswahl prüfen. Die simulierte Station lehnt einen konkreten
+  Stromwert ab und verliert beim zweiten Stop das Echo; die Fixture verlangt
+  genau acht erwartete Frames, kein Nachholen beim Neuladen.
+- Separater lokaler PTY-Test prüfte beide Fehlerreaktionen der Teststation;
+  kein Ersatz für die vollständige gehostete Browserkette. Kein Hardwarezugriff.
+- Kaltstart mit beiden SQL-Kalenderkurven auf `f2d8cbd` wiederholt. Beide
+  erweiterte GUI-Matrizen auf diesem Stand erzeugt; 32 Vergleichsbilder
+  aus getrennten Baseline-/Ziel-Checkouts. Die unabhängigen Sichturteile
+  werden separat geprüft, kein Haken allein für erzeugte Bilder.
+
+## 2026-12-01 02:43 (Europe/Vienna)
+
+- Tastatur-Sprunglink bei Fokus oberhalb der Marke statt über der Navigation.
+  Settings-Dienstkategorie bei 390 px per Touch geöffnet und geschlossen.
+  Layout- und Settings-Browser bestanden. Shell v32.
+- Zwei GUI-Fixtures um tatsächliches Neuladen und sechs aufeinanderfolgende
+  Fahrzeugkartenbilder je Modus/Viewport ergänzt. Beide lokalen 16-Zellen-Läufe
+  prüfen sichtbare Bewegung, Reduced Motion und Ende bei offline.
+- In der separaten Modusfixture wechseln zwei echte Browser-Aktivierungen
+  den Reader-Regelplan. Neuer CI-Schritt verlangt frische zurückgelesene
+  Limits und genau die zugehörigen PTY-Schreibframes. Profilstore,
+  JS/Python-Syntax lokal im Container geprüft; voller Durchlauf noch offen.
+- Gemeinsamer expliziter CI-Auslöser für Gesamtprüfstände ohne Änderung am
+  Stack-Einstieg. Unabhängige Paketbefunde in der Aufgabencheckliste.
+
+## 2026-12-01 02:29 (Europe/Vienna)
+
+- Settings-Schiebeschalter neu gestaltet, per Maus, Tastatur und Touch in
+  Hell/Dunkel geprüft; bei reduzierter Bewegung ohne Übergang. Shell v31.
+- Entfallene Haus-Abrufzeit/Abrufalter nicht mehr für die Darstellung
+  formatieren; Frischeprüfung und Datenmodell bleiben unverändert.
+- Profilfelder und browserlokales Theme zur Feldmatrix und zur echten
+  PHP-/Browserfixture ergänzt; keine Modusaktivierung beim Speichern.
+- `bash bin/stack.sh --help` erklärt Build und Betrieb ohne Docker-Zugriff
+  oder Erzeugen eines Plans. Reiner Build und Betriebsfreigaben unverändert.
+
+## 2026-12-01 02:22 (Europe/Vienna)
+
+- Vier aufklappbare Settings-Kategorien; jede Dienstliste startet zugeklappt.
+  Leere Zeitfelder zeigen Beispiele ohne vorbelegten Wert. Im Docker-Browser
+  Eingabe, Konflikte, Kategoriebedienung und 37 Themefälle geprüft.
+- Ein Schlossauftrag sperrt den nächsten Klick bis zu einer neuen Inspektion.
+  Die vor dem Schreiben ermittelte Zielrichtung gilt nicht als Wirkung.
+  Beide Richtungen im Browser mit simuliertem Gateway geprüft, ohne Hardware.
+- A2: Der unabhängige Prüfer bestätigt den Kaltstartnachweis für beide
+  Kalenderkurven auf `20e4e6d`. Begründete Nichtänderungen im Reader,
+  Storage, Gateway, Firmware und Stack gesondert dokumentiert.
+
+## 2026-12-01 02:10 (Europe/Vienna)
+
+- Alle 71 bearbeitbaren Dienstfelder über echten Browser und PHP gespeichert,
+  neu geladen und im Compose-Modell nachgewiesen. Geräte, Netze, Portbindung,
+  History-Overlay und Fallbacks am jeweiligen tatsächlichen Ziel geprüft.
+- Kalender-Kaltstartfixture misst gerenderte Auf-/Abwärtssegmente und liest
+  beide SQL-Antworten separat gegen. Neuer Wegwerfgast-Lauf bestanden.
+- Auf der Diagrammseite unsichtbare Wallbox-/Frischefelder nicht formatieren
+  oder suchen; Warnungswechsel, Ablauf und Chart-Takt bleiben erhalten.
+  Statische PWA-Shell v29.
+
+## 2026-12-01 02:02 (Europe/Vienna)
+
+- Unfreigegebenen Startplan als eigenes Übergabeartefakt vorbereitet. Das
+  Archiv enthält die editierbare `bin/.env` aus dem Git-Stand, nie die
+  Betreiberdatei. Frische Installation und Ablehnung bei Bestand getestet.
+- Paketprüfung: Diagnosetrennung bestanden; vollständiger Settings-Rundlauf
+  und unabhängig belegter SQL-Browser-Kaltstart weiterhin offen.
+
+## 2026-12-01 01:54 (Europe/Vienna)
+
+- Browserprüfungen an das einzelne Schloss, Hover-Hilfe und die Trennung von
+  Diagrammen und Diagnose angepasst. Lücken, Frische, Tastaturbedienung und
+  verspätete Archivantworten bleiben geprüft. Installationsanleitung korrigiert.
+- C4-Feldmatrix und isolierten Abgleich von PHP-Katalog, Compose-Quellen und
+  vier tatsächlich gespeicherten Testwerten ergänzt. Keine Produktivkonfiguration.
+
+## 2026-12-01 01:19 (Europe/Vienna)
+
+- Überarbeiteten Auftrag begonnen, Ausgangsstand lokal gesichert und separat
+  geprüft. Erste Arbeiten an manueller Stromvorlage, Schlossbedienung,
+  Settings, Gestaltung, Diagnose-Trennung und sichtbaren Kalenderkurven beim
+  Kaltstart. Die Aufgabencheckliste unterscheidet Arbeitsstand und Abnahme.
+
 ## 2026-12-01 00:56 (Europe/Vienna)
 
 - `docs/aufgaben-checkliste.md` für den überarbeiteten Auftrag neu erstellt:

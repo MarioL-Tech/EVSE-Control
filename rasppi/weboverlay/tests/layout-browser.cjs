@@ -8,14 +8,14 @@ const titles = { '/': 'Übersicht', '/diagramme': 'Diagramme', '/diagnose': 'Dia
 const electrical = ['power', 'energy', 'limit', 'current-0', 'current-1', 'current-2', 'voltage-0', 'voltage-1', 'voltage-2'];
 const diagnostic = ['plugged', 'charging', 'below', 'wallbox-error', 'charging-state', 'charging-raw', 'lock'];
 const palettes = {
-  dark: { bg: '#0c151a', surface: '#111b22', 'surface-top': '#18242d', border: '#2b3c47',
-    text: '#edf4f8', muted: '#acc0cb', accent: '#55dab6', 'on-accent': '#072b23',
-    blue: '#8bbaff', 'blue-soft': '#172b3a', 'power-top': '#14364c',
-    'power-bg': '#10212b', 'power-text': '#c7f4ff' },
-  light: { bg: '#f2f5f6', surface: '#f8fafb', 'surface-top': '#ffffff', border: '#cbd6de',
-    text: '#172630', muted: '#4f6472', accent: '#006b51', 'on-accent': '#ffffff',
-    blue: '#2e638f', 'blue-soft': '#e8eef3', 'power-top': '#deedf6',
-    'power-bg': '#edf4f8', 'power-text': '#123b54' }
+  dark: { bg: '#0c151c', surface: '#121f28', 'surface-top': '#192934', border: '#2b404c',
+    text: '#eef5f8', muted: '#adc0ca', accent: '#61d9b8', 'on-accent': '#062b22',
+    blue: '#8bc7ec', 'blue-soft': '#1b3341', 'power-top': '#173c50',
+    'power-bg': '#10232e', 'power-text': '#d0f1fc' },
+  light: { bg: '#f3f6f8', surface: '#ffffff', 'surface-top': '#ffffff', border: '#d7e1e8',
+    text: '#172a38', muted: '#526979', accent: '#087c68', 'on-accent': '#ffffff',
+    blue: '#176f9d', 'blue-soft': '#e7f1f7', 'power-top': '#d9edf7',
+    'power-bg': '#eaf5fa', 'power-text': '#123b54' }
 };
 
 async function compactTheme(page, scheme) {
@@ -38,7 +38,8 @@ async function compactTheme(page, scheme) {
     };
   }, palettes[scheme]);
   assert.deepEqual(signature.tokens, palettes[scheme], `${scheme}: effective Compact / Dense palette`);
-  assert(signature.badges.some(badge => badge.selector === '#status'), 'Live wallbox badge is checked');
+  if (locationPath(page) !== '/diagramme') assert(signature.badges.some(badge => badge.selector === '#status'), 'Live wallbox badge is checked');
+  else assert.equal(await page.locator('#grid-status').count(), 1, 'Independent house-status badge is present');
   for (const badge of signature.badges) {
     assert.equal(badge.background, palettes[scheme].accent, `${scheme} ${badge.selector}: filled live badge`);
     assert.equal(badge.color, palettes[scheme]['on-accent'], `${scheme} ${badge.selector}: live foreground`);
@@ -95,7 +96,7 @@ async function layoutFreeze(page, width, route) {
       .filter(track => parseFloat(track) > 0).length;
     assert.equal(columns(layout.overview), width > 1200 ? 4 : 2, 'Four/two summary columns');
     assert.equal(layout.overview.gap, width > 480 ? '16px' : '10px');
-    assert.equal(layout.summary.minHeight, width > 480 ? '134px' : '0px');
+    assert.equal(layout.summary.minHeight, width > 480 ? '150px' : '0px');
     if (width <= 480) {
       const [power, vehicle, energy, limit] = await page.locator('.summary-card').evaluateAll(cards => cards.map(card => {
         const { left, right, top, bottom } = card.getBoundingClientRect(); return { left, right, top, bottom };
@@ -120,25 +121,40 @@ function sample() {
       current_a: [0, 0, 0], voltage_v: [235.7, 233.4, 235.3], active_power_w: 0, session_energy_wh: 0 } };
 }
 async function live(page) {
-  await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Live');
+  await page.waitForFunction(() => {
+    if (location.pathname === '/') return document.getElementById('status')?.textContent === 'Live';
+    return document.getElementById('wallbox-warning')?.textContent.includes('7');
+  });
 }
 async function paint(page) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
 }
 async function globals(page) {
-  for (const id of ['status', 'reason', 'wallbox-warning', 'timestamp', 'freshness']) {
-    assert(await page.locator(`#${id}`).isVisible(), `${id} must remain visible`);
-    assert((await page.locator(`#${id}`).innerText()).trim());
-  }
+  assert(await page.locator('#wallbox-warning').isVisible(), 'Current wallbox warning remains visible');
   assert.match(await page.locator('#wallbox-warning').innerText(), /7/);
-  assert.notEqual(await page.locator('#timestamp').innerText(), '—');
   assert(await page.evaluate(() => {
     const main = document.getElementById('main-content');
     const content = [...main.children].filter(element => element.tagName !== 'NOSCRIPT');
-    return content[0].matches('.page-header') && content[1].id === 'wallbox-warning'
-      && (location.pathname === '/diagnose' ? content[2] : content.at(-1)).matches('.status-panel.current-data');
-  }), 'Warning above content; diagnosis starts with live status, operator and diagrams keep status last');
+    return content[0].matches('.page-header') && content[1].id === 'wallbox-warning';
+  }), 'Warning follows the page header on every page');
+  if (locationPath(page) === '/diagnose') {
+    for (const id of ['status', 'reason', 'timestamp', 'freshness']) {
+      assert(await page.locator(`#${id}`).isVisible(), `Diagnosis ${id} remains visible`);
+      assert((await page.locator(`#${id}`).innerText()).trim());
+    }
+    assert.notEqual(await page.locator('#timestamp').innerText(), '—');
+    assert(await page.locator('main > .status-panel.current-data').count() === 1,
+      'Live status and timing belong to the diagnosis page');
+    assert(await page.evaluate(() => {
+      const content = [...document.getElementById('main-content').children].filter(element => element.tagName !== 'NOSCRIPT');
+      return content[2].matches('.status-panel.current-data');
+    }), 'Diagnosis starts with live status after its warning');
+  } else {
+    assert.equal(await page.locator('#reason, #timestamp, #freshness, .current-data').count(), 0,
+      'Operator/timestamp/freshness details are diagnosis-only');
+  }
 }
+function locationPath(page) { return new URL(page.url()).pathname; }
 async function overflow(page, description) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
     && document.body.scrollWidth <= innerWidth), description);
@@ -200,9 +216,10 @@ async function textContrast(page, scheme) {
 async function systemTheme(page, scheme) {
   async function settle(expected) {
     await page.waitForFunction(value => getComputedStyle(document.documentElement).colorScheme === value
-      && document.documentElement.dataset.effectiveTheme === value, expected);
+      && document.documentElement.dataset.effectiveTheme === value
+      && getComputedStyle(document.body).backgroundColor === (value === 'dark' ? 'rgb(12, 21, 28)' : 'rgb(243, 246, 248)'), expected);
   }
-  const colors = () => page.evaluate(() => ['body', '#main-content', '.status-panel'].map(selector => {
+  const colors = () => page.evaluate(() => ['body', '#main-content', '.card'].map(selector => {
     const style = getComputedStyle(document.querySelector(selector));
     return [style.backgroundColor, style.color];
   }));
@@ -212,7 +229,7 @@ async function systemTheme(page, scheme) {
   assert(await page.evaluate(value => matchMedia(`(prefers-color-scheme: ${value})`).matches, scheme));
   await settle(scheme);
   const initial = await colors();
-  assert.equal(await page.locator('.card').first().evaluate(element => getComputedStyle(element).borderTopLeftRadius), '12px', 'Shared card rounding');
+  assert.equal(await page.locator('.card').first().evaluate(element => getComputedStyle(element).borderTopLeftRadius), '16px', 'Shared card rounding');
   await compactTheme(page, scheme);
   await textContrast(page, scheme);
   await page.emulateMedia({ colorScheme: scheme === 'light' ? 'dark' : 'light', reducedMotion: 'reduce' });
@@ -263,7 +280,7 @@ function clean(run) {
     if (new URL(request.document).pathname === '/diagnose' && url.pathname.startsWith('/api/'))
       assert(['/api/state', '/api/history'].includes(url.pathname), `Diagnosis must not inspect controls or poll HOUSE: ${url.pathname}`);
     if (url.pathname === '/api/history') assert.equal(url.search, '?minutes=15');
-    assert(routes.includes(url.pathname) || ['/api/state', '/api/smartmeter', '/api/history', '/api/house-history', '/api/charging-mode', '/api/wallbox-control', '/api/esp32-control'].includes(url.pathname)
+    assert(routes.includes(url.pathname) || ['/api/state', '/api/smartmeter', '/api/history', '/api/house-history', '/api/charging-mode', '/api/charging-settings', '/api/wallbox-control', '/api/esp32-control'].includes(url.pathname)
       || url.pathname.startsWith('/static/') || ['/favicon.ico', '/manifest.webmanifest', '/service-worker.js'].includes(url.pathname), request.url);
   }
 }
@@ -274,12 +291,14 @@ async function skipLinkState(page, visible) {
     return { focused: document.activeElement === link, keyboard: link.matches(':focus-visible'),
       clip: style.clipPath, width: rect.width, height: rect.height,
       inViewport: rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+      aboveBrand: rect.bottom <= document.querySelector('.brand').getBoundingClientRect().top,
       hit: document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === link };
   });
   if (visible) {
     assert(state.focused && state.keyboard && state.inViewport && state.hit,
       `Keyboard skip link is visible, on screen and operable: ${JSON.stringify(state)}`);
     assert.equal(state.clip, 'none');
+    assert(state.aboveBrand, 'Focused skip link does not cover the brand or navigation');
     assert(state.width > 40 && state.height >= 44, 'Keyboard skip link has readable text and a full target');
   } else {
     assert.equal(state.clip, 'inset(50%)', `Unfocused/non-keyboard skip link remains clipped: ${JSON.stringify(state)}`);
@@ -333,7 +352,7 @@ async function skipLinkState(page, visible) {
          assert.deepEqual(await page.locator('form, input:not([type="checkbox"]), [role="button"], [role="checkbox"]').evaluateAll(nodes => nodes.map(n => n.id).sort()),
            route === '/' ? ['control-current', 'control-mode-custom', 'control-mode-manual', 'control-mode-pv'] : ['calendar-custom', 'calendar-date', 'calendar-from', 'calendar-to']);
          assert.deepEqual(await page.locator('button').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-           (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-lock', 'esp32-unlock'] : ['', '', '', '', '', '', '', 'calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
+           (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-toggle'] : ['', '', '', '', '', '', '', 'calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
         if (route !== '/') {
           assert.equal(await page.locator('#reset-display').getAttribute('type'), 'button');
           assert.deepEqual(await page.locator('button[data-calendar-period]').evaluateAll(nodes =>
@@ -397,8 +416,9 @@ async function skipLinkState(page, visible) {
         if (size) await page.screenshot({ path: `/artifacts/${artifact}-${scheme}-${size}.png`, fullPage: true });
         await skipLinkState(page, false);
         if (route === '/') {
-          await page.locator('.control-details > summary').click();
-          assert(await page.locator('.control-details #control-actual').isVisible());
+          assert.equal(await page.locator('.control-details').count(), 0);
+          assert(await page.locator('#charging').isVisible());
+          assert.equal(await page.locator('#control-result[role="status"]').count(), 1);
           assert.equal(await page.locator('#reset-display').count(), 0);
         } else {
           assert.equal(await page.locator('#reset-display').innerText(), route === '/diagnose' ? 'Alle Diagnosekurven anzeigen' : 'Alle Kurven anzeigen');
@@ -478,7 +498,7 @@ async function skipLinkState(page, visible) {
         assert(await page.locator('#main-content').evaluate(el => el.contains(document.activeElement)),
           'Tab after skip activation continues inside main, bypassing navigation');
         await page.locator('#control-stop').click();
-        await page.waitForFunction(() => document.getElementById('control-write').textContent.includes('Protokoll-ACK'));
+        await page.waitForFunction(() => document.getElementById('control-result').textContent.includes('Protokoll-ACK'));
         assert.equal(stops, 1, 'Exactly one synthetic Stop');
         // Disabling Stop while pending may move Chrome focus to body. Neither
         // outcome should reveal the skip link; record the actual focus/viewport.
@@ -543,6 +563,7 @@ async function skipLinkState(page, visible) {
       await live(run.page);
       assert.equal(await run.page.locator('ul.chart-options #show-power').isChecked(), true,
         'Pageshow restores readable shared preferences');
+      await run.page.goto(new URL('/diagnose', base).href); await live(run.page);
       await run.page.evaluate(() => {
         window.layoutMutations = 0;
         window.layoutObserver = new MutationObserver(records => { window.layoutMutations += records.length; });
@@ -584,7 +605,7 @@ async function skipLinkState(page, visible) {
     }
     const failure = await setup(browser);
     try {
-      await failure.page.goto(new URL('/diagramme', base).href); await live(failure.page);
+      await failure.page.goto(new URL('/diagnose', base).href); await live(failure.page);
       await failure.page.route('**/api/state', route => route.fulfill({ json: {
         ...sample(), status: 'read_error', reason: '<img src=x onerror=alert(1)>',
         fresh_for_seconds: 0, values: null, error: 'Test-Lesefehler'

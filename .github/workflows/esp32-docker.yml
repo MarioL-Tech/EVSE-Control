@@ -2,11 +2,13 @@ name: ESP32 Docker tests and firmware build
 on:
   push:
     paths:
+      - '.github/full-suite.txt'
       - 'bin/stack.sh'
       - 'esp32/**'
       - '.github/workflows/esp32-docker.yml'
   pull_request:
     paths:
+      - '.github/full-suite.txt'
       - 'bin/stack.sh'
       - 'esp32/**'
       - '.github/workflows/esp32-docker.yml'

@@ -13,6 +13,7 @@ import signal
 import socket
 import struct
 import subprocess
+import sys
 import tempfile
 import termios
 import threading
@@ -51,14 +52,15 @@ def crc(data):
 
 
 class Simulator:
-    def __init__(self):
+    def __init__(self, mode_test=False):
         self.master, self.slave = pty.openpty()
         self.original = termios.tcgetattr(self.slave)
         self.path = os.ttyname(self.slave)
         self.closed = threading.Event()
         self.lock = threading.Lock()
         self.frames, self.writes, self.errors = [], [], []
-        self.limit, self.state = 6000, 1
+        self.mode_test = mode_test
+        self.limit, self.state = 6000, 4 if mode_test else 1
         self.drop_ack = False
         self.thread = threading.Thread(target=self.serve, daemon=True)
         self.thread.start()
@@ -104,6 +106,8 @@ class Simulator:
                         elif (address, count) == (0x4008, 24):
                             words = [0] * 24
                             words[5], words[7] = self.state << 8, self.limit
+                            if self.mode_test:
+                                words[15], words[17], words[19] = 2300, 2300, 2300
                         else:
                             raise AssertionError('Unexpected read register range')
                         response = bytes([9, 3, len(words) * 2]) + struct.pack('>' + 'H' * len(words), *words)
@@ -113,11 +117,25 @@ class Simulator:
                         if function == 16:
                             check(address == 0x4100 and count == 2 and frame[6] == 4,
                                   'Current must use exact FC16 pair')
-                            self.limit = struct.unpack('>I', frame[7:11])[0]
+                            target = struct.unpack('>I', frame[7:11])[0]
+                            if self.mode_test and target == 11000:
+                                response = bytes([9, 0x90, 3])  # Illegal data value; did not apply.
+                                os.write(self.master, response + crc(response))
+                                continue
+                            self.limit = target
+                            if self.mode_test and target == 8000:
+                                # The station observed the actual PV setpoint. Remove
+                                # HOUSE now; neither HTTP client controls this fault.
+                                open('/tmp/mode-fixture-house-offline', 'x').close()
                             check(6000 <= self.limit <= 16000, 'Install/hardware limit exceeded')
                         else:
                             check(address == 0x4105 and count in (0, 1), 'Start/Stop address or value')
                             self.state = 4 if count == 0 else 1
+                            if self.mode_test and count == 1:
+                                stops = self.writes.count(frame[:-2])
+                                if stops == 2:  # explicit manual Stop after the protective Stop
+                                    os.unlink('/tmp/mode-fixture-house-offline')
+                                self.drop_ack = stops == 3
                         if self.drop_ack:
                             self.drop_ack = False
                             continue  # Device applied it; client MUST NOT blindly resend.
@@ -135,9 +153,12 @@ class Simulator:
 
 
 def main():
-    mqtt_port, web_port = port(), port()
+    mode_test = sys.argv[1:] == ['--browser-modes']
+    check(mode_test or len(sys.argv) == 1, 'Unknown fixture argument')
+    web_port = 8080 if mode_test else port()
+    mqtt_port = port()
     origin = f'http://127.0.0.1:{web_port}'
-    simulator = Simulator()
+    simulator = Simulator(mode_test)
     processes = []
     try:
         with tempfile.TemporaryDirectory(prefix='evse-control-test-') as root:
@@ -159,12 +180,26 @@ def main():
                    'MQTT_PASSWORD': '', 'MQTT_PASSWORD_FILE': '',
                    'WALLBOX_INSTALLATION_MAX_MA': '16000', 'WALLBOX_AUTOMATION_WEB_URL': '',
                    'SETTINGS_EDITOR_ENABLED': '0', 'WEB_CONTROL_ORIGIN': origin}
+            router = '/app/public/index.php'
+            if mode_test:
+                root_settings = root + '/settings'
+                os.makedirs(root_settings + '/weboverlay', mode=0o700)
+                env.update(SETTINGS_EDITOR_ROOT=root_settings, SETTINGS_EDITOR_ENABLED='1',
+                           SETTINGS_EDITOR_ORIGIN=origin, WALLBOX_AUTOMATION_WEB_URL=origin)
+                subprocess.run(['php', '/app/tests/mode-profile.php'], env=env, check=True, timeout=5)
+                router = '/app/tests/mode-router.php'
+                processes.append(subprocess.Popen(['php', '/app/php/worker.php'],
+                    env={**env, 'MQTT_CLIENT_ID': 'mode-e2e-web-reader'}))
             reader_args = ['/usr/local/bin/evse-wallbox', '--device', simulator.path,
                            '--interval-ms', '200', '--timeout-ms', '100']
             reader = subprocess.Popen(reader_args, env=env,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             processes.append(reader)
-            web = subprocess.Popen(['php', '-S', f'127.0.0.1:{web_port}', '-t', '/app/public', '/app/public/index.php'],
+            # A waiting ESP inspection must not serialize the independent
+            # plan/telemetry requests behind it, unlike a single-threaded CLI server.
+            if mode_test:
+                env['PHP_CLI_SERVER_WORKERS'] = '6'
+            web = subprocess.Popen(['php', '-S', f'127.0.0.1:{web_port}', '-t', '/app/public', router],
                                    env=env, cwd='/app', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             processes.append(web)
             jar = http.cookiejar.CookieJar()
@@ -193,6 +228,24 @@ def main():
             check(initial['inspection']['hardware_max_ma'] == 16000, 'Hardware cap missing')
             check(initial['inspection']['installation_max_ma'] == 16000, 'Explicit synthetic installation cap missing')
             automation = initial['inspection']['automation']
+            if mode_test:
+                # The UI must see a real manual baseline before issuing a
+                # fresh nonce; never prime the mode with an activation POST.
+                def baseline():
+                    a = (request()[1].get('inspection') or {}).get('automation') or {}
+                    return (a.get('activation_id') == '0' * 32 and a.get('requested_mode') == 'manual'
+                            and a.get('house') == a.get('plan') == 'ok')
+                wait(baseline, 'Mode fixture baseline', seconds=15)
+                check(simulator.count() == 0, 'Draft or baseline wrote to the PTY')
+                open('/tmp/mode-fixture-ready', 'x').close()
+                wait(lambda: os.path.exists('/tmp/mode-browser-done'), 'Browser did not finish', seconds=160)
+                cur = lambda ma: bytes.fromhex('09104100000204') + struct.pack('>I', ma)
+                stop, start = bytes.fromhex('090641050001'), bytes.fromhex('090641050000')
+                with simulator.lock:
+                    check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(9000), cur(9000),
+                          start, cur(11000), stop], 'Unexpected PTY write or missing/retried command')
+                print('Automatic and manual UI: all nine PTY frames in order including protective Stop, no replay after lost ACK')
+                return
             check(automation['plan'] == automation['house'] == 'disabled' and automation['activation_id'] is None,
                   'Empty reader URL must report disabled, not an active/staged automation')
             token = initial['csrf']

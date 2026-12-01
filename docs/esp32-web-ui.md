@@ -12,13 +12,18 @@ Fehlerstatus. Das Gateway darf deren Bedienelemente niemals sperren.
 ```html
 <section id="esp32-control" aria-labelledby="esp32-heading">
   <h3 id="esp32-heading">Diebstahlsicherung</h3>
-  <p id="esp32-status" role="status">ESP32 noch nicht geprüft.</p>
+  <p id="esp32-status" role="status"></p>
   <p id="esp32-state">Verriegelungsziel unbekannt</p>
-  <button type="button" id="esp32-lock" disabled>Aktivieren</button>
-  <button type="button" id="esp32-unlock" disabled>Deaktivieren</button>
+  <button type="button" id="esp32-toggle" disabled>Umschalten</button>
   <p id="esp32-result" role="status" hidden></p>
 </section>
 ```
+
+Der Schlossknopf sendet ein **explizites Ziel** (lock oder unlock), kein
+„invertiere den Zustand beim Empfang“. Ein anderer Bediener kann das Ziel
+inzwischen geändert haben; es gibt keine atomare Umschaltgarantie. Nach POST
+bleibt der Knopf bis zur nächsten frischen GET-Inspektion gesperrt: Die im POST
+mitgelieferte Inspektion stammt **vor** dem Befehl und belegt dessen Wirkung nicht.
 
 Settings: außerhalb des Konfigurationseditor-Formulars. Keine UID-Liste,
 kein gespeicherter UID-Wert, kein Bestätigungsdialog mit UID-Echo.

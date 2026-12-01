@@ -27,7 +27,7 @@ async function logo(page) {
   });
 }
 async function ready(page) {
-  await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'Live');
+  await page.waitForFunction(() => location.pathname === '/diagramme' ? document.querySelector('#wallbox-warning')?.textContent.includes('7') : document.querySelector('#status')?.textContent === 'Live');
   await page.locator('#theme-toggle').waitFor();
   await page.waitForFunction(() => {
     const toggle = document.getElementById('theme-toggle');
@@ -130,19 +130,17 @@ async function choose(page, selected) {
   await mode(page, selected);
 }
 async function protectedUI(page, route) {
-  for (const id of ['status', 'reason', 'timestamp', 'freshness', 'wallbox-warning']) {
+  for (const id of route === '/' ? ['status','wallbox-warning'] : ['wallbox-warning']) {
     assert(await page.locator(`#${id}`).isVisible(), id);
     assert((await page.locator(`#${id}`).innerText()).trim(), id);
   }
   assert.match(await page.locator('#wallbox-warning').innerText(), /7/);
-  assert.notEqual(await page.locator('#timestamp').innerText(), '—');
-  assert.notEqual(await page.locator('#freshness').innerText(), '—');
+  assert.equal(await page.locator('#timestamp, #freshness').count(), 0);
   assert.equal(await page.locator('.sidebar').count(), 1);
   assert.deepEqual(await page.locator('button:not([data-calendar-period])').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-    (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-lock', 'esp32-unlock'] : ['calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
+    (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-toggle'] : ['calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
   if (route === '/') {
-    assert(await page.locator('#esp32-lock').isDisabled());
-    assert(await page.locator('#esp32-unlock').isDisabled(), 'Unavailable ESP32 never enables management');
+    assert(await page.locator('#esp32-toggle').isDisabled(), 'Unavailable ESP32 never enables management');
   }
   assert.equal(await page.locator('[role="button"], #theme-mode[role]').count(), 0);
   assert.equal(await page.locator('.display-options, #metric-options, .history-note').count(), 0);
@@ -153,13 +151,7 @@ async function protectedUI(page, route) {
     assert(!await page.locator('#calendar-mode').isVisible());
     assert(await page.locator('.section-heading #reset-display').isVisible());
   } else assert.equal(await page.locator('#reset-display').count(), 0);
-  assert.equal(await page.locator('.current-data h2').innerText(), 'Aktuelle Wallbox-Messdaten');
-  assert(await page.locator('.current-data').evaluate(panel => {
-    const visible = [...document.querySelectorAll('main > section')].filter(el => !el.hidden);
-    const warning = document.getElementById('wallbox-warning');
-    return visible.at(-1) === panel && warning.tagName === 'P' && warning.parentElement.tagName === 'MAIN'
-      && !!(warning.compareDocumentPosition(visible[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
-  }));
+  assert.equal(await page.locator('.current-data').count(), 0);
   if (route === '/') assert.equal(await page.locator('.summary-card').count(), 4);
   await switchLayout(page);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth));
@@ -238,7 +230,7 @@ async function secondGuiPass(browser, width, colorScheme) {
     });
     await page.goto(new URL('/', base).href); await ready(page); await switchLayout(page);
     const link = page.locator('#automation-setup-link'); await link.waitFor();
-    assert.match(await page.locator('#automation-status').innerText(), /http:\/\/weboverlay:8080/);
+    assert.equal(await page.locator('#automation-status').innerText(), 'Reader: Manuell · Automatik nicht eingerichtet.');
     assert.equal(await link.getAttribute('href'), '/einstellungen#env-heading');
     assert(await page.locator('#control-start').isDisabled());
     assert(await page.locator('#control-stop').isEnabled(), 'Missing installation limit does not block Stop');
@@ -251,18 +243,19 @@ async function secondGuiPass(browser, width, colorScheme) {
     await switchLayout(page);
     const info = page.locator('[data-setting-info="esp32-uid"]'), trigger = info.locator('.setting-help > summary');
     const tooltip = info.getByRole('tooltip'), uid = page.locator('#esp32-uid');
-    await uid.focus(); await page.keyboard.press('Shift+Tab');
-    assert(await trigger.evaluate(el => el === document.activeElement), 'Help is a keyboard stop separate from its field');
+    await uid.focus(); assert.equal(await tooltip.count(), 0);
+    await trigger.hover();
     assert.equal(await trigger.getAttribute('aria-label'), 'Info: Karte widerrufen');
     await tooltip.waitFor(); const tipId = await tooltip.getAttribute('id');
-    assert.equal(await trigger.getAttribute('aria-describedby'), tipId);
     assert((await uid.getAttribute('aria-describedby')).split(/\s+/).includes(tipId));
     assert.match(await tooltip.innerText(), /Gespeicherte UIDs werden nicht angezeigt/);
     await tooltip.scrollIntoViewIfNeeded(); await shot('feldhilfe'); await page.keyboard.press('Escape');
     assert.equal(await tooltip.count(), 0, 'Dismissed text leaves the accessibility tree');
-    assert(await trigger.evaluate(el => el === document.activeElement), 'Dismissal preserves keyboard focus');
+    assert(await uid.evaluate(el => el === document.activeElement), 'Hover and dismissal do not take field focus');
     await nav.getByRole('link', { name: 'Diagnose', exact: true }).click(); await ready(page); await switchLayout(page);
     assert.match(await page.locator('#wallbox-warning').innerText(), /7/);
+    for (const id of ['timestamp','freshness']) assert.notEqual(await page.locator('#'+id).innerText(), '—');
+    assert.equal(await page.locator('.current-data h2').innerText(), 'Aktuelle Wallbox-Messdaten');
     assert.deepEqual(await page.locator('ul.chart-options input').evaluateAll(nodes => nodes.map(el => el.id).sort()),
       ['show-plugged', 'show-charging', 'show-below', 'show-wallbox-error', 'show-charging-state', 'show-charging-raw', 'show-lock'].sort());
     assert.equal(await page.locator('#chart-grid, #wallbox-control, #esp32-control, #chart-house').count(), 0);
@@ -337,7 +330,7 @@ async function secondGuiPass(browser, width, colorScheme) {
 
     // The editor is off by default; the catalog does not poll hardware or MQTT.
     for (const width of [320, 390, 768, 1440]) for (const scheme of ['light', 'dark']) {
-      const run = await setup(browser, { colorScheme: scheme, viewport: { width, height: 900 } });
+      const run = await setup(browser, { colorScheme: scheme, viewport: { width, height: 900 }, hasTouch: width < 400 });
       try {
         const { page } = run;
         await page.goto(new URL('/einstellungen', base).href);
@@ -357,6 +350,15 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert.equal(await page.locator('.pwa-card, #pwa-heading, #pwa-install, #pwa-update').count(), 0);
         assert.equal(await page.getByRole('link', { name: 'Settings', exact: true }).getAttribute('aria-current'), 'page');
         await mode(page, 'system'); await switchLayout(page);
+        const thumb = page.locator('.theme-thumb'), toggle = page.locator('#theme-toggle');
+        const duration = () => thumb.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration));
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        assert(await duration() > 0, 'Settings switch slides with motion enabled');
+        if (width < 400) await toggle.tap(); else await toggle.click();
+        await mode(page, scheme === 'dark' ? 'light' : 'dark');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        assert.equal(await duration(), 0, 'Settings switch has no reduced-motion transition');
+        await page.locator('#theme-system').click(); await mode(page, 'system');
         await page.locator('#theme-toggle').focus(); await page.keyboard.press('Enter');
         await mode(page, 'system'); // Native checkboxes toggle with Space, not Enter.
         await page.keyboard.press('Space');
@@ -376,9 +378,13 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert.deepEqual([...new Set(apiRequests.map(request => new URL(request.url).pathname))].sort(),
           ['/api/charging-settings', '/api/esp32-control', '/api/settings-env'],
           'Settings reads only configuration and periodic ESP32 inspection, never measurement/SQL APIs');
-        if (width === 320 || width === 1440) await page.screenshot({
-          path: `/artifacts/settings-${scheme}-${width}.png`, fullPage: true
-        });
+        if (width === 320 || width === 1440) {
+          // Clicking the system reset scrolled to the bottom. Start this
+          // full-page overview at the top, including the sticky navigation.
+          await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+          assert.equal(await page.evaluate(() => scrollY), 0);
+          await page.screenshot({path: `/artifacts/settings-${scheme}-${width}.png`, fullPage: true});
+        }
         clean(run);
       } finally { await run.context.close(); }
     }
@@ -420,7 +426,7 @@ async function secondGuiPass(browser, width, colorScheme) {
           assert.equal(before.transform, selected === 'dark' ? 'matrix(1, 0, 0, 1, 108, 0)' : 'none');
           assert.match(before.caption, selected === 'dark' ? /DARK/ : /LIGHT/);
           assert.equal(before.moon, selected === 'dark' ? 'block' : 'none');
-          assert.equal(before.track, selected === 'dark' ? 'rgb(5, 10, 16)' : 'rgb(226, 232, 240)');
+          assert.equal(before.track, selected === 'dark' ? 'rgb(36, 79, 87)' : 'rgb(194, 227, 231)');
           release();
           await run.page.waitForLoadState('load');
           await mode(run.page, selected);
@@ -487,7 +493,7 @@ async function secondGuiPass(browser, width, colorScheme) {
       await page.waitForFunction(() => document.querySelector('#status').textContent === 'Lesefehler');
       await choose(page, 'dark');
       assert.equal(await page.locator('#status').innerText(), 'Lesefehler');
-      assert.equal(await page.locator('#freshness').innerText(), '—');
+      assert.equal(await page.locator('#power').innerText(), '—');
       assert(!await page.locator('#wallbox-warning').isVisible(), 'Old error-code warning is not presented as current');
       clean(persisted);
     } finally { await persisted.context.close(); }
@@ -544,6 +550,7 @@ async function secondGuiPass(browser, width, colorScheme) {
       });
       await page.goto(new URL('/einstellungen', base).href);
       await page.waitForFunction(() => !document.getElementById('env-fields').disabled);
+      await page.locator('[data-service="weboverlay"] > summary').click();
       for (const group of ['Website', 'Hauszähler']) await page.locator('.env-group > summary').filter({ hasText: group }).click();
       assert.equal(await page.locator('#env-key-SMARTMETER_URL').inputValue(), '');
       assert(await page.locator('#env-key-HISTORY_DB_PASSWORD_HOST_FILE').isDisabled());

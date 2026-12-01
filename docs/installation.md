@@ -74,7 +74,9 @@ Test ein vom Projektinhaber Windows zugeordnetes Aufrufproblem.
 
 Nach Einrichtung der **einzelnen** Dienste einmalig die bisherige Auswahl
 (Projektnamen, Overlay-Dateien und Profile) nach [Stack-Betriebsablauf](stack.md)
-in `bin/.env` übernehmen. Der erste Aufruf bereitet die Datei vor, ohne einen
+in `bin/.env` übernehmen. Im Stack-Artefakt `evse-startplan` ist diese Datei
+vorbereitet; nur im neuen Checkout mit `tar -xkf /pfad/zu/evse-plan.tar bin/.env`
+übernehmen. Ohne Artefakt bereitet der erste Aufruf die Datei vor, ohne einen
 vorhandenen Plan zu ersetzen. `build` baut alle fünf Laufzeitimages, startet
 aber nichts. Auch einen vorhandenen Plan vor dem ersten `up`/`build-up` mit
 dieser Version prüfen und bewusst `ready yes` setzen. Bestehende Archivpins
@@ -85,6 +87,7 @@ Im bisherigen Repository-Hauptverzeichnis:
 |---|---|
 | Plan gegen den Bestand prüfen, ohne Dienste zu starten | `bash bin/stack.sh plan` |
 | Images ohne Start, Stop oder Neuerstellung von Projektdiensten bauen | `bash bin/stack.sh build` |
+| Stack-Befehle anzeigen, ohne Dateien anzulegen oder Docker zu benutzen | `bash bin/stack.sh --help` |
 | Geplante Dienste gemeinsam starten | `bash bin/stack.sh up` |
 | Geplante Dienste mit Build aktualisieren und starten | `bash bin/stack.sh build-up` |
 | Archivkonfiguration, tatsächlichen Netzanschluss und Archivantwort unterscheiden | `bash bin/stack.sh check` |
@@ -239,9 +242,9 @@ Bedienzustands, kein Login). Ohne Standortmaximum bleiben Start und Übernehmen 
   Bei unbekanntem Ausgang nicht blind erneut drücken, sondern Istzustand prüfen.
 - Der Slider kann ohne Stromfreigabe als **lokaler Entwurf** bewegt werden;
   Start/Übernehmen bleiben bei fehlenden technischen Grenzen gesperrt. Ein
-  Entwurfsbereich bis32A ist keine zulässige Installationsbelastung. Im
-  Abschnitt **Auftragsdetails und Grenzen** auf der Übersicht
-  fehlen unbekannte Werte weiterhin ausdrücklich. Fachlich bestätigtes Maximum
+  Entwurfsbereich bis 32 A ist keine zulässige Installationsbelastung.
+  Eine gespeicherte manuelle Vorlage befüllt nur den Entwurf; sie sendet nichts.
+  Die Übersicht zeigt den Sperrgrund bei fehlenden Grenzen. Fachlich bestätigtes Maximum
   über Settings → Wallbox konfigurieren und Reader bewusst neu erstellen;
   für die hier bestätigte32-A-Installation lautet der Eintrag32000mA, nicht32.
   Bei anderen Installationen keine32A aus diesem Beispiel übernehmen.
@@ -635,8 +638,9 @@ nur über bewussten read-only-Einzelmount aus
 kopieren/anzeigen, keinen anonymen zweiten Broker oder öffentlichen Zugriff.
 
 Übersicht → Manuell → **Diebstahlsicherung**: mobil unter den Wallbox-Aktionen,
-bei breitem Layout daneben. **Aktivieren/Deaktivieren** setzt das Servoziel;
-die Zustandsanzeige stammt von der frischen Gateway-Rückmeldung, nicht vom Antippen.
+bei breitem Layout daneben. Der **Schlossknopf** fordert das entgegengesetzte
+Servoziel an; ohne frisches bekanntes Ziel ist er gesperrt.
+Die Zustandsanzeige stammt von der frischen Gateway-Rückmeldung, nicht vom Antippen.
 Settings: 30-s-Anlernfenster/eine frische Karte, Abbrechen, Kartenanzahl und
 Widerruf über private write-only UID. Keine UID-Liste, URL-/Storage-/Logausgabe.
 Firmware-ACK bedeutet Ziel/Persistierung, keine mechanische Endposition.
@@ -1384,8 +1388,9 @@ und Richtung, getrennt von Wallboxleistung und verfügbarem Ladestrom.
 `power_w`, `fetched_at`, `age_seconds`, `fresh_for_seconds` — nie die URL,
 Rohantwort oder Credentials. Nur `live` enthält Leistung; `disabled`, `waiting`,
 `stale`, `offline`, `read_error`, `clock_error` liefern `power_w=null`.
-**Letzter Abruf/Abrufalter** beschreiben die HTTP-Empfangszeit, nicht eine
-Gerätemesszeit. Wiederholte gültige Antworten belegen Abruffrische, nicht
+Die API-Zeitfelder beschreiben den HTTP-Abruf, nicht eine Gerätemesszeit.
+Der Browser nutzt sie für den Frischeablauf, zeigt aber kein Abrufalter an.
+Wiederholte gültige Antworten belegen Abruffrische, nicht
 zwingend einen neuen Messwert im Gerät.
 
 Der zweite PHP-Worker liest die Quelle unabhängig von MQTT und HTTP-Anfragen.
@@ -1408,16 +1413,19 @@ Die vier Navigationseinträge erscheinen in dieser Reihenfolge:
 
 1. **Übersicht `/`**: Wirkleistung, Fahrzeug, Sessionenergie, Limit, Moduswahl,
    Wallbox-Bedienung und in Manuell das ESP32-Servoziel. Anforderung, ACK und
-   tatsächliche Ladung unter **Auftragsdetails und Grenzen** vergleichen. Phasen,
-   Haus-Netzleistung und Datenstatus folgen unter den Bedienelementen.
+   tatsächliche Ladung unterscheiden: Das Auftragsergebnis steht bei der Bedienung,
+   der beobachtete Ladezustand auf der Fahrzeugkarte. Phasen und Haus-Netzleistung
+   folgen unter den Bedienelementen.
 2. **Diagramme `/diagramme`**: Zeitraum wählen, dann Haus-Netzleistung und
    elektrische Wallbox-Kurven (Leistung, Ströme/Limit, Spannungen, Sessionenergie).
 3. **Diagnose `/diagnose`**: zuerst Frische und Verbindung, dann **Wallbox-Diagnose**
    mit Rohwerten und **Datenprotokoll**, darunter Zeitwahl und Zustandskurven.
    Rein lesend: kein Start/Stop, RFID-Auftrag oder zusätzlicher Steuer-Inspect.
 4. **Settings `/einstellungen`**: Ladeprofile, RFID-Karten, Dienstkonfiguration
-   und Darstellung. Das kleine **ⓘ** öffnet die Feldhilfe per Hover, Tastaturfokus
-   oder Antippen. Platzhalter sind Beispiele, keine Vorgaben. „Regeln speichern“
+   und Darstellung. Die vier Dienste stehen einzeln in geschlossenen Listen.
+   Das kleine **ⓘ** zeigt die Feldhilfe nur, solange der Mauszeiger darauf steht;
+   für Screenreader ist die Beschreibung dem Feld zugeordnet. Platzhalter sind
+   Beispiele, keine Vorgaben. [Feldmatrix](settings-feldmatrix.md). „Regeln speichern“
    sichert den Profilentwurf; „.env speichern“ ändert nur die gewählte Dienstdatei.
    RFID-Anlernen und Widerrufen sind dagegen ausdrückliche Geräteaktionen.
 
@@ -1509,8 +1517,8 @@ werden nach Backend-Reconnect erst mit beiden Topics und gültiger Frische gezei
 Die **Checkboxen direkt am jeweiligen Diagramm** schalten dessen Kurven ein/aus.
 Die 16 Wallbox-Präferenzen gelten für die Kurven auf Diagramme und Diagnose,
 nicht für aktuelle Messwerte. Auch bei vollständig abgewählten Kurven bleiben
-Karte und Checkboxen zum Wiedereinschalten sichtbar. Der Datenstatus mit Verbindung,
-Frische und Messzeit steht auf Übersicht und Diagramme unten, auf Diagnose oben.
+Karte und Checkboxen zum Wiedereinschalten sichtbar. Die Diagnose zeigt oben
+Verbindung, Restgültigkeit und Messzeit; ein zusätzlicher Alterszähler entfällt.
 Aktive Fehlerwarnungen bleiben sichtbar. Periodentasten wählen Live/Stunde/Tag/Woche/Monat/Jahr/
 Zeitraum, der Datumswähler passt sich an. Die große Verlaufshinweiskarte entfällt;
 kurze Lade-/Fehler-/Unvollständigkeitsmeldungen bleiben erhalten.
@@ -2100,8 +2108,8 @@ Revision und Lock verhindern überschreibende parallele Speichervorgänge.
 **Speichern ist nicht Anwenden:** Neue Containerumgebung entsteht erst durch
 Neuerstellung des betroffenen Containers, nicht `restart`. Es gibt keinen
 Docker-Socket, automatischen Docker-Befehl oder Verwaltungscontainer in der
-Website. Gemeinsamer Ein-Befehl-Compose-Einstieg ist separat beauftragt und noch
-nicht implementiert; Broker und MariaDB sollen dabei weiterhin extern bleiben.
+Website. Für den geprüften Betreiberplan gibt es einen [gemeinsamen Einstieg](stack.md)
+für Start und Stop. Broker und MariaDB bleiben extern.
 
 ### Kalender-/Jahresverlauf zusätzlich einrichten (optionales Schema 2)
 

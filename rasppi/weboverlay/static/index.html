@@ -37,7 +37,7 @@
       </div>
     </aside>
     <main id="main-content" tabindex="-1">
-      <header class="page-header"><h1>Übersicht</h1></header>
+      <header class="page-header"><h1>Übersicht</h1><span id="status" class="badge" data-tone="muted" role="status" aria-label="Wallbox-Datenstatus">Warten auf Daten</span></header>
       <p id="wallbox-warning" class="warning-message" data-tone="warning" role="status" hidden></p>
       <section class="overview" aria-label="Aktueller Ladezustand">
         <article class="card summary-card power-card" data-metric="power"><div class="card-top"><p class="eyebrow">Wallbox-Leistung</p><span class="metric-icon" aria-hidden="true"><svg class="bolt-icon" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></svg></span></div><p class="hero-value" id="power">—</p></article>
@@ -64,16 +64,11 @@
         </div>
         <p id="control-hint" class="subtle">Grenzen werden geprüft.</p>
         <p id="control-result" class="subtle" role="status" hidden></p>
-        <details class="control-details"><summary>Auftragsdetails und Grenzen</summary>
-          <dl class="control-facts"><div><dt>Zuletzt angefordert</dt><dd id="control-requested">—</dd></div><div><dt>Protokollbestätigung</dt><dd id="control-ack">Noch kein Auftrag</dd></div><div><dt>Tatsächlich (Live)</dt><dd id="control-actual">Unbekannt</dd></div>
-          <div><dt>Wallboxmaximum</dt><dd id="control-hardware-max">—</dd></div><div><dt>Installationsmaximum</dt><dd id="control-installation-max">—</dd></div><div><dt>Wirksame Obergrenze</dt><dd id="control-effective-max">—</dd></div><div><dt>Firmware (Rohwert)</dt><dd id="control-firmware">—</dd></div><div><dt>Stromvorbereitung</dt><dd id="control-preparation">—</dd></div><div><dt>Schreibschritt</dt><dd id="control-write">—</dd></div></dl>
-        </details>
         <section id="esp32-control" class="esp32-panel" aria-labelledby="esp32-heading">
           <h3 id="esp32-heading">Diebstahlsicherung</h3>
-          <p id="esp32-status" class="subtle" role="status">ESP32 noch nicht geprüft.</p>
+          <p id="esp32-status" class="subtle" role="status"></p>
           <p id="esp32-state">Verriegelungsziel unbekannt</p>
-          <div class="esp32-actions"><button type="button" id="esp32-lock" disabled>Aktivieren</button>
-            <button type="button" id="esp32-unlock" disabled>Deaktivieren</button></div>
+          <div class="esp32-actions"><button type="button" id="esp32-toggle" disabled aria-describedby="esp32-state">Umschalten</button></div>
           <p id="esp32-result" class="subtle" role="status" hidden></p>
         </section>
       </section>
@@ -87,14 +82,7 @@
         <div class="card-top"><h2 id="smartmeter-title">Netzleistung Haus</h2><span id="grid-status" class="badge" data-tone="muted" role="status">Warten</span></div>
         <div class="smartmeter-reading"><p id="grid-power" class="hero-value">—</p><p id="grid-direction" class="smartmeter-direction">Unbekannt</p></div>
         <p id="grid-reason" class="subtle">Verbindung zum Haus-Smartmeter wird hergestellt.</p>
-        <div class="metadata"><span>Letzter Abruf <strong id="grid-fetched">—</strong></span><span>Abrufalter <strong id="grid-age">—</strong></span></div>
-        <details class="source-details"><summary>Info</summary><p class="subtle">Netzleistung, kein verfügbarer Ladestrom. Zeitangabe = HTTP-Abruf, nicht Gerätemesszeit.</p></details>
       </article>
-      </section>
-      <section class="status-panel current-data" aria-labelledby="current-data-heading">
-        <h2 id="current-data-heading">Aktuelle Wallbox-Messdaten</h2>
-        <div class="status-line" role="status"><span id="status" class="badge" data-tone="muted">Warten auf Daten</span><span id="reason">Verbindung zur Anzeige wird hergestellt.</span></div>
-        <div class="metadata"><span>Letzte Messung <strong id="timestamp">—</strong></span><span>Messwertalter <strong id="age">—</strong></span><span>Restgültigkeit <strong id="freshness">—</strong></span></div>
       </section>
       <noscript><p class="notice">Für aktuelle Messwerte muss JavaScript aktiviert sein.</p></noscript>
     </main>

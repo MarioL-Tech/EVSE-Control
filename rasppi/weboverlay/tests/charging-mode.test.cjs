@@ -84,11 +84,11 @@ test('actual mode controller: disabled URL, stale support, draft recovery and ma
   });
   assert.equal(detail.mode, 'manual'); assert(!radio('manual').disabled, 'passive GET does not gate the independent manual choice');
   await settle(); observe(); assert(radio('pv').disabled); assert(!radio('manual').disabled);
-  assert.match(status.textContent, /Regler-Verbindung.*http:\/\/weboverlay:8080.*Reader neu erstellen/); assert.match(link.getAttribute('href'), /#env-heading$/);
+  assert.equal(status.textContent, 'Reader: Manuell · Automatik nicht eingerichtet.'); assert.match(link.getAttribute('href'), /#env-heading$/);
   await choose('manual'); assert.equal(calls.length, 1, 'disabled reader needs no mode API for hand control');
   reader = { ...reader, plan: 'ok', house: 'ok' }; observe();
   reader = { ...reader, plan: 'invalid_base' }; // different result in the mandatory fresh inspect
-  await choose('pv'); assert.match(status.textContent, /Reader-URL ungültig/); assert.equal(calls.length, 2);
+  await choose('pv'); assert.match(status.textContent, /Regleradresse ungültig\.$/); assert.match(link.getAttribute('href'), /#env-heading$/); assert.equal(calls.length, 2);
   reader = { ...reader, plan: 'ok' }; observe(); await choose('pv'); observe();
   assert.match(feedback.textContent, /Phasenanzahl, Wiederaufnahmeverzögerung/); assert(!nodes.get('automation-profile-link').hidden);
   assert(calls.every(c => c[1] === 'GET'));

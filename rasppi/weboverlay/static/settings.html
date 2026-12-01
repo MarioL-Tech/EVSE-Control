@@ -39,8 +39,8 @@
     <main id="main-content" class="settings-main" tabindex="-1">
       <header class="page-header"><h1>Settings</h1></header>
       <div class="settings-placeholder">
-        <section class="card" aria-labelledby="charging-heading">
-          <h2 id="charging-heading">Ladeprofile</h2>
+        <details open class="card setting-category">
+          <summary><h2 id="charging-heading">Ladeprofile</h2></summary>
           <p class="section-intro">Speichern aktiviert keinen Modus. Die Auswahl erfolgt auf der Übersicht.</p>
           <p id="charging-status" role="status">Lade Einstellungen …</p>
           <form id="charging-form" autocomplete="off">
@@ -48,9 +48,9 @@
             <div class="settings-actions"><button id="charging-save" type="submit" disabled>Regeln speichern</button>
               <button id="charging-reload" type="button" disabled>Neu laden</button></div>
           </form>
-        </section>
-        <section class="card" id="esp32-rfid" aria-labelledby="esp32-rfid-heading">
-          <p class="eyebrow">Diebstahlsicherung</p><h2 id="esp32-rfid-heading">RFID-Karten</h2>
+        </details>
+        <details open class="card setting-category" id="esp32-rfid">
+          <summary><h2 id="esp32-rfid-heading">RFID-Karten</h2></summary>
           <p id="esp32-rfid-status" class="subtle" role="status">ESP32 noch nicht geprüft.</p>
           <dl class="facts"><div><dt>Gespeicherte Karten</dt><dd id="esp32-rfid-count">Unbekannt</dd></div>
             <div><dt>Anlernen</dt><dd id="esp32-rfid-enrolling">Unbekannt</dd></div></dl>
@@ -62,25 +62,31 @@
             <button type="button" id="esp32-revoke" disabled>Karte widerrufen</button></div>
           <p class="setting-error" id="uid-format-error" role="status" hidden>Bitte 4, 7 oder 10 Hexadezimalpaare mit Doppelpunkt trennen.</p>
           <p id="esp32-rfid-result" class="subtle" role="status" hidden></p>
-        </section>
-        <section class="card" aria-labelledby="env-heading">
-          <h2 id="env-heading">Dienstkonfiguration (.env)</h2>
+        </details>
+        <details open class="card setting-category">
+          <summary><h2 id="env-heading">Dienstkonfiguration (.env)</h2></summary>
           <p class="section-intro">Gespeicherte Änderungen gelten erst nach Neuerstellung des Dienstes.</p>
-          <div class="setting-heading" data-setting-info="env-service" data-title="Dienst" data-help="Jeder Dienst hat eine eigene Datei. Beim Wechsel bleiben ungespeicherte Eingaben dieses Tabs erhalten."><label for="env-service">Dienst auswählen</label></div>
-          <select id="env-service" disabled>
-            <option value="uart">UART</option><option value="wallbox">Wallbox</option>
-            <option value="storage">Storage</option><option value="weboverlay" selected>Weboverlay</option>
-          </select>
-          <p id="env-status" role="status" aria-live="polite">Konfigurationseditor wird geladen.</p>
-          <form id="env-form" autocomplete="off">
-            <fieldset id="env-fields" disabled><legend>Variablen</legend></fieldset>
-            <div id="env-create-row" class="setting-heading" data-setting-info="env-create" data-title="Neue Datei" data-help="Nur nötig, wenn noch keine .env für diesen Dienst existiert. Es werden keine Beispielwerte übernommen." hidden><label><input id="env-create" type="checkbox" disabled> Fehlende .env ausdrücklich anlegen</label></div>
-            <div class="settings-actions">
-            <button id="env-save" type="submit" disabled>.env speichern</button>
-            <button id="env-reload" type="button" disabled>Neu laden</button></div>
-          </form>
-        </section>
-        <section class="card"><p class="eyebrow">Browser</p><div class="setting-heading" data-setting-info="theme-system" data-title="Darstellung" data-help="Entfernt die manuelle Hell-/Dunkelwahl nur in diesem Browser. Danach folgt die Anzeige dem Betriebssystem."><h2>Darstellung</h2></div><button id="theme-system" type="button" disabled>Systemdarstellung verwenden</button></section>
+          <p id="env-service-label">Dienst auswählen</p>
+          <div id="env-services" class="env-services" role="group" aria-labelledby="env-service-label">
+            <details class="env-service-category" data-service="uart"><summary>UART</summary></details>
+            <details class="env-service-category" data-service="wallbox"><summary>Wallbox</summary></details>
+            <details class="env-service-category" data-service="storage"><summary>Storage</summary></details>
+            <details class="env-service-category" data-service="weboverlay"><summary>Weboverlay</summary>
+              <p id="env-status" role="status" aria-live="polite">Konfigurationseditor wird geladen.</p>
+              <form id="env-form" autocomplete="off">
+                <fieldset id="env-fields" disabled><legend>Variablen</legend></fieldset>
+                <div id="env-create-row" class="setting-heading" data-setting-info="env-create" data-title="Neue Datei" data-help="Nur nötig, wenn noch keine .env für diesen Dienst existiert. Es werden keine Beispielwerte übernommen." hidden><label><input id="env-create" type="checkbox" disabled> Fehlende .env ausdrücklich anlegen</label></div>
+                <div class="settings-actions">
+                <button id="env-save" type="submit" disabled>.env speichern</button>
+                <button id="env-reload" type="button" disabled>Neu laden</button></div>
+              </form>
+            </details>
+          </div>
+        </details>
+        <details open class="card setting-category">
+          <summary><h2>Darstellung</h2></summary>
+          <div class="setting-heading" data-setting-info="theme-system" data-title="Systemdarstellung" data-help="Entfernt die manuelle Hell-/Dunkelwahl in diesem Browser. Danach folgt die Anzeige dem Betriebssystem."><button id="theme-system" type="button" disabled>Systemdarstellung verwenden</button></div>
+        </details>
       </div>
       <noscript><p class="notice">Ohne JavaScript folgt die Darstellung der Systemeinstellung. Der Konfigurationseditor benötigt JavaScript und bleibt deaktiviert.</p></noscript>
     </main>

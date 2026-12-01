@@ -16,6 +16,7 @@ wp=$fixture/rasppi/weboverlay
 sp=$fixture/rasppi/storage
 stack() { bash bin/stack.sh "$@"; }
 reject() { if "$@"; then echo 'Expected refusal' >&2; exit 1; fi; }
+help=$(stack --help); [[ $help == *'build: alle fünf Images ohne Start.'* && ! -e bin/.env ]]
 # A first build creates the unapproved plan, then builds ALL runtime images,
 # including roles not selected for operation, with no site env,
 # secrets, devices, networks, or containers. Existing plans are never replaced.

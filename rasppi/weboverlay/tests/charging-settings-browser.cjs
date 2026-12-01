@@ -62,17 +62,18 @@ const defaults = () => {
     const text = help.locator('[role="tooltip"]');
     assert.equal(await phases.inputValue(), '');
     await trigger.hover(); assert(await text.isVisible());
-    await text.hover(); assert(await text.isVisible(), 'Pointer can enter and read the open explanation');
+    assert(await text.innerText(), 'Tooltip contains its field description');
     await page.mouse.move(1, 1); assert(await text.isHidden());
-    await trigger.focus(); assert(await text.isVisible()); await page.keyboard.press('Escape'); assert(await text.isHidden());
-    await phases.focus(); assert(await text.isVisible(), 'Focusing the field opens its explanation');
-    await page.keyboard.press('Escape'); assert(await text.isHidden());
-    await page.locator('h1').click(); await phases.hover(); assert(await text.isVisible(), 'Hovering the field opens its explanation');
+    await trigger.focus(); assert(await text.isHidden(), 'Keyboard focus must not open help');
+    await phases.focus(); assert(await text.isHidden(), 'Focusing a field alone does not open its explanation');
+    await page.locator('h1').click(); await phases.hover(); assert(await text.isHidden(), 'Hovering a field alone does not open help');
+    await help.locator('summary').hover(); assert(await text.isVisible(), 'Hovering the circular i opens its explanation');
     await page.mouse.move(1, 1); assert(await text.isHidden());
-    await phases.focus(); await trigger.tap(); assert(await text.isVisible()); await trigger.tap(); assert(await text.isHidden());
+    await trigger.tap(); assert(await text.isHidden(), 'Tapping the icon must not open help');
     const descriptionId = await text.getAttribute('id');
     assert((await phases.getAttribute('aria-describedby')).split(/\s+/).includes(descriptionId));
-    assert.equal(await trigger.getAttribute('aria-describedby'), descriptionId);
+    assert.equal(await trigger.getAttribute('tabindex'), '-1');
+    assert.equal(await trigger.getAttribute('aria-hidden'), 'true');
     assert.equal(await trigger.getAttribute('aria-label'), 'Info: ' + await page.locator(`label[for="charging-installation-phases"]`).innerText());
     assert(await trigger.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44),
       'Touch help keeps a small icon inside a full touch target');
@@ -80,6 +81,27 @@ const defaults = () => {
     fs.mkdirSync('/artifacts', { recursive: true });
     await page.screenshot({ path: '/artifacts/charging-settings-collapsed-1440-dark.png', fullPage: true });
     await page.waitForFunction(() => !document.getElementById('env-fields').disabled);
+    assert.equal(await page.locator('.env-service-category[open]').count(), 0, 'Service categories start collapsed');
+    assert.equal(await page.locator('#env-services [data-service]').count(), 4, 'All four service names are present');
+    const categories = page.locator('.setting-category > summary');
+    assert.deepEqual(await categories.allTextContents(), ['Ladeprofile','RFID-Karten','Dienstkonfiguration (.env)','Darstellung']);
+    for (const summary of await categories.all()) {
+      await summary.focus(); await summary.press('Enter');
+      assert(!await summary.evaluate(el => el.parentElement.open));
+      await summary.click();
+      assert(await summary.evaluate(el => el.parentElement.open));
+    }
+    for (const summary of await page.locator('.env-service-category > summary').all()) assert(await summary.isVisible());
+    await page.setViewportSize({width: 390, height: 844});
+    const serviceCategory = categories.nth(2);
+    await serviceCategory.tap();
+    assert(!await page.locator('[data-service="uart"] > summary').isVisible());
+    await serviceCategory.tap();
+    for (const summary of await page.locator('.env-service-category > summary').all()) assert(await summary.isVisible());
+    assert.equal(await page.locator('.env-service-category[open]').count(), 0);
+    await page.setViewportSize({width: 1440, height: 1000});
+    assert(!await page.locator('#env-form').isVisible());
+    await page.locator('[data-service="weboverlay"] > summary').click();
     await page.locator('.env-group > summary').click();
     const port = page.locator('#env-key-WEB_PORT');
     assert.equal(await port.inputValue(), ''); assert.match(await port.getAttribute('placeholder'), /^z\. B\./);
@@ -87,13 +109,18 @@ const defaults = () => {
     await page.locator('#env-create').check(); assert(await page.locator('#env-save').isDisabled());
     await port.fill('8081'); await port.press('Enter'); assert(!(await page.locator('#env-save').isDisabled()));
     assert(await page.locator('#charging-save').isDisabled(), 'Dirty .env does not dirty charging rules');
-    await page.locator('#env-service').selectOption('wallbox');
+    await page.locator('.env-service-category[data-service="wallbox"] > summary').click();
     await page.waitForFunction(() => !document.getElementById('env-fields').disabled && !document.getElementById('env-key-WEB_PORT'));
     await page.locator('.env-group > summary').filter({ hasText: 'Gerät & Regelung' }).click();
     const origin = page.locator('#env-key-WALLBOX_AUTOMATION_WEB_URL');
     assert.equal(await origin.getAttribute('placeholder'), 'z. B. http://weboverlay:8080');
     assert.equal(await origin.inputValue(), '', 'A base origin example must not populate a new secret value');
-    await page.locator('#env-service').selectOption('weboverlay');
+    await origin.fill('http://internal.example');
+    await page.locator('.env-service-category[data-service="uart"] > summary').click();
+    await page.waitForFunction(() => !document.getElementById('env-fields').disabled && !document.getElementById('env-key-WALLBOX_AUTOMATION_WEB_URL'));
+    await page.locator('.env-service-category[data-service="wallbox"] > summary').click();
+    await page.waitForFunction(() => document.getElementById('env-key-WALLBOX_AUTOMATION_WEB_URL')?.value === 'http://internal.example');
+    await page.locator('.env-service-category[data-service="weboverlay"] > summary').click();
     await page.waitForFunction(() => !document.getElementById('env-fields').disabled && document.getElementById('env-key-WEB_PORT')?.value === '8081');
     assert(!(await page.locator('#env-create').isChecked()), 'Missing file creation must be confirmed for this selection');
     assert(await page.locator('#env-save').isDisabled());
@@ -135,8 +162,12 @@ const defaults = () => {
     for (const [from, to] of [['07:15', '09:00'], ['22:30', '06:00']]) {
       await page.locator('#charging-add-window').click();
       assert(await page.locator('#charging-save').isDisabled(), 'New incomplete window is a genuinely invalid draft');
+      const examples = page.locator('.charging-window').last().locator('.time-example:visible');
+      assert.equal(await examples.count(), 2);
       await page.locator('.charging-window').last().locator('[data-time="from"]').fill(from);
+      assert.equal(await examples.count(), 1);
       await page.locator('.charging-window').last().locator('[data-time="to"]').fill(to);
+      assert.equal(await examples.count(), 0);
     }
     const secondWindow = page.locator('.charging-window').last();
     await secondWindow.locator('[data-time="to"]').fill('22:30');
@@ -168,7 +199,7 @@ const defaults = () => {
         inputs.every(input => input.getBoundingClientRect().height >= 44)), 'Numeric/time inputs have touch-sized targets');
       assert(await page.locator('.charging-days label').evaluateAll(labels =>
         labels.every(label => label.getBoundingClientRect().height >= 44)), 'Weekdays have touch-sized labels');
-      assert(await page.locator('#charging-fields input:not([type=checkbox]), #charging-fields select, #env-key-WEB_PORT, #env-service, #esp32-uid').evaluateAll(inputs =>
+      assert(await page.locator('#charging-fields input:not([type=checkbox]), #charging-fields select, #env-key-WEB_PORT, #esp32-uid').evaluateAll(inputs =>
         inputs.every(input => parseFloat(getComputedStyle(input).fontSize) >= 16)), 'Touch editing text is at least 16px');
       fs.mkdirSync('/artifacts', { recursive: true });
       await page.screenshot({ path: `/artifacts/charging-settings-${width}-${colorScheme}.png`, fullPage: true });
@@ -178,8 +209,11 @@ const defaults = () => {
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 480 });
       const uid = page.locator('#esp32-uid');
+      await page.mouse.move(1, 1);
       await uid.focus();
       const uidHelp = page.locator('.setting-heading[data-setting-info="esp32-uid"] .setting-help');
+      assert(await uidHelp.locator('.setting-tip').isHidden(), 'UID field focus alone keeps help closed');
+      await uidHelp.locator('summary').hover();
       assert(await uidHelp.locator('.setting-tip').isVisible());
       assert(await page.evaluate(() => {
         const heading = document.querySelector('[data-setting-info="esp32-uid"]');

@@ -456,7 +456,7 @@
         source.dataset.historyStatus = state.status;
         if (calendar?.selection) {
           const snapshot = archive?.view();
-          source.textContent = snapshot ? `Kalenderarchiv · ${snapshot.buckets.reduce((n, b) => n + b.samples, 0)} Messwerte` : 'Kalenderarchiv';
+          source.textContent = 'Kalenderarchiv';
           detail.textContent = `${state.status === 'ok' ? state.complete ? 'Historisch.' : 'Historisch · Lücken oder Verarbeitung offen.'
             : state.status === 'browser' ? 'Wird geladen.' : snapshot ? 'Abruf fehlgeschlagen · bisherige Daten.' : 'Archiv nicht verfügbar.'}`;
         } else if (!state.loaded && ['browser', 'disabled'].includes(state.status)) {
@@ -565,7 +565,7 @@
           if (text !== null && element.textContent !== text) element.textContent = text;
           return element;
         };
-        put('title', 'title', `${g.label}: ${plot.stateObservations ? 'letzte beobachtete Intervallwerte' : 'historischer Verlauf'}, ${plot.count} Messzeitpunkte`);
+        put('title', 'title', `${g.label}: ${plot.stateObservations ? 'letzte beobachtete Intervallwerte' : 'historischer Verlauf'}`);
         const ticks = g.boolean ? [0, 1] : [...new Set(Array.from({ length: 5 }, (_, tick) => {
           const value = plot.lo + (plot.hi - plot.lo) * tick / 4;
           return g.step ? Math.min(Math.floor(plot.hi), Math.max(Math.ceil(plot.lo), Math.round(value))) : value;
@@ -602,10 +602,9 @@
         for (const [key, element] of entry.nodes) if (!used.has(key)) { element.remove(); entry.nodes.delete(key); }
         entry.inspect(entry.inspection);
         const descriptionText = !plot.metrics.length ? 'Keine Kurve ausgewählt. Oben wieder einschalten.' : archiveMode ? archived
-          ? `${plot.count} Messwerte${g.id === 'energy' ? ' · letzter Sessionzähler'
-            : plot.stateObservations ? ' · letzte Intervallwerte' : ''}${plot.paths.some(p => p.qualityPaths?.length) ? ' · Erfassungsqualität markiert' : ''}`
+          ? `${g.id === 'energy' ? 'Letzter Sessionzähler' : plot.stateObservations ? 'Letzte Intervallwerte' : 'Kalenderverlauf'}${plot.paths.some(p => p.qualityPaths?.length) ? ' · Erfassungsqualität markiert' : ''}`
           : 'Keine Archivmesswerte.'
-          : plot.count ? `${plot.count} Messzeitpunkte${g.id === 'energy' ? ' · letzter Sessionzähler' : ''}`
+          : plot.count ? (g.id === 'energy' ? 'Letzter Sessionzähler' : 'Zeitverlauf')
             : 'Keine Messwerte im Zeitfenster.';
         if (description.textContent !== descriptionText) description.textContent = descriptionText;
       }

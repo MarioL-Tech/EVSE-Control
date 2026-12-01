@@ -9,14 +9,14 @@ Ausgangspunkt `e83f9f6` bleibt über die Git-Historie wiederherstellbar. Ziel is
 - Archiv nach Neustart/Neuerstellung: konfigurierte und tatsächliche DB-Netzmitgliedschaft und lesende Archivantwort prüfen. HTTP-Liveness nicht von MariaDB abhängig machen.
 - Ein gemeinsamer Start-/Stoppeinstieg für getrennte Projektdienste; vorhandene Broker, MariaDB, Volumes, private Konfigurationen, Profile und einzelne Hardwareport-Besitzer erhalten.
 - Übersicht: manuelle Bedienelemente sowie Moduswahl, tatsächliche Reglerausführung und Feedback fertigstellen. Keine Freigabe aus fehlenden Phasen-, Topologie-, Geräte- oder Installationswerten ableiten. Stop, unbekannte Ausgänge und Keine-Wiederholung erhalten.
-- Settings vereinfachen: verständliche Gruppen, kleines eingekreistes i (Hover, Fokus und Touch), echte Beispiel-Platzhalter und unmittelbares, wahrheitsgemäßes Feedback. Speichern ist nicht Aktivieren.
+- Settings vereinfachen: verständliche Gruppen, sichtbare Hilfe nur bei Hover über das eingekreiste i, zugängliche Beschreibung am Feld, echte Beispiele und unmittelbares Feedback. Speichern ist nicht Aktivieren.
 - Professionelles responsives Design, mobile Diagramme, weniger Wiederholungen, vereinfachte Steuerung und neu gestaltete Diebstahlsicherung. Fehler, Frische und Grenzen sichtbar lassen.
 - Eigener Diagnose-Tab vor Settings, keine doppelten Steuerpfade oder Diagnosewerte erfinden.
 - Optimierungen nur nachvollziehbar und mit Regressionstests; keine Änderungen an Bestandsdaten. Abschließend alle Komponenten in Docker/CI prüfen, Web und GUI zweimal kontrollieren, tatsächliche Resultate und verbleibende Hardwarefragen dokumentieren.
 
 ### Checks für den Gesamt-PR
 
-`bin/stack.sh` löst die Komponenten-Workflows für Push und PR gemeinsam aus; ohne Änderung am Einstieg gelten weiterhin deren eigene Pfadfilter. Eine normale Änderung unter `docs/` löst nicht die gesamte Matrix aus. Erwartet werden Storage auf drei MariaDB-Versionen, Firmware mit Targetbuild ohne Upload, UART, vier native Reader-Builds sowie zwei vollständige Web-/GUI-Läufe auf getrennten Runnern. Das Web-E2E baut die ESP32-Kerne aus demselben Checkout wie den Gateway. Die separaten Stack-Jobs kommen hinzu.
+`bin/stack.sh` löst die Komponenten-Workflows für Push und PR gemeinsam aus; für einen Gesamtprüfstand ohne Änderung am Einstieg ist `.github/full-suite.txt` der gemeinsame Auslöser. Dort den Prüfanlass benennen. Alle übrigen Änderungen behalten ihre eigenen Pfadfilter. Eine normale Änderung unter `docs/` löst nicht die gesamte Matrix aus. Erwartet werden Storage auf drei MariaDB-Versionen, Firmware mit Targetbuild ohne Upload, UART, vier native Reader-Builds sowie zwei vollständige Web-/GUI-Läufe auf getrennten Runnern. Das Web-E2E baut die ESP32-Kerne aus demselben Checkout wie den Gateway. Die separaten Stack-Jobs kommen hinzu.
 
 Die beiden Web-Jobs behalten Docker-/SQL-/TLS-/PWA- und Browserprüfungen bei. Die PWA-Prüfung vergleicht die Bytes im installierten Shellcache mit den statischen Dateien aus dem Checkout. Zur Sichtprüfung beider Läufe dienen `weboverlay-browser-screenshots` und `weboverlay-browser-screenshots-pass-2`; Desktop/Mobil, Feldhilfe, Diagnose und Offlineansicht müssen tatsächlich erzeugt werden. Ein Teilarchiv aus einem fehlgeschlagenen Job ist kein bestandener Test.
 

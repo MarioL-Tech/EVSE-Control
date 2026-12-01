@@ -11,6 +11,16 @@ root=$(cd "$(dirname "$0")/../.." && pwd -P); cd "$root"
 wp=$root/rasppi/weboverlay; sp=$root/rasppi/storage
 dc() (cd "$wp"; docker compose -f compose.yaml -f compose.history.yaml "$@");
 stack() { bash bin/stack.sh "$@"; }
+browser_calendar() {
+  local network
+  network=$(docker network ls --filter name='^kvm-archive_web$' --format '{{.Name}}')
+  [[ $network == kvm-archive_web ]]
+  # Browser has no Docker socket and joins only the stack's internal web network.
+  # Image is the repository's pinned Playwright test image; no API interception.
+  docker run --rm --network "$network" -e TEST_URL=http://weboverlay:8080 \
+    -v "$root/tests/stack/calendar-sql-browser.cjs:/tests/calendar-sql-browser.cjs:ro" \
+    evse-web-browser:test node /tests/calendar-sql-browser.cjs
+}
 unit=evse-archive-link.service
 db=kvm-archive-db
 net=kvm-archive-sql
@@ -39,7 +49,8 @@ if [[ $1 == verify ]]; then
   [[ $(sudo journalctl -b -u "$unit" -o cat --no-pager) == *'Archiv-Endpunkt im Readback vorhanden (Connect-Exit 0).'* ]]
   deadline=$((SECONDS+75)); until rows; do ((SECONDS < deadline)) || exit 1; sleep 1; done
   stack check
-  echo 'Kaltstart: neue Boot-ID, dieselben Web-/DB-IDs und beide alten SQL-Werte.'; exit
+  browser_calendar
+  echo 'Kaltstart: neue Boot-ID, dieselben Web-/DB-IDs, SQL-API-Werte und beide gerenderten Kalenderkurven.'; exit
 fi
 # Fail before touching anything on an already-used guest or checkout. Supply
 # only a committed git archive, no site configs, no existing units/approvals.
@@ -60,12 +71,14 @@ WEB_HOUSE_HISTORY_ENABLED=1
 ENV
 cat > "$HOME/kvm-init.sql" <<'SQL'
 USE evse_history_test;
+INSERT INTO evse_schema_versions VALUES (2,UTC_TIMESTAMP(6));
 INSERT INTO evse_house_schema_versions VALUES (1,UNHEX('db10ad75e9947799db2a896f3211c2c3ba6f64afa75219620630dcbb8a139391'),UTC_TIMESTAMP(6));
 GRANT SELECT ON evse_history_test.* TO 'history_reader'@'%';
 SQL
 docker run -d --name "$db" --restart unless-stopped --network "$net" -v kvm-archive-test-db:/var/lib/mysql \
   -e MARIADB_DATABASE=evse_history_test -e MARIADB_ROOT_PASSWORD=dummy-ci-only \
   -v "$sp/migrations/001_initial.sql:/docker-entrypoint-initdb.d/010.sql:ro" \
+  -v "$sp/migrations/002_newhistory.sql:/docker-entrypoint-initdb.d/015.sql:ro" \
   -v "$wp/tests/history-init.sql:/docker-entrypoint-initdb.d/020.sql:ro" \
   -v "$sp/migrations/003_house.sql:/docker-entrypoint-initdb.d/030.sql:ro" \
   -v "$HOME/kvm-init.sql:/docker-entrypoint-initdb.d/040.sql:ro" mariadb:11.8.8 >/dev/null
@@ -79,7 +92,12 @@ VALUES ('evse/wallbox',UNHEX(SHA2('fixture',256)),@t,@t,0,'ok',1729,'{}');
 INSERT INTO evse_house_samples(source,publisher_id,sequence,fetched_at,received_at,status,last_success_at,power_w,error_code,retained,digest)
 VALUES ('evse/house',UNHEX(REPLACE(UUID(),'-','')),1,@t,@t,'ok',@t,-251,NULL,0,UNHEX(SHA2('fixture',256)));
 SQL
-rows; stack archive-pin > "$HOME/cold-pin"
+docker run --rm --network none --read-only --entrypoint php \
+  -v "$root/tests/stack/calendar-fixture.php:/fixture/seed.php:ro" \
+  -v "$wp/tests/archive-fixtures.php:/fixture/rows.php:ro" \
+  "$(docker inspect --format '{{.Image}}' "$w")" /fixture/seed.php |
+  docker exec -i "$db" mariadb -uhistory_writer -pdummy-only-writer evse_history_test
+rows; browser_calendar; stack archive-pin > "$HOME/cold-pin"
 sudo install -d -m 0700 /etc/evse-archive-link{,/docker-config}
 sudo install -m 0600 "$HOME/cold-pin" /etc/evse-archive-link/expected
 sudo install -D -m 0755 bin/archive-link.sh /usr/local/libexec/evse-archive-link

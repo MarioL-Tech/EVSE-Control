@@ -51,7 +51,7 @@ function year(query) {
     range: { from, to, timezone: 'Europe/Vienna' }, selection: { period: 'year', date, timezone: 'Europe/Vienna' },
     navigation: { previous: nav(n - 1), next: nav(n + 1), now: { period: 'year', date: 'now', tz: 'Europe/Vienna' } },
     aggregation: 'sample_mean', complete: true, progress: { samples_done: true, events_done: true },
-    buckets: Array.from({ length: available }, (_, i) => bucket(i, (i % 9 - 4) * 125,
+    buckets: Array.from({ length: available }, (_, i) => bucket(i, (i % (n === 2022 ? 3 : 9) - 4) * 125,
       i === Math.floor(available / 2) ? { has_gap: true, complete: false, coverage_seconds: 0 } : {})) };
 }
 (async () => {
@@ -150,7 +150,7 @@ function year(query) {
     assert.equal((yearPath.match(/M/g) || []).length, 1, 'A quality-only change cannot erase a known mean');
 
     await page.locator('[data-calendar-period="week"]').click();
-    await page.waitForFunction(() => document.getElementById('house-chart-description')?.textContent.startsWith('5039 Messpunkte'));
+    await page.waitForFunction(() => (document.querySelector('#house-chart-svg [data-house-series]')?.getAttribute('d')?.match(/L/g) || []).length === 167);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -178,16 +178,21 @@ function year(query) {
     await page.locator('#calendar-date').fill('2024'); await page.locator('#calendar-date').dispatchEvent('change');
     await page.waitForFunction(() => (document.querySelector('#house-chart-svg [data-house-series]')?.getAttribute('d') || '').includes('L'));
 
+    const priorYearCurve = await curve.getAttribute('d');
     let ready;
     const readyPromise = new Promise(resolve => { ready = resolve; });
     heldReady = ready; holdDate = '2023'; releaseHeld = null;
     await page.locator('#calendar-date').fill('2023'); await page.locator('#calendar-date').dispatchEvent('change');
     await readyPromise;
     await page.locator('#calendar-date').fill('2022'); await page.locator('#calendar-date').dispatchEvent('change');
-    await page.waitForFunction(() => document.getElementById('house-chart-description')?.textContent.startsWith('159 Messpunkte'));
+    await page.waitForFunction(old => { const d = document.querySelector('#house-chart-svg [data-house-series]')?.getAttribute('d');
+      return (d?.match(/L/g) || []).length === 52 && d !== old;
+    }, priorYearCurve);
+    const selectedCurve = await curve.getAttribute('d');
     const currentDescription = await page.locator('#house-chart-description').innerText();
     const release = releaseHeld; holdDate = null; releaseHeld = null; await release(); await pause(100);
     assert.equal(await page.locator('#calendar-date').inputValue(), '2022');
+    assert.equal(await curve.getAttribute('d'), selectedCurve, 'Late reply does not replace the displayed annual curve');
     assert.equal(await page.locator('#house-chart-description').innerText(), currentDescription, 'Late year reply cannot replace the active selection');
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -231,7 +236,7 @@ function year(query) {
     await expectDescription('wird geladen');
     await page.waitForFunction(() => document.getElementById('house-chart-svg')?.getAttribute('display') === 'none');
     assert(releaseStatus, 'Loading fixture holds the request');
-    releaseStatus(); await expectDescription('Messpunkte ·');
+    releaseStatus(); await expectDescription('Bezug (+) / Einspeisung (−)');
     const retainedPath = await curve.getAttribute('d');
     const refreshSameSelection = async () => page.locator('#calendar-date').dispatchEvent('change');
     for (const fixture of ['unavailable', 'disabled', 'http', 'json', 'network']) {
@@ -242,7 +247,7 @@ function year(query) {
       assert(await page.locator('#house-chart-svg').isVisible());
       if (fixture === 'unavailable')
         await page.screenshot({ path: '/artifacts/house-status-retained-error.png', fullPage: true, animations: 'disabled' });
-      houseMode = 'ok'; await refreshSameSelection(); await expectDescription('Messpunkte ·');
+      houseMode = 'ok'; await refreshSameSelection(); await expectDescription('Bezug (+) / Einspeisung (−)');
       assert.doesNotMatch(await description.innerText(), /nicht verfügbar|deaktiviert|Zuvor geladene/);
     }
     assert.deepEqual(errors, []); await context.close();

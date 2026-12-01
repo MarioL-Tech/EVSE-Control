@@ -4,15 +4,11 @@
   const labels = { disabled: 'Nicht eingerichtet', waiting: 'Warten', live: 'Live', stale: 'Veraltet',
     offline: 'Offline', read_error: 'Lesefehler', clock_error: 'Zeitfehler' };
   const reasons = { disabled: 'Der Hauszähler ist nicht eingerichtet.', waiting: 'Neue Hauszählerwerte werden angefordert.',
-    live: 'Aktuelle Netzaustauschleistung.', stale: 'Der letzte Abruf ist veraltet.', offline: 'Der Hauszähler ist nicht erreichbar.',
+    live: '', stale: 'Der letzte Abruf ist veraltet.', offline: 'Der Hauszähler ist nicht erreichbar.',
     read_error: 'Die Hauszählerwerte konnten nicht gelesen werden.', clock_error: 'Die Zeitangaben sind nicht verlässlich.' };
   const keys = ['schema_version', 'read_only', 'status', 'reason', 'power_w', 'fetched_at', 'age_seconds', 'fresh_for_seconds'];
   const finite = value => typeof value === 'number' && Number.isFinite(value);
-  const numberFormats = new Map([1, 2].map(digits => [digits, new Intl.NumberFormat('de-DE', {
-    minimumFractionDigits: digits, maximumFractionDigits: digits
-  })]));
-  const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'medium' });
-  const number = (value, digits) => numberFormats.get(digits).format(value);
+  const powerFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function utc(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(value)) return null;
     const ms = Date.parse(value);
@@ -79,12 +75,9 @@
   }
   function present(view) {
     const power = view.power_w, live = view.status === 'live' && finite(power);
-    const fetched = view.envelope && utc(view.envelope.fetched_at);
-    return { 'grid-power': live ? `${power > 0 ? '+' : ''}${number(Object.is(power, -0) ? 0 : power / 1000, 2)} kW` : '—',
+    return { 'grid-power': live ? `${power > 0 ? '+' : ''}${powerFormat.format(Object.is(power, -0) ? 0 : power / 1000)} kW` : '—',
       'grid-direction': live ? power > 0 ? 'Netzbezug' : power < 0 ? 'Einspeisung' : 'Ausgeglichen' : 'Unbekannt',
-      'grid-status': labels[view.status] || labels.read_error, 'grid-reason': reasons[view.status] || reasons.read_error,
-      'grid-fetched': fetched !== null && fetched !== undefined ? dateFormat.format(new Date(fetched)) : '—',
-      'grid-age': finite(view.age_seconds) ? `${number(view.age_seconds, 1)} s` : '—' };
+      'grid-status': labels[view.status] || labels.read_error, 'grid-reason': reasons[view.status] ?? reasons.read_error };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { createViewState, present, TIMEOUT_MS };
   if (typeof document === 'undefined' || !document.getElementById('smartmeter')) return;

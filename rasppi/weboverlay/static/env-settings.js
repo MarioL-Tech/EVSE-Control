@@ -79,7 +79,7 @@
       database: 'Messarchiv', network: 'anlagennetz', ipv4: '192.0.2.10', device: '/dev/beispiel', text: 'betrieb' };
     if (def.type === 'integer') {
       const sample = INTEGER_EXAMPLES[key];
-      return 'z. B. ' + (Number.isInteger(sample) && sample >= def.min && sample <= def.max ? sample : Math.floor((def.min + def.max) / 2));
+      return 'z. B. ' + (Number.isInteger(sample) && sample >= def.min && sample <= def.max ? sample : def.min);
     }
     return samples[def.type] ? 'z. B. ' + samples[def.type] : 'Nicht gesetzt';
   }
@@ -197,7 +197,7 @@
   const document = root.document;
   const form = document.getElementById('env-form');
   if (!form) return;
-  const serviceInput = document.getElementById('env-service');
+  const serviceItems = [...document.querySelectorAll('#env-services [data-service]')];
   const fields = document.getElementById('env-fields');
   const status = document.getElementById('env-status');
   const save = document.getElementById('env-save');
@@ -215,7 +215,7 @@
     create.disabled = !ready || draft.snapshot.status !== 'missing';
     save.disabled = !ready || Object.keys(changesFor(draft)).length === 0 ||
       (draft.snapshot.status === 'missing' && !create.checked) || !!fields.querySelector('[aria-invalid="true"]');
-    serviceInput.disabled = posting;
+    for (const item of serviceItems) item.setAttribute('aria-disabled', String(posting));
     reload.disabled = !!active;
   }
   function feedback() {
@@ -385,9 +385,23 @@
       }
     }
   }
-  serviceInput.addEventListener('change', () => {
-    service = serviceInput.value; conflicted = blocked.has(service); enabled = false; create.checked = false;
+  for (const item of serviceItems) item.toggleAttribute('data-selected', item.dataset.service === service);
+  function selectService(next) {
+    if (!SERVICES.includes(next) || next === service || posting) return;
+    service = next;
+    for (const item of serviceItems) {
+      const current = item.dataset.service === next;
+      item.toggleAttribute('data-selected', current);
+      if (current) item.append(status, form);
+      else item.open = false;
+    }
+    conflicted = blocked.has(service); enabled = false; create.checked = false;
     render(); request('GET');
+  }
+  for (const item of serviceItems) item.addEventListener('toggle', () => {
+    if (!item.open) return;
+    if (posting && item.dataset.service !== service) { item.open = false; return; }
+    selectService(item.dataset.service);
   });
   reload.addEventListener('click', () => {
     const draft = drafts.get(service);

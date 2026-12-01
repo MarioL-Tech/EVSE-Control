@@ -8,6 +8,10 @@ const { FIELDS } = require('../static/newcalendar.js');
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, colorScheme: 'dark' });
+  // Observe the application's already validated render event on pages without diagnosis fields.
+  await page.addInitScript(() => window.addEventListener('evse:state', ({detail}) => {
+    window.testView = {status: detail.status, reason: detail.reason, stamp: detail.envelope?.timestamp};
+  }));
   const errors = [];
   // Independent inspection fixture: never contact the ESP32 MQTT gateway.
   await page.route('**/api/charging-mode', route => {
@@ -177,8 +181,8 @@ const { FIELDS } = require('../static/newcalendar.js');
     await page.waitForFunction(() => document.getElementById('history-source').dataset.historyStatus === 'ok');
     await page.waitForFunction(() => document.querySelector('[data-series="power"]')?.getAttribute('d')?.includes('L'));
     assert.match(await page.locator('#history-source').innerText(), /Wallbox-Archiv/);
-    await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Offline');
-    assert.equal(await page.locator('#status').innerText(), 'Offline');
+    await page.waitForFunction(() => window.testView?.status === 'offline');
+    assert.equal(await page.locator('.current-data').count(), 0);
     assert((await path()).includes('L'), 'Archive renders while MQTT is offline');
     assert.equal(await page.locator('#chart-grid > figure').count(), 4);
     assert.equal(await page.locator('#chart-diagnostics-grid').count(), 0);
@@ -203,12 +207,12 @@ const { FIELDS } = require('../static/newcalendar.js');
     assert((await path()).includes('L'), 'Reload fetches history rather than inventing live observations');
     live = true; fail = true;
     await page.clock.runFor(1100);
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     const retained = await path();
     await page.locator('#chart-range').selectOption('15');
     await page.clock.runFor(200);
     await page.waitForFunction(() => document.getElementById('history-detail').textContent.includes('bisherige Archivdaten'));
-    assert.equal(await page.locator('#status').innerText(), 'Live');
+    assert.equal(await page.evaluate(() => window.testView.status), 'live');
     assert((await path()).includes('L') && retained.length > 0, 'SQL failure preserves SQL/local history');
     assert.equal(await page.locator('#chart-range').inputValue(), '15');
     await page.setViewportSize({ width: 390, height: 844 });
@@ -316,7 +320,7 @@ const { FIELDS } = require('../static/newcalendar.js');
       } else assert(await page.locator('[data-summary-series="power"]').count() > 0);
       if (period === 'week') {
         assert.equal(await page.locator('#chart-power svg').getAttribute('data-bucket-count'), '168');
-        assert.match(await page.locator('#chart-power .chart-description').innerText(), /81478 Messwerte/);
+        assert.equal(await page.locator('#chart-power .chart-description').innerText(), 'Kalenderverlauf');
         for (const id of ['power', 'current', 'voltage', 'energy'])
           assert(await page.locator(`#chart-${id} svg *`).count() < 100);
         const curve = await page.locator('#chart-voltage .archive-line').first().getAttribute('d');
@@ -389,7 +393,7 @@ const { FIELDS } = require('../static/newcalendar.js');
           assert.equal((d.match(/H/g) || []).length, 299);
           assert.equal((d.match(/V/g) || []).length, 299);
         }
-        assert.match(await page.locator('#chart-flags .chart-description').innerText(), /letzte Intervallwerte/);
+        assert.match(await page.locator('#chart-flags .chart-description').innerText(), /letzte Intervallwerte/i);
         await page.locator('#chart-flags svg').focus(); await page.keyboard.press('Home');
         assert.match(await page.locator('#chart-flags svg > title').textContent(), /Letzte beobachtete Intervallwerte/);
         assert.match(await page.locator('#chart-flags svg').getAttribute('aria-label'), /Letzte beobachtete Intervallwerte/);

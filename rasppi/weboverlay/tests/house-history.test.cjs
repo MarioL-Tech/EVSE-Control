@@ -226,7 +226,9 @@ test('existing description distinguishes loading, disabled, failure, empty succe
     assert.match(description, text); assert.doesNotMatch(description, /Zuvor geladene|0 Messpunkte/);
   }
   assert.match(chart.historyDescription({ ...base, status: 'ok', complete: false }), /noch unvollständig/);
-  assert.match(chart.historyDescription({ ...base, status: 'ok', count: 3, complete: false }), /^3 Messpunkte.*noch unvollständig/);
+  const partial = chart.historyDescription({ ...base, status: 'ok', count: 3, complete: false });
+  assert.match(partial, /Bezug.*noch unvollständig/);
+  assert.doesNotMatch(partial, /\d+ Messpunkte/);
   for (const status of ['disabled', 'unavailable', 'loading']) {
     assert.match(chart.historyDescription({ ...base, status, hasSnapshot: true, count: 3 }),
       /Zuvor geladene Daten; kein erfolgreicher aktueller Abruf/);

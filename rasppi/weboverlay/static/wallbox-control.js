@@ -15,6 +15,12 @@
     if (inspection.effective_max_ma !== maximum) return null;
     return { min: 6, max: Math.floor(maximum / 1000), effective_ma: maximum };
   }
+  function configuredDraft(config, limits) {
+    const value = config?.manual?.current_ma;
+    if (!Number.isSafeInteger(value) || value < 6000 || value > 32000 || !limits) return null;
+    // The control has whole-amp steps; never round above the saved template.
+    return Math.max(limits.min, Math.min(limits.max, Math.floor(value / 1000)));
+  }
   function draftAmps(value, limits) {
     return limits && Number.isInteger(value) && value >= limits.min && value <= limits.max ? value : null;
   }
@@ -71,7 +77,7 @@
     const prep = c.operation === 'start' ? `Stromvorbereitung: ${stepText(c.preparation)}. ` : '';
     return `${prep}${c.operation === 'start' ? 'Start' : c.operation === 'stop' ? 'Stop' : 'Stromvorgabe'}: ${stepText(c.write)}.`;
   }
-  const api = { bounds, draftBounds, limitReason, draftAmps, commandBody, parseResponse, stepText, resultText, measuredAmp, GET_TIMEOUT_MS, POST_TIMEOUT_MS, REFRESH_MS };
+  const api = { bounds, draftBounds, limitReason, configuredDraft, draftAmps, commandBody, parseResponse, stepText, resultText, measuredAmp, GET_TIMEOUT_MS, POST_TIMEOUT_MS, REFRESH_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
   const root = document.getElementById('wallbox-control');
@@ -84,9 +90,8 @@
   };
   const disabled = (id, value) => { const el = get(id); if (el.disabled !== value) el.disabled = value; };
   let inspection = null, csrf = null, ready = false, draft = null, busy = false;
-  let mode = 'manual', reportedBusy = null;
+  let mode = 'manual', reportedBusy = null, draftEdited = false, configuredCurrentMa = null;
   let activeGet = null, activePost = null, timer = null, generation = 0, suspended = document.hidden;
-  let lastActual = undefined;
   function render() {
     const limits = bounds(inspection), usable = ready && !!csrf && !busy && !document.hidden && !suspended;
     const editing = draftBounds(inspection);
@@ -106,10 +111,6 @@
     // A configured installation maximum is intentionally NOT a Stop condition.
     disabled('stop', !usable);
     text('draft', limits ? `${draft} A` : `${draft} A · Entwurf`);
-    text('hardware-max', amp(inspection?.hardware_max_ma));
-    text('installation-max', amp(inspection?.installation_max_ma));
-    text('effective-max', amp(inspection?.effective_max_ma));
-    text('firmware', integer(inspection?.firmware_raw) ? String(inspection.firmware_raw) : 'Unbekannt');
     const blocked = busy ? 'Auftrag läuft.' : document.hidden || suspended ? 'Bedienung pausiert.' :
       mode !== 'manual' ? 'Manuelle Stromvorgaben nur im Modus Manuell.' :
       !ready || !csrf ? 'Keine geprüfte Bedienverbindung.' : limits ? '' : limitReason(inspection);
@@ -121,6 +122,10 @@
   }
   function accept(body) {
     inspection = body.inspection;
+    if (!draftEdited && configuredCurrentMa !== null) {
+      const configured = configuredDraft({ manual: { current_ma: configuredCurrentMa } }, draftBounds(inspection));
+      if (configured !== null) draft = configured;
+    }
     csrf = body.csrf;
     ready = body.status === 'ok' && inspection?.status === 'ok';
     text('status', ready ? 'Verbindung geprüft.' : 'Bedienverbindung nicht verfügbar.');
@@ -166,8 +171,6 @@
     const controller = new AbortController();
     activePost = controller;
     const token = generation;
-    text('requested', operation === 'stop' ? 'Stop' : `${operation === 'start' ? 'Start mit' : 'Stromvorgabe'} ${amp(payload.current_ma)}`);
-    text('ack', 'Antwort ausstehend'); text('preparation', 'Antwort ausstehend'); text('write', 'Antwort ausstehend');
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
     render();
     const timeout = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);
@@ -178,15 +181,10 @@
       if (token !== generation || controller.signal.aborted) return;
       accept(body);
       text('result', resultText(body));
-      text('preparation', stepText(body.command?.preparation));
-      text('write', stepText(body.command?.write));
-      text('ack', body.status === 'outcome_unknown' || (body.command_sent && !body.command) ? 'Ausgang unbekannt – nicht automatisch wiederholt' :
-        body.command_sent ? stepText(body.command?.write) : 'Kein Auftrag versendet');
+
     } catch (_) {
       if (token === generation) {
         text('result', 'Ausgang unbekannt – nicht automatisch wiederholt. Livewerte prüfen; Browserabbruch ist kein Hardware-Storno.');
-        text('ack', 'Ausgang unbekannt – nicht automatisch wiederholt');
-        text('preparation', 'Unbekannt'); text('write', 'Unbekannt');
       }
     } finally {
       clearTimeout(timeout);
@@ -198,7 +196,7 @@
   }
   get('current').addEventListener('input', event => {
     const value = Number(event.target.value);
-    if (draftAmps(value, draftBounds(inspection)) !== null) { draft = value; render(); }
+    if (draftAmps(value, draftBounds(inspection)) !== null) { draftEdited = true; draft = value; render(); }
   });
   window.addEventListener('evse:automation-mode', event => {
     if (!['manual', 'pv', 'custom'].includes(event.detail?.mode)) return;
@@ -210,12 +208,6 @@
   });
   window.addEventListener('evse:refresh-control', () => { if (!busy && !activeGet) void inspect(); });
   for (const [id, op] of [['apply', 'set_current'], ['start', 'start'], ['stop', 'stop']]) get(id).addEventListener('click', () => { void send(op); });
-  window.addEventListener('evse:state', event => {
-    const v = event.detail?.values;
-    if (v === lastActual) return;
-    lastActual = v;
-    text('actual', v ? `Limit ${measuredAmp(v.current_limit_a)} · L1/L2/L3 ${[0, 1, 2].map(p => measuredAmp(v.current_a?.[p])).join(' / ')} · Lädt: ${v.charging === true ? 'Ja' : v.charging === false ? 'Nein' : 'Unbekannt'}` : 'Unbekannt – keine frischen Livewerte');
-  });
   function reset(hiding = false) {
     suspended = hiding || document.hidden;
     generation++; clearTimeout(timer); ready = false; csrf = null;
@@ -224,8 +216,6 @@
     if (activePost) {
       activePost.abort();
       text('result', 'Ausgang unbekannt – nicht automatisch wiederholt. Browserabbruch ist kein Hardware-Storno.');
-      text('ack', 'Ausgang unbekannt – nicht automatisch wiederholt');
-      text('preparation', 'Unbekannt'); text('write', 'Unbekannt');
     }
     render();
     if (!document.hidden && !suspended && !busy) void inspect();
@@ -233,5 +223,21 @@
   document.addEventListener('visibilitychange', () => reset(document.hidden));
   window.addEventListener('pagehide', () => reset(true));
   window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
-  render(); void inspect();
+  async function loadManualDraft() {
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
+    try {
+      const response = await fetch('/api/charging-settings', { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
+      if (!response.ok) return;
+      const body = await response.json();
+      const value = body?.config?.manual?.current_ma;
+      if (controller.signal.aborted || body?.schema_version !== 1 || body.status !== 'ok' ||
+          configuredDraft(body.config, draftBounds(inspection)) === null || draftEdited) return;
+      configuredCurrentMa = value;
+      const configured = configuredDraft(body.config, draftBounds(inspection));
+      if (configured !== null) { draft = configured; render(); }
+    } catch (_) { /* Settings are optional for a local draft; never block control inspection. */ }
+    finally { clearTimeout(deadline); }
+  }
+  render(); void inspect(); void loadManualDraft();
 })();

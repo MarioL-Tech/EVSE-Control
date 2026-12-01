@@ -2,6 +2,7 @@ name: UART gateway Docker tests
 on:
   push:
     paths:
+      - '.github/full-suite.txt'
       - 'bin/stack.sh'
       - 'rasppi/.dockerignore'
       - 'rasppi/src/**'
@@ -12,6 +13,7 @@ on:
       - '.github/workflows/uart-docker.yml'
   pull_request:
     paths:
+      - '.github/full-suite.txt'
       - 'bin/stack.sh'
       - 'rasppi/.dockerignore'
       - 'rasppi/src/**'

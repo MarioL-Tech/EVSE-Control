@@ -17,7 +17,7 @@ test('presentation reuses Intl formatters across unchanged freshness ticks', () 
       envelope: { fetched_at: new Date(epoch).toISOString() }, age_seconds: i / 10 });
     assert.equal(result['grid-power'], '0,00 kW');
   }
-  assert.equal(numbers, 2); assert.equal(dates, 1);
+  assert.equal(numbers, 1); assert.equal(dates, 0, 'No formatter for removed fetch/age text');
 });
 function sample(overrides = {}) {
   return { schema_version: 1, read_only: true, status: 'live', reason: 'Aktuelle Daten',
@@ -88,7 +88,7 @@ test('budget subtracts RTT and elapsed maximum wall/monotonic, expires at equali
   s.time.mono += 9500;
   assert.equal(s.model.snapshot().status, 'stale');
   assert.equal(s.model.snapshot().power_w, null);
-  assert.equal(present(s.model.snapshot())['grid-age'], '10,0 s');
+  assert.equal(s.model.snapshot().age_seconds, 10, 'Age still drives expiry without a display formatter');
 });
 test('timestamp age and existing age prevent extended freshness', () => {
   const s = setup();
@@ -120,7 +120,8 @@ test('unconfigured with no successful receipt shows no invented date or age', ()
   const s = setup(); s.receive(sample({ status: 'disabled', power_w: null, fresh_for_seconds: 0,
     fetched_at: null, age_seconds: null }));
   const p = present(s.model.snapshot());
-  assert.equal(p['grid-fetched'], '—'); assert.equal(p['grid-age'], '—');
+  assert.equal(s.model.snapshot().age_seconds, null);
+  assert.deepEqual(Object.keys(p).sort(), ['grid-direction','grid-power','grid-reason','grid-status']);
 });
 test('without smartmeter article script does not poll or access storage', () => {
   vm.runInNewContext(fs.readFileSync(require.resolve('../static/smartmeter.js'), 'utf8'), {

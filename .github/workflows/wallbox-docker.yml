@@ -2,11 +2,13 @@ name: Wallbox Docker tests
 on:
   push:
     paths:
+      - '.github/full-suite.txt'
       - 'bin/stack.sh'
       - 'rasppi/wallbox/**'
       - '.github/workflows/wallbox-docker.yml'
   pull_request:
     paths:
+      - '.github/full-suite.txt'
       - 'bin/stack.sh'
       - 'rasppi/wallbox/**'
       - '.github/workflows/wallbox-docker.yml'
