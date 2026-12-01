@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 03:51 (Europe/Vienna)
+
+- B2/B3 unabhängig auf `e1da064` bestätigt: beide Webrunner prüften auch
+  den Quellenverlust, den Schutz-Stop und die manuelle Übernahme bis zu den
+  neun erwarteten PTY-Schreibframes. Zeitumstellung separat im Reader getestet.
+- F1/F3 unabhängig nachgeprüft. Alle 13 Jobs der sechs Workflows bestanden
+  auf demselben Softwarestand. Beide Screenshot-Archive und das auslieferbare
+  Startplan-TAR gegen Prüfsummen, Inhalt und Revision geprüft. Kein Flash,
+  keine produktive Konfigurationsänderung und kein Pi-Test.
+
 ## 2026-12-01 03:38 (Europe/Vienna)
 
 - Unabhängige aktuelle Abnahmen D1/D3/E3/G2/G3 in der Aufgabencheckliste
