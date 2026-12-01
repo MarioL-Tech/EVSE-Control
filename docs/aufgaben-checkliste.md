@@ -58,7 +58,20 @@ Aufgabenstellungen:
 
 ## Arbeitsstand und Abnahmeregeln
 
-**Status:** Planung. Die Umsetzung des neuen Auftrags ist noch nicht gestartet. Erst nach ausdrücklichem „Start“ implementieren. Die [vorherige Checkliste](https://github.com/MarioL-Tech/EVSE-Control/blob/430504693b6a56c716d005e17d1478c22b80e439/docs/aufgaben-checkliste.md) ist historisch; ihre Haken und Tests zählen nicht als Abnahme des neuen Auftrags.
+**Status:** Mit „prüfe die ckeck liste und fang dann an“ gestartet. Originalauftrag mit den 28 Paketen abgeglichen. Die [vorherige Checkliste](https://github.com/MarioL-Tech/EVSE-Control/blob/430504693b6a56c716d005e17d1478c22b80e439/docs/aufgaben-checkliste.md) ist historisch; ihre Haken und Tests zählen nicht als Abnahme des neuen Auftrags.
+
+Erste Arbeitsrunde auf `feat/web-und-betrieb-neu`: separate Bearbeiter für die Kaltstartfixture (A2), den manuellen Entwurf (B1), das Schloss (B4), die Settings-Oberfläche (C1–C3) sowie das gemeinsame Design (E1/E2). Integration, Webrouter, Compose-/Workflow-Dateien und Seitenbereinigung (D2/D3) beim Hauptagenten. Vor der Übernahme die Änderungen prüfen; noch keine Produktabnahme.
+
+**Zwischenstand, erste hardwarefreie Prüfrunde (kein Paketabschluss):**
+
+| Paket | Tatsächlich geprüft | Für den Haken fehlt insbesondere |
+| --- | --- | --- |
+| A2 | Browser an PHP und echter Wegwerf-MariaDB: Am 02.06.2024 liefern zwei benachbarte Intervalle 1729/2201 W (Wallbox) sowie −251/−401 W (Haus). Beide SVG-Linien waren verbunden. Keine gemockten Archivantworten. | Die neue Prüfung vor und nach vollständigem Gast-Kaltstart im selben Ablauf ausführen; isolierter Browsererfolg allein genügt nicht. |
+| B1/B4 | Manuelle Vorlage als Entwurf, Abrundung auf ganze Ampere, Priorität einer Nutzereingabe; bestehende Control-Browsersuite mit synthetischen Aufträgen bestanden. Ein Schlossknopf statt zwei; explizite Zielrichtung nur bei frischer, bekannter Inspektion. | Integrierter Nachweis mit realen Softwarediensten, Fehlerfällen und separater Abnahme. Keine mechanische Bestätigung. |
+| C1–C3/C5 | Vier geschlossene Dienstlisten; Formular beim ausgewählten Dienst, getrennte Entwürfe. Der Settings-Browsertest prüfte Wechsel, Hover-Hilfe, Validierung und Konflikte. Konkret identifiziert: `/einstellungen#theme-toggle` (Theme-Schiebeschalter). | Überkategorien, vollständige Feld-/Beispielmatrix, verzögerte Dienstantworten, Schaltergestaltung sowie separate Abnahme. |
+| D/E/F1 | Docker: 213 JS-Tests bestanden. Neuer Browsertest prüfte Desktop/Mobil, exklusive Diagnosekarte, entfernte Texte und beide Grundfarben nach Reload. Zwei Zwischenbilder der Übersicht angesehen, keine finale Sichtprüfung. | Gesamte UI einschließlich PWA, Negativfällen und alten Browser-Suiten am integrierten Stand prüfen. Zwei unabhängige Abschlussdurchgänge bleiben offen. |
+
+Prüfumgebung: isolierter Docker-Daemon im lokalen KVM-Testgast, vorhandene Testimages mit eingebundenen aktuellen UI-Dateien. Kein vollständiger Neubau aller Images und keine gehostete CI für diesen Zwischenstand. Nächste Schritte: A1/A2-Kaltstart, übrige Browser-Suiten gegen die geänderten Seiten, C4-Feldmatrix und Geräte-/Reglerpfade. Keine alten CI-Ergebnisse übernommen.
 
 - Die Checkliste und der Originalprompt in dieser Datei sind nach jedem Kontextwechsel erneut zu lesen. Arbeitsstand, offene Blocker, Zuständigkeiten und Nachweise hier festhalten, nicht in `AGENTS.md` oder nur im Chat. Fehler beim Auftreten bearbeiten; unabhängige Pakete weiterlaufen lassen. Rückfragen bündeln und nicht dringende Fragen bis zum Schluss zurückstellen.
 - **Vor jedem Haken:** Der umsetzende Agent liefert Code-/Teststand und Nachweise pro Paket. Ein separater, nicht an der Umsetzung des Pakets beteiligter Subagent gleicht anschließend Originalanforderung, tatsächlichen Code sowie Tests oder Bilder ab. Er meldet **bestanden**, **Nacharbeit** oder **blockiert** mit Begründung. Erst nach „bestanden“ abhaken und Prüfer, Commit, Prüfumfang und Nachweise am Punkt vermerken. Keine Selbstabnahme; ohne unabhängiges Ergebnis bleibt der Haken offen.
@@ -69,7 +82,7 @@ Aufgabenstellungen:
 
 ### P – Ausgangspunkt
 
-- [ ] **P01 · Ausgangscode und Wiederherstellung.** Rechner, Checkout, Remote-Head und Arbeitsbaum prüfen. Vor der ersten Produktänderung den Ausgangscode per Commit und Backup-Referenz sichern; lesend nachweisen, dass er in einem separaten Worktree wiederherstellbar ist, ohne den aktuellen Stand oder private Dateien zu überschreiben. Repository-SSH-Identität vor Commits mit Autor und Committer abgleichen; keine fremden Änderungen aufnehmen.
+- [x] **P01 · Ausgangscode und Wiederherstellung.** `main`/`origin/main` nach Fast-forward-Pull auf `d16c158`. Sicherungsbranch `backup/vor-neuauftrag-d16c158` und separater sauberer, detached Worktree vor Produktänderungen angelegt. Unabhängiger P01-Prüfer: PASS; gleicher Commit und Tree `f269f23cf4f0190924019911cd3066d91e3e87d9` in beiden Checkouts. Repository-Key über GitHub-Begrüßung und Git-Namen lokal abgeglichen; vor jedem Commit erneut prüfen.
 
 ### A – Archive und Docker-Betrieb
 

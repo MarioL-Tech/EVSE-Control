@@ -69,9 +69,9 @@ function envelope(r = result(), command = null) {
       const root = page.locator('#' + layout.root);
       await root.waitFor({ state: 'visible' });
       const settings = layout.root === 'esp32-rfid', prefix = settings ? 'esp32-rfid-' : 'esp32-';
-      const status = page.locator('#' + prefix + 'status'), action = page.locator('#esp32-' + (settings ? 'enroll' : 'lock'));
+      const status = page.locator('#' + prefix + 'status'), action = page.locator('#esp32-' + (settings ? 'enroll' : 'toggle'));
       const resultText = page.locator('#' + prefix + 'result');
-      await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-lock');
+      await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-toggle');
       assert.equal(posts, 0, 'Inspection must never auto-enroll or write');
       await page.evaluate(id => {
         window.espStatusMutations = 0;
@@ -87,6 +87,14 @@ function envelope(r = result(), command = null) {
         assert(await page.locator('#esp32-cancel').isDisabled());
       } else {
         assert.match(await page.locator('#esp32-state').innerText(), /inaktiv/);
+        current = result({ state: { ...result().state, antitheft: null } });
+        await page.waitForFunction(() => document.getElementById('esp32-control').dataset.target === 'unknown');
+        assert(await action.isDisabled(), 'Unknown target cannot be toggled');
+        assert.equal(await action.innerText(), 'Umschalten');
+        assert.match(await page.locator('#esp32-state').innerText(), /unbekannt/);
+        assert.equal(posts, 0, 'Unknown target sends no guessed direction');
+        current = result();
+        await page.waitForFunction(() => document.getElementById('esp32-control').dataset.target === 'inactive');
       }
       await page.screenshot({ path: path.join(artifacts, layout.image), fullPage: true });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No page overflow');
@@ -97,16 +105,22 @@ function envelope(r = result(), command = null) {
       if (!settings) {
         assert.equal(bodies.at(-1).operation, 'lock');
         assert.equal(await root.getAttribute('data-target'), 'inactive', 'Lock ACK cannot change the inspected target');
-        await page.waitForFunction(() => !document.getElementById('esp32-unlock').disabled);
-        await page.locator('#esp32-unlock').tap();
-        await page.waitForFunction(() => !document.getElementById('esp32-unlock').disabled);
+        current = result({ state: { ...result().state, antitheft: true } });
+        await page.waitForFunction(() => document.getElementById('esp32-control').dataset.target === 'active');
+        assert.equal(await root.getAttribute('data-target'), 'active', 'Unlock direction requires a fresh observed active state');
+        await action.tap();
+        await page.waitForFunction(() => !document.getElementById('esp32-toggle').disabled);
         assert.equal(posts, 2, 'One explicit touch sends one unlock');
         assert.equal(bodies.at(-1).operation, 'unlock');
         assert.match(await resultText.innerText(), /Keine mechanische Bestätigung/);
-        assert.equal(await root.getAttribute('data-target'), 'inactive');
+        assert.equal(await root.getAttribute('data-target'), 'active', 'ACK without a changed inspection does not claim an unlock');
       }
       getMode = 'offline';
-      await page.waitForFunction(id => document.getElementById(id).textContent.includes('nicht verfügbar'), prefix + 'status');
+      if (settings) await page.waitForFunction(id => document.getElementById(id).textContent.includes('nicht verfügbar'), prefix + 'status');
+      else {
+        await page.waitForFunction(() => document.getElementById('esp32-control').dataset.target === 'unknown');
+        assert.equal(await status.textContent(), '');
+      }
       assert.match(await resultText.innerText(), /Firmware bestätigt/, 'GET failure retains last action result');
       assert(await action.isDisabled());
       getMode = 'ok';
@@ -122,17 +136,17 @@ function envelope(r = result(), command = null) {
       await page.waitForFunction(id => document.getElementById(id).textContent.includes('Servo'), prefix + 'status');
       assert(await action.isDisabled());
       current = result();
-      await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-lock');
+      await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-toggle');
       for (const code of ['400', '403', 'unknown']) {
         postMode = code; await action.click();
         await page.waitForFunction(({ id, unknown }) => document.getElementById(id).textContent.includes(unknown ? 'Ausgang unbekannt' : 'Nicht gesendet'),
           { id: prefix + 'result', unknown: code === 'unknown' });
-        await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-lock');
+        await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-toggle');
       }
       getMode = 'offline'; await delay(2200);
       assert.match(await resultText.innerText(), /Ausgang unbekannt/, 'Inspection failure cannot resolve an unknown POST');
       getMode = 'ok'; postMode = 'ok';
-      await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-lock');
+      await page.waitForFunction(id => !document.getElementById(id).disabled, settings ? 'esp32-enroll' : 'esp32-toggle');
       if (settings) {
         const privateUid = ['12', '34', '56', '78'].join(':');
         await page.locator('#esp32-uid').fill(privateUid);
@@ -168,7 +182,7 @@ function envelope(r = result(), command = null) {
       } else {
         postMode = 'hang'; await action.click();
         await page.waitForFunction(() => document.getElementById('esp32-result').textContent.includes('Aktion läuft'));
-        assert(await page.locator('#esp32-unlock').isDisabled());
+        assert(await page.locator('#esp32-toggle').isDisabled());
         const before = posts;
         await page.evaluate(() => dispatchEvent(new CustomEvent('evse:manual-mode', { detail: { manual: false } })));
         assert(await root.isHidden());

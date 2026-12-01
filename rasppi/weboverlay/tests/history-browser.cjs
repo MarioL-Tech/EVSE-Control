@@ -316,7 +316,7 @@ const { FIELDS } = require('../static/newcalendar.js');
       } else assert(await page.locator('[data-summary-series="power"]').count() > 0);
       if (period === 'week') {
         assert.equal(await page.locator('#chart-power svg').getAttribute('data-bucket-count'), '168');
-        assert.match(await page.locator('#chart-power .chart-description').innerText(), /81478 Messwerte/);
+        assert.equal(await page.locator('#chart-power .chart-description').innerText(), 'Kalenderverlauf');
         for (const id of ['power', 'current', 'voltage', 'energy'])
           assert(await page.locator(`#chart-${id} svg *`).count() < 100);
         const curve = await page.locator('#chart-voltage .archive-line').first().getAttribute('d');

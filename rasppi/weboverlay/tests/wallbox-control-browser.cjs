@@ -25,6 +25,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     });
     let configMissing = false, hardwareUnknown = false, onlySix = false, getFailure = false, outcomeUnknown = false, partial = false, live = true;
     let postCount = 0, getCount = 0;
+    let settingsGetCount = 0, settingsConfig = { manual: { current_ma: 8650 } }, holdSettingsGet = false, releaseSettingsGet = null;
     let modePosts = 0;
     let automatic = { schema_version: 1, guard: 'd'.repeat(32), requested_mode: 'manual', activation_id: '0'.repeat(32),
       config_revision: 'e'.repeat(64), state: 'manual', plan: 'ok', house: 'ok' };
@@ -47,9 +48,13 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     let postMode = null, hangState = false, stateCharging = null, invalidCurrent = null, freshSeconds = 10;
     let stateResponses = 0, onStateHang = null;
     const payloads = [], errors = [];
-    await context.route('**/api/charging-settings', route => route.fulfill({ json: {
-      schema_version: 1, status: 'disabled', csrf: null, automation_available: false
-    } }));
+    await context.route('**/api/charging-settings', async route => {
+      assert.equal(route.request().method(), 'GET', 'Control draft inspection never writes charging settings');
+      settingsGetCount++;
+      if (holdSettingsGet) await new Promise(resolve => { releaseSettingsGet = resolve; });
+      return route.fulfill({ json: { schema_version: 1, status: 'ok', csrf: null,
+        config: settingsConfig, automation_available: false } });
+    });
     const envelope = () => ({ status: 'ok', csrf: 'fixture-csrf', inspection: inspection({
       automation: automatic,
       installation_max_ma: configMissing ? null : onlySix ? 6000 : 13700, hardware_max_ma: hardwareUnknown ? null : 22000,
@@ -105,7 +110,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       range: { from: new Date(Date.now() - 900000).toISOString(), to: new Date().toISOString() } } }));
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
-    page.on('pageerror', error => errors.push(String(error)));
+    page.on('pageerror', error => errors.push(error.stack || String(error)));
     const untilText = (id, pattern, timeout = 10000) => page.waitForFunction(({ id, source }) => new RegExp(source).test(document.getElementById(id)?.textContent || ''), { id, source: pattern.source }, { timeout });
     const ready = () => page.waitForFunction(() => !document.getElementById('control-stop').disabled);
     const refresh = async () => {
@@ -114,18 +119,31 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       await page.waitForFunction(() => document.getElementById('control-status')?.textContent.includes('geprüft'));
       assert(getCount > previous);
     };
+    holdSettingsGet = true;
     await page.goto(base); await ready();
+    const range = page.locator('#control-current');
+    await range.evaluate(el => { el.value = '9'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.waitForFunction(() => document.getElementById('control-draft')?.textContent.includes('9 A'));
+    assert(releaseSettingsGet, 'Charging-settings GET is held until after the user edits');
+    holdSettingsGet = false; releaseSettingsGet(); releaseSettingsGet = null;
+    await page.waitForFunction(() => document.getElementById('control-status')?.textContent.includes('geprüft'));
+    assert.equal(await range.inputValue(), '9', 'User draft wins over delayed settings response');
+    assert.equal(postCount, 0, 'Initial settings GET and local input never POST');
+    await range.focus(); await page.keyboard.press('Home');
+    assert.equal(await range.inputValue(), '6');
     assert.equal(await page.locator('.overview .summary-card').count(), 4);
     assert(await page.locator('.overview').evaluate(el => el.nextElementSibling.id === 'wallbox-control'));
     assert.equal(await page.locator('.page-header .readonly').count(), 0);
-    assert.equal(await page.locator('main > section.current-data').evaluate(el => el.nextElementSibling.tagName), 'NOSCRIPT');
+    assert.equal(await page.locator('main > section.current-data').count(), 0);
     assert(await page.locator('#control-result').isHidden(), 'No empty no-command explanation before an action');
-    assert.equal(await page.locator('#wallbox-control details.control-details').getAttribute('open'), null);
+    assert.equal(await page.locator('summary').filter({ hasText: 'Auftragsdetails und Grenzen' }).count(), 0);
     assert.equal(await page.locator('details.technical-details').count(), 0);
-    assert.equal(await page.locator('#wallbox-control details.control-details #control-actual').count(), 1,
-      'Action-specific details belong to the control that acquired the inspection');
-    assert.equal(await page.locator('.control-details #control-actual').count(), 1, 'Duplicated live summary stays in collapsed details');
-    assert.equal(await page.locator('.control-details #control-requested').count(), 1);
+    assert.equal(await page.locator('#wallbox-control details.control-details').count(), 0,
+      'Removed action-details group remains absent');
+    assert.equal(await page.locator('#control-actual, #control-requested').count(), 0);
+    assert.equal(await page.locator('#charging').count(), 1);
+    assert.equal(await page.locator('.diagnostic-card').count(), 0, 'Removed diagnostic card remains absent');
+    assert.equal(await page.locator('#control-result').isHidden(), true);
     assert.equal(await page.locator('#control-hint').textContent(), '6–13 A');
     assert.deepEqual(await page.locator('.control-mode-options label').allTextContents(), ['PV-Regelung', 'Manuell', 'Benutzerdefiniert']);
     assert.equal(await page.locator('input[name="charging-mode"]:checked').count(), 1);
@@ -149,11 +167,14 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await page.waitForFunction(() => document.getElementById('control-mode-manual').checked && !document.getElementById('control-apply').disabled);
     assert.equal(postCount, 0, 'Keyboard activation never sends a manual Wallbox command');
     assert.equal(modePosts, 5, 'Every explicit mouse/keyboard choice posts one guarded mode intent');
-    await untilText('control-actual', /Limit 6 A.*Lädt: Unbekannt/);
+    await untilText('charging', /Unbekannt/);
+    assert(settingsGetCount > 0, 'Control retrieves charging-settings draft');
+    assert.equal(await range.inputValue(), '6', 'Deliberate keyboard edit remains in place');
+    assert.equal(postCount, 0, 'Initial settings GET does not POST a command');
     await page.evaluate(() => {
       window.controlMutations = 0;
       new MutationObserver(records => { window.controlMutations += records.length; })
-        .observe(document.getElementById('control-actual'), { subtree: true, childList: true, characterData: true });
+        .observe(document.getElementById('charging'), { subtree: true, childList: true, characterData: true });
     });
     await pause(350); assert.equal(await page.evaluate(() => window.controlMutations), 0, 'Unchanged 100ms view ticks do not mutate control text');
     assert.equal(await page.locator('#limit').textContent(), '6,0 A');
@@ -163,7 +184,6 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       await page.screenshot({ path: path.join(artifacts, `wallbox-overview-${width}-${colorScheme}.png`), fullPage: true, animations: 'disabled' });
     }
     assert.equal(postCount, 0, 'Overview screenshot/layout changes never send commands');
-    const range = page.locator('#control-current');
     assert.equal(await range.getAttribute('max'), '13');
     await range.focus(); await page.keyboard.press('ArrowRight');
     assert.equal(await range.inputValue(), '7');
@@ -171,20 +191,21 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await range.evaluate(el => { el.value = '10'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await pause(150); assert.equal(postCount, 0, 'Keyboard and slider change only draft');
     await page.locator('#control-apply').evaluate(el => { el.click(); el.click(); });
-    await untilText('control-write', /Protokoll-ACK/); await ready();
+    await untilText('control-result', /Protokoll-ACK/); await ready();
     assert(await page.locator('#control-result').isVisible(), 'Actual command outcome stays visible outside details');
-    assert.equal(await page.locator('#wallbox-control details.control-details').getAttribute('open'), null);
+    assert.equal(await page.locator('summary').filter({ hasText: 'Auftragsdetails und Grenzen' }).count(), 0);
     assert.equal(postCount, 1); assert.deepEqual(payloads[0], { operation: 'set_current', current_ma: 10000 });
     assert.equal(await page.locator('#limit').textContent(), '6,0 A', 'ACK never overwrites actual telemetry');
     partial = true;
     await page.locator('#control-start').click(); await untilText('control-result', /Start: Nicht gesendet/); await ready();
     assert.equal(postCount, 2); assert.deepEqual(payloads[1], { operation: 'start', current_ma: 10000 });
-    await untilText('control-preparation', /Protokoll-ACK/);
+    await untilText('control-result', /Stromvorbereitung: Protokoll-ACK/);
     partial = false;
-    await page.locator('#control-stop').click(); await untilText('control-requested', /^Stop$/); await untilText('control-write', /Protokoll-ACK/); await ready();
+    await page.locator('#control-stop').click(); await untilText('control-result', /^Stop:/); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 3); assert.deepEqual(payloads[2], { operation: 'stop', current_ma: 0 });
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some(key => /wallbox|command|control-request/.test(key))), false);
     await page.goto(new URL('/wallbox', base).href); await ready();
+    await untilText('control-draft', /^8 A$/); // 8650 mA -> 8 A, no POST on load.
     assert.equal(postCount, 3, 'Navigation never replays');
     assert.equal(new URL(page.url()).pathname, '/', 'Old Wallbox URL redirects to the only overview');
     assert.equal(await page.locator('h1').textContent(), 'Übersicht');
@@ -225,7 +246,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await page.locator('#control-start').evaluate(el => el.click());
     await pause(150); assert.equal(postCount, 3, 'Local draft and disabled actions cannot dispatch');
     await page.screenshot({ path: path.join(artifacts, 'overview-control-missing-cap-320.png'), fullPage: true, animations: 'disabled' });
-    await page.locator('#control-stop').click(); await untilText('control-write', /Protokoll-ACK/); await ready();
+    await page.locator('#control-stop').click(); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 4, 'Stop needs no installation maximum');
     configMissing = false; onlySix = true; await refresh(); await ready();
     assert.equal(await range.getAttribute('max'), '6');
@@ -242,7 +263,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await range.focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
     await untilText('control-draft', /7 A · Entwurf/);
     await pause(100); assert.equal(postCount, 4, 'Unknown hardware draft never dispatches');
-    hardwareUnknown = false; live = false; await refresh(); await untilText('control-actual', /Unbekannt – keine frischen Livewerte/);
+    hardwareUnknown = false; live = false; await refresh(); await untilText('charging', /^Unbekannt$/);
     assert.equal(await page.locator('#current-0').textContent(), '—');
     outcomeUnknown = true;
     await page.locator('#control-start').click(); await untilText('control-result', /Ausgang unbekannt.*nicht automatisch wiederholt/); await ready();
@@ -291,10 +312,10 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       const result = await page.locator('#control-result').textContent();
       if (mode.commandSent) {
         assert.doesNotMatch(result, /Kein Schreibauftrag versendet/, `HTTP ${mode.responseCode}`);
-        await untilText('control-ack', /Ausgang unbekannt/);
+        await untilText('control-result', /Ausgang unbekannt/);
       } else {
         assert.doesNotMatch(result, /Ausgang unbekannt/, `HTTP ${mode.responseCode}`);
-        await untilText('control-ack', /Kein Auftrag versendet/);
+        await untilText('control-result', /Kein Schreibauftrag versendet/);
       }
       await pause(350);
       assert.equal(postCount, beforePost + 1, `HTTP ${mode.responseCode}: no automatic POST retry`);
@@ -306,26 +327,26 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     const beforeFreshness = postCount;
     live = true; stateCharging = true; freshSeconds = 2;
     await page.reload(); await ready();
-    await untilText('control-actual', /Lädt: Ja/);
+    await untilText('charging', /^Ja$/);
     const hung = new Promise(resolve => { onStateHang = resolve; });
     hangState = true;
     await Promise.race([hung, pause(2500).then(() => { throw new Error('State poll did not enter bounded hanging fixture'); })]);
     const fulfilledBeforeExpiry = stateResponses;
-    await untilText('control-actual', /Unbekannt – keine frischen Livewerte/, 3500);
+    await untilText('charging', /^Unbekannt$/, 3500);
     await untilText('status', /Daten veraltet/, 500);
     assert.equal(stateResponses, fulfilledBeforeExpiry, 'Actual view expires without a new API response');
-    assert.doesNotMatch(await page.locator('#control-actual').textContent(), /Lädt: Ja|\b0 A\b/);
+    assert.doesNotMatch(await page.locator('#current-0').textContent(), /\d/);
     assert.equal(await page.locator('#current-0').textContent(), '—');
     assert.equal(postCount, beforeFreshness, 'Freshness expiry/hanging telemetry never creates a POST');
     hangState = false; freshSeconds = 10;
     for (const invalid of ['array', 'member']) {
       invalidCurrent = null;
       await page.reload(); await ready();
-      await untilText('control-actual', /Lädt: Ja/);
+      await untilText('charging', /^Ja$/);
       invalidCurrent = invalid;
       await untilText('status', /Ungültige Daten/);
-      await untilText('control-actual', /Unbekannt – keine frischen Livewerte/);
-      assert.doesNotMatch(await page.locator('#control-actual').textContent(), /Lädt: Ja|\b0 A\b/,
+      await untilText('charging', /^Unbekannt$/);
+      assert.doesNotMatch(await page.locator('#current-0').textContent(), /\d/,
         `Null current ${invalid} must not become zero or preserve charging`);
       for (const id of ['current-0', 'current-1', 'current-2', 'voltage-0', 'limit', 'power']) {
         assert.equal(await page.locator(`#${id}`).textContent(), '—', `Null ${invalid} invalidates whole validated view: ${id}`);

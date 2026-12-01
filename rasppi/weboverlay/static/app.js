@@ -119,8 +119,10 @@
       const changed = !previous || previous.envelope !== view.envelope || previous.values !== view.values ||
         previous.status !== view.status || previous.reason !== view.reason;
       if (changed) {
+        const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
+        if (vehicle) vehicle.toggleAttribute('data-charging', view.status === 'live' && view.values?.charging === true);
         write(formatStatic(view));
-        tone('status', view.status === 'live' ? 'good' : view.status === 'waiting' ? 'muted' : 'warning');
+        tone('status', view.status === 'live' ? 'good' : ['waiting', 'offline'].includes(view.status) ? 'offline' : 'warning');
         tone('wallbox-error', view.values && view.values.error_code !== 0 ? 'warning' : 'muted');
         const warning = document.getElementById('wallbox-warning');
         const message = view.values && view.values.error_code !== 0 ? `Wallbox meldet Fehlercode ${view.values.error_code}.` : '';

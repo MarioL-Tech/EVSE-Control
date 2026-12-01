@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const doc = document;
-  let opened = null, pinned = false, serial = 0;
+  let opened = null, serial = 0;
   const resize = typeof ResizeObserver === 'function'
     ? new ResizeObserver(() => { if (opened?.isConnected) reserve(opened); }) : null;
   function reserve(help) {
@@ -11,7 +11,7 @@
   function close() {
     resize?.disconnect();
     if (opened) { opened.open = false; opened.closest('.esp32-revoke')?.style.removeProperty('padding-bottom'); }
-    opened = null; pinned = false;
+    opened = null;
   }
   function show(help) {
     if (opened !== help) { close(); opened = help; }
@@ -38,45 +38,18 @@
       text += ' Nur die interne Website-Origin ohne Pfad eintragen.';
     }
     help.className = 'setting-help'; trigger.textContent = 'i'; trigger.setAttribute('aria-label', 'Info: ' + title);
+    trigger.tabIndex = -1; trigger.setAttribute('aria-hidden', 'true');
     tip.className = 'setting-tip'; tip.id = 'setting-help-' + (++serial); tip.textContent = text; tip.setAttribute('role', 'tooltip');
-    trigger.setAttribute('aria-describedby', tip.id);
     if (input) input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), tip.id].filter(Boolean).join(' '));
     help.append(trigger, tip);
-    help.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(help); });
-    help.addEventListener('pointerleave', () => { if (opened === help && !pinned && doc.activeElement !== trigger) close(); });
-    function revealTip() {
-      requestAnimationFrame(() => {
-        if (opened === help && (pinned || doc.activeElement === trigger)) {
-          tip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        }
-      });
-    }
-    trigger.addEventListener('focus', () => {
-      show(help);
-      if (trigger.matches(':focus-visible')) revealTip();
-    });
-    trigger.addEventListener('blur', () => { if (opened === help) close(); });
-    trigger.addEventListener('click', e => {
-      e.preventDefault();
-      if (opened === help && pinned) close(); else { show(help); pinned = true; revealTip(); }
-    });
+    trigger.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(help); });
+    trigger.addEventListener('pointerleave', () => { if (opened === help) close(); });
+    trigger.addEventListener('click', e => { e.preventDefault(); close(); });
     if (input) {
-      input.addEventListener('focus', () => {
-        if (input.getAttribute('aria-invalid') === 'true') close(); else show(help);
-        reveal(input);
-      });
+      input.addEventListener('focus', () => reveal(input));
       input.addEventListener('input', () => {
-        // Validators run on the same event. Reveal their resulting inline
-        // message, not merely the native input box at the viewport edge.
-        requestAnimationFrame(() => {
-          if (doc.activeElement === input && input.getAttribute('aria-invalid') === 'true') close();
-          reveal(input);
-        });
-      });
-      input.addEventListener('blur', () => { if (opened === help && !pinned) close(); });
-      input.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(help); });
-      input.addEventListener('pointerleave', () => {
-        if (opened === help && !pinned && doc.activeElement !== input) close();
+        // Reveal the validated inline message without opening help from the field itself.
+        requestAnimationFrame(() => reveal(input));
       });
     }
     return help;
@@ -84,7 +57,6 @@
   doc.addEventListener('keydown', e => { if (e.key === 'Escape' && opened) { close(); e.preventDefault(); } });
   doc.addEventListener('pointerdown', e => { if (opened && !opened.contains(e.target)) close(); });
   // Enter in a data field should not implicitly POST the entire draft.
-  // Native button activation and Enter/Space on disclosures remain intact.
   doc.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.matches('#charging-form input,#env-form input')) e.preventDefault();
   });

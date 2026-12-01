@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 01:19 (Europe/Vienna)
+
+- Überarbeiteten Auftrag begonnen, Ausgangsstand lokal gesichert und separat
+  geprüft. Erste Arbeiten an manueller Stromvorlage, Schlossbedienung,
+  Settings, Gestaltung, Diagnose-Trennung und sichtbaren Kalenderkurven beim
+  Kaltstart. Die Aufgabencheckliste unterscheidet Arbeitsstand und Abnahme.
+
 ## 2026-12-01 00:56 (Europe/Vienna)
 
 - `docs/aufgaben-checkliste.md` für den überarbeiteten Auftrag neu erstellt:

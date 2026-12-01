@@ -37,7 +37,7 @@ RUN find php public docker tests -name '*.php' -print0 | xargs -0 -n1 php -l \
     && php tests/charging-mode.php && node tests/charging-mode-http.cjs \
     && node tests/integration.cjs && node tests/smartmeter-integration.cjs \
     && node --test tests/frontend.test.cjs tests/charts.test.cjs tests/theme.test.cjs tests/smartmeter.test.cjs tests/history.test.cjs tests/newcalendar.test.cjs tests/pwa.test.cjs tests/house-history.test.cjs tests/env-settings.test.cjs tests/wallbox-control.test.cjs tests/charging-settings.test.cjs \
-    && node --test tests/esp32.test.cjs \
+    && node --test tests/test-wallbox-control-settings-draft.cjs tests/esp32.test.cjs \
     && node --test tests/charging-mode.test.cjs \
     && touch /tmp/tests-passed
 

@@ -14,8 +14,8 @@
 .esp32-panel button::before, .esp32-panel button::after { content: ''; grid-area: 1 / 1; justify-self: center; box-sizing: border-box; border: 2px solid currentColor; }
 .esp32-panel button::before { width: 16px; height: 12px; transform: translateY(3px); border-radius: 3px; }
 .esp32-panel button::after { width: 10px; height: 8px; transform: translateY(-6px); border-bottom: 0; border-radius: 6px 6px 0 0; }
-#esp32-unlock::after { transform: translate(3px,-7px) rotate(18deg); border-right-color: transparent; }
-#esp32-lock:enabled { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.esp32-panel[data-target=inactive] #esp32-toggle::after { transform: translate(3px,-7px) rotate(18deg); border-right-color: transparent; }
+#esp32-toggle:enabled { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .esp32-panel button:disabled, .control-actions button:disabled { background: var(--surface); border: 1px dashed var(--border); color: var(--muted); opacity: 1; cursor: not-allowed; }
 .esp32-revoke { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin-top: 20px; }
 .esp32-revoke label { grid-column: 1 / -1; }
@@ -92,12 +92,12 @@
 /* Reference No. 8: graphite surfaces, fine blue-grey edges, cyan power and mint status. */
 :root {
   color-scheme: dark;
-  --bg: #0c151a; --surface: #111b22; --surface-top: #18242d; --sidebar: #0b1319; --border: #2b3c47;
-  --text: #edf4f8; --muted: #acc0cb; --accent: #55dab6; --accent-soft: #10352d; --on-accent: #072b23;
-  --warn: #f2cc8e; --warn-soft: #30281a; --bad: #ffaaa9; --blue: #8bbaff; --purple: #d0b4eb;
-  --blue-soft: #172b3a; --icon-bg: #172630; --power-top: #14364c; --power-bg: #10212b; --power-text: #c7f4ff;
-  --backdrop: #152029; --brand-text: #091b30;
-  --shadow: 0 2px 6px #00000030, inset 0 1px 0 #ffffff04;
+  --bg: #0c151c; --surface: #121f28; --surface-top: #192934; --sidebar: #101b23; --border: #2b404c;
+  --text: #eef5f8; --muted: #adc0ca; --accent: #61d9b8; --accent-soft: #15382f; --on-accent: #062b22;
+  --warn: #f2ca7e; --warn-soft: #332b1a; --bad: #ff9eaa; --blue: #8bc7ec; --purple: #d1b3f2;
+  --blue-soft: #1b3341; --icon-bg: #1a2c37; --power-top: #173c50; --power-bg: #10232e; --power-text: #d0f1fc;
+  --backdrop: #13232d; --brand-text: #091b30;
+  --shadow: 0 8px 24px #00000020, 0 1px 3px #00000028;
   font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -119,8 +119,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .sidebar-footer { margin-top: auto; padding-top: 24px; }
 .theme-switch { display: block; position: relative; width: 160px; max-width: 100%; }
 .theme-switch input[type=checkbox] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.theme-track { display: block; position: relative; height: 52px; border: 1px solid var(--border); border-radius: 99px; background: #e2e8f0; color: #11243a; box-shadow: var(--shadow); }
-.theme-thumb { display: grid; place-items: center; position: absolute; left: 4px; top: 4px; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #11243a; box-shadow: 0 1px 4px #0002; }
+.theme-track { transition: background-color .18s ease, box-shadow .18s ease; display: block; position: relative; height: 52px; border: 1px solid var(--border); border-radius: 99px; background: #e2e8f0; color: #11243a; box-shadow: var(--shadow); }
+.theme-thumb { transition: transform .2s ease-out; display: grid; place-items: center; position: absolute; left: 4px; top: 4px; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #11243a; box-shadow: 0 1px 4px #0002; }
 .theme-thumb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .theme-mode-label { position: absolute; top: 0; bottom: 0; right: 10px; width: 88px; display: grid; place-content: center; text-align: center; white-space: pre-line; font-size: .76rem; font-weight: 750; line-height: 1.15; letter-spacing: .03em; }
 /* The head script resolves this before first paint; checked is bound later. */
@@ -327,9 +327,9 @@ main > .warning-message:not([hidden]) { margin-bottom: 18px; }
 .house-history .chart-card { padding: 14px 0 0; margin-top: 14px; border-top: 1px solid var(--border); }
 .house-history svg { width: 100%; height: auto; display: block; }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) { color-scheme: light; --bg: #f2f5f6; --surface: #f8fafb; --surface-top: #ffffff; --sidebar: #f8fafb; --border: #cbd6de; --text: #172630; --muted: #4f6472; --accent: #006b51; --accent-soft: #e1f0e9; --on-accent: #ffffff; --warn: #855500; --warn-soft: #fff5e2; --bad: #ae3333; --blue: #2e638f; --purple: #8057a2; --blue-soft: #e8eef3; --icon-bg: #eef3f6; --power-top: #deedf6; --power-bg: #edf4f8; --power-text: #123b54; --backdrop: #e8eef2; --brand-text: #ffffff; --shadow: 0 1px 4px #152c3a10, inset 0 1px 0 #ffffff; }
+  :root:not([data-theme="dark"]) { color-scheme: light; --bg: #f3f6f8; --surface: #ffffff; --surface-top: #ffffff; --sidebar: #ffffff; --border: #d7e1e8; --text: #172a38; --muted: #526979; --accent: #087c68; --accent-soft: #e2f4ee; --on-accent: #ffffff; --warn: #8a5700; --warn-soft: #fff3d8; --bad: #b42335; --blue: #176f9d; --purple: #7653a6; --blue-soft: #e7f1f7; --icon-bg: #edf4f8; --power-top: #d9edf7; --power-bg: #eaf5fa; --power-text: #123b54; --backdrop: #e8f0f4; --brand-text: #ffffff; --shadow: 0 8px 24px #21394a0c, 0 1px 3px #21394a12; }
 }
-:root[data-theme="light"] { color-scheme: light; --bg: #f2f5f6; --surface: #f8fafb; --surface-top: #ffffff; --sidebar: #f8fafb; --border: #cbd6de; --text: #172630; --muted: #4f6472; --accent: #006b51; --accent-soft: #e1f0e9; --on-accent: #ffffff; --warn: #855500; --warn-soft: #fff5e2; --bad: #ae3333; --blue: #2e638f; --purple: #8057a2; --blue-soft: #e8eef3; --icon-bg: #eef3f6; --power-top: #deedf6; --power-bg: #edf4f8; --power-text: #123b54; --backdrop: #e8eef2; --brand-text: #ffffff; --shadow: 0 1px 4px #152c3a10, inset 0 1px 0 #ffffff; }
+:root[data-theme="light"] { color-scheme: light; --bg: #f3f6f8; --surface: #ffffff; --surface-top: #ffffff; --sidebar: #ffffff; --border: #d7e1e8; --text: #172a38; --muted: #526979; --accent: #087c68; --accent-soft: #e2f4ee; --on-accent: #ffffff; --warn: #8a5700; --warn-soft: #fff3d8; --bad: #b42335; --blue: #176f9d; --purple: #7653a6; --blue-soft: #e7f1f7; --icon-bg: #edf4f8; --power-top: #d9edf7; --power-bg: #eaf5fa; --power-text: #123b54; --backdrop: #e8f0f4; --brand-text: #ffffff; --shadow: 0 8px 24px #21394a0c, 0 1px 3px #21394a12; }
 @media (max-width: 1200px) { .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) {
   .app-shell { display: block; }
@@ -391,3 +391,66 @@ main > .warning-message:not([hidden]) { margin-bottom: 18px; }
 }
 @media (prefers-reduced-motion: no-preference) { .nav-link, button { transition: background .15s ease, color .15s ease; } }
 @media (prefers-reduced-motion: no-preference) { .theme-thumb { transition: transform .18s ease; } }
+
+/* Shared visual system — consistent across overview, charts, diagnostics and settings. */
+:root { accent-color: var(--accent); font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+body { background-image: radial-gradient(ellipse at 82% 0, color-mix(in srgb, var(--blue-soft) 58%, transparent), transparent 34rem), linear-gradient(160deg, var(--backdrop), var(--bg) 42rem); }
+.sidebar { box-shadow: 1px 0 0 color-mix(in srgb, var(--border) 60%, transparent); }
+.brand-mark { border-radius: 12px; }
+.nav-link { border-radius: 10px; transition: background .16s ease, color .16s ease, transform .16s ease; }
+.nav-link[aria-current=page] { border-radius: 10px; box-shadow: inset 3px 0 var(--blue); }
+.page-header { margin-bottom: 24px; }
+.page-header h1::before { width: 5px; background: linear-gradient(180deg, var(--accent), var(--blue)); }
+.card, .status-panel, .display-options, .technical-details, .history-note, .calendar-toolbar { border-radius: 16px; }
+.card { box-shadow: var(--shadow); }
+.summary-card { min-height: 150px; }
+.power-card { border-radius: 16px; }
+.badge { border-radius: 999px; padding: 5px 10px; }
+.badge[data-tone=offline], .badge[data-tone=muted] { background: var(--blue-soft); color: var(--muted); }
+.status-panel { box-shadow: var(--shadow); }
+button, select { border-radius: 10px; transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease; }
+button:hover:not(:disabled) { border-color: var(--blue); box-shadow: 0 3px 12px color-mix(in srgb, var(--blue) 16%, transparent); }
+button:active:not(:disabled), button.is-pressed { transform: translateY(1px) scale(.98); box-shadow: inset 0 2px 5px #0002; }
+button:disabled { cursor: not-allowed; }
+.control-mode-options label { border-radius: 14px; box-shadow: var(--shadow); transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.control-mode-options label:has(input:enabled):hover { transform: translateY(-2px); }
+#esp32-toggle:enabled { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.esp32-panel[data-target=active] #esp32-toggle:enabled { color: var(--blue); background: var(--blue-soft); border-color: var(--blue); }
+#control-stop:enabled { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 60%, var(--border)); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+#control-stop:enabled:hover { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); }
+#control-start:enabled, #control-apply:enabled { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 18%, transparent); }
+#esp32-toggle:enabled:hover, #control-start:enabled:hover, #control-apply:enabled:hover { filter: brightness(1.06); }
+.calendar-toolbar { gap: 14px; padding: clamp(12px, 2vw, 20px); box-shadow: var(--shadow); }
+.calendar-periods { gap: 7px; padding-bottom: 14px; }
+.calendar-periods button { border-radius: 999px; min-height: 46px; }
+.calendar-periods button[aria-pressed=true] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 22%, transparent); }
+.calendar-navigation button { border-radius: 12px; }
+.chart-card { border-radius: 14px; background: var(--surface); }
+.chart-grid { gap: 20px; }
+.chart-options label, .house-choice { border-radius: 9px; transition: background .16s ease, color .16s ease; }
+.chart-options input, .house-choice input { accent-color: var(--accent); }
+input:not([type=checkbox]):not([type=radio]), select { color-scheme: inherit; }
+input[type=range] { touch-action: pan-y; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+.vehicle-card[data-charging] .metric-icon { color: var(--accent); animation: vehicle-charging 2.4s ease-in-out infinite alternate; }
+@keyframes vehicle-charging { from { box-shadow: inset 0 -2px var(--accent); } to { box-shadow: inset 0 -8px var(--accent); } }
+/* Offline/stale readings stay visibly neutral; never imply an active healthy connection. */
+#status[data-tone=offline], #grid-status[data-tone=offline] { color: var(--muted); background: var(--blue-soft); }
+@media (max-width: 900px) {
+  .sidebar { box-shadow: 0 1px 8px #132a3810; }
+  .nav-link[aria-current=page] { box-shadow: inset 0 -3px var(--blue); }
+}
+@media (max-width: 760px) {
+  .calendar-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); }
+  .calendar-periods button:last-child { grid-column: auto; }
+  .calendar-navigation { width: 100%; }
+  .calendar-navigation button { flex: 1; }
+  .calendar-picker, .calendar-toolbar > label, .calendar-label { flex-basis: 100%; }
+}
+@media (hover: none) {
+  button:hover:not(:disabled), .nav-link:hover, .chart-options label:hover, .house-choice:hover { box-shadow: none; transform: none; }
+  button:active:not(:disabled) { filter: brightness(.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -4,7 +4,7 @@
   const labels = { disabled: 'Nicht eingerichtet', waiting: 'Warten', live: 'Live', stale: 'Veraltet',
     offline: 'Offline', read_error: 'Lesefehler', clock_error: 'Zeitfehler' };
   const reasons = { disabled: 'Der Hauszähler ist nicht eingerichtet.', waiting: 'Neue Hauszählerwerte werden angefordert.',
-    live: 'Aktuelle Netzaustauschleistung.', stale: 'Der letzte Abruf ist veraltet.', offline: 'Der Hauszähler ist nicht erreichbar.',
+    live: '', stale: 'Der letzte Abruf ist veraltet.', offline: 'Der Hauszähler ist nicht erreichbar.',
     read_error: 'Die Hauszählerwerte konnten nicht gelesen werden.', clock_error: 'Die Zeitangaben sind nicht verlässlich.' };
   const keys = ['schema_version', 'read_only', 'status', 'reason', 'power_w', 'fetched_at', 'age_seconds', 'fresh_for_seconds'];
   const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -82,7 +82,7 @@
     const fetched = view.envelope && utc(view.envelope.fetched_at);
     return { 'grid-power': live ? `${power > 0 ? '+' : ''}${number(Object.is(power, -0) ? 0 : power / 1000, 2)} kW` : '—',
       'grid-direction': live ? power > 0 ? 'Netzbezug' : power < 0 ? 'Einspeisung' : 'Ausgeglichen' : 'Unbekannt',
-      'grid-status': labels[view.status] || labels.read_error, 'grid-reason': reasons[view.status] || reasons.read_error,
+      'grid-status': labels[view.status] || labels.read_error, 'grid-reason': reasons[view.status] ?? reasons.read_error,
       'grid-fetched': fetched !== null && fetched !== undefined ? dateFormat.format(new Date(fetched)) : '—',
       'grid-age': finite(view.age_seconds) ? `${number(view.age_seconds, 1)} s` : '—' };
   }

@@ -10,7 +10,12 @@
 .settings-main button:disabled { opacity: .62; cursor: not-allowed; }
 .settings-main .charging-profile, .settings-main .env-group { border: 1px solid var(--border); border-radius: 7px; margin-top: 8px; padding: 0 14px; background: var(--surface); }
 .settings-main .charging-profile[open], .settings-main .env-group[open] { padding-bottom: 14px; }
-.settings-main .charging-profile > summary, .settings-main .env-group > summary { cursor: pointer; padding: 12px 0; font-weight: 650; min-height: 46px; }
+.settings-main .charging-profile > summary, .settings-main .env-group > summary, .settings-main .env-service-category > summary { cursor: pointer; padding: 12px 0; font-weight: 650; min-height: 46px; }
+.settings-main .env-service-category { border: 1px solid var(--border); border-radius: 7px; margin-top: 7px; padding: 0 12px; background: var(--surface); }
+.settings-main .env-services { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+.settings-main .env-service-category { min-width: 0; }
+.settings-main .env-service-category[data-selected=true] { border-color: var(--accent); background: var(--accent-soft); }
+.settings-main .setting-help:hover > summary::before, .settings-main .setting-help:focus-within > summary::before { color: var(--on-accent); background: var(--accent); }
 .settings-main .charging-profile > summary::marker, .settings-main .env-group > summary::marker { color: var(--accent); }
 .settings-main .settings-grid, .settings-main .charging-profile-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 20px; align-items: start; }
 .settings-main .charging-installation { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -26,6 +31,7 @@
 /* JS reserves the measured help height below the heading. The trigger stays
    in place on hover; explanations never overlay adjacent controls. */
 .settings-main .setting-tip { position: absolute; z-index: 3; bottom: 100%; left: 0; width: 100%; padding: 10px 12px; background: var(--sidebar); color: var(--text); border: 1px solid var(--blue); border-radius: 6px; box-shadow: var(--shadow); font-size: .83rem; line-height: 1.45; overflow-wrap: anywhere; }
+.settings-main .setting-help:not([open]) .setting-tip { display: none; }
 .settings-main [data-setting-info="esp32-uid"] .setting-tip { bottom: 0; }
 .settings-main .esp32-revoke { position: relative; }
 .settings-main [data-setting-info="esp32-uid"] { position: static; }

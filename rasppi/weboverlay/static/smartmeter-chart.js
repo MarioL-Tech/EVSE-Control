@@ -130,7 +130,7 @@
     if (state) return `${state}${retained}`;
     const pending = complete === false ? ' Verdichtung/Verarbeitung noch unvollständig.' : '';
     if (!count) return `Keine Messpunkte im gewählten Zeitraum.${pending}`;
-    return `${count} Messpunkte · Bezug (+) / Einspeisung (−)${pending}`;
+    return `Bezug (+) / Einspeisung (−)${pending}`;
   }
   const api = { RETENTION_MS, MAX_POINTS, MAX_GAP_MS, timestamp, createHistory, buildPlot, buildArchivePlot, historyDescription };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

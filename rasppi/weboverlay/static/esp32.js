@@ -48,7 +48,7 @@
     const get = id => doc.getElementById(id);
     const put = (id, text) => { const el = get(prefix + id); if (el && el.textContent !== text) el.textContent = text; };
     const fresh = createFreshness(() => env.Date.now(), () => env.performance.now());
-    const names = settings ? ['enroll', 'cancel', 'revoke'] : ['lock', 'unlock'];
+    const names = settings ? ['enroll', 'cancel', 'revoke'] : ['toggle'];
     const uid = get('esp32-uid');
     if (uid) { uid.type = 'password'; uid.autocomplete = 'off'; uid.value = ''; }
     let manual = true, active = null, generation = 0, csrf = null, lastResult = '', destroyed = false;
@@ -57,13 +57,16 @@
       const r = fresh.read(), s = r?.state;
       const ready = !!(r && r.firmware_version === 2 && r.fresh_for_seconds === 8 && r.lease && ['ok', 'acknowledged'].includes(r.status));
       const hidden = !settings && !manual; if (root.hidden !== hidden) root.hidden = hidden;
-      put('status', !ready ? 'ESP32 nicht verfügbar / veraltet.' : s.store_ready !== true ? 'Speicher nicht bereit.' :
+      put('status', !ready ? (settings ? 'ESP32 nicht verfügbar.' : '') : s.store_ready !== true ? 'Speicher nicht bereit.' :
         s.servo_ready !== true ? 'Servo nicht bereit.' : s.reader_ready !== true ? 'RFID-Leser nicht bereit.' : 'ESP32 aktuell (max. 8 s).');
       if (!settings) {
         // Only the existing fresh inspection drives the indicator, never a button click or command ACK.
         const target = !ready || s.antitheft === null ? 'unknown' : s.antitheft ? 'active' : 'inactive';
         if (root.dataset.target !== target) root.dataset.target = target;
         put('state', 'Verriegelungsziel ' + (target === 'unknown' ? 'unbekannt' : target === 'active' ? 'aktiv' : 'inaktiv'));
+        const toggle = get('esp32-toggle');
+        const label = target === 'unknown' ? 'Umschalten' : target === 'active' ? 'Verriegelung deaktivieren' : 'Verriegelung aktivieren';
+        if (toggle && toggle.textContent !== label) toggle.textContent = label;
       }
       put('count', ready && s.cards !== null ? String(s.cards) + ' / 16' : 'Unbekannt');
       put('enrolling', !ready || s.enrolling === null ? 'Unbekannt' : s.enrolling ? 'Anlernen aktiv (30 s / eine Karte).' : 'Anlernen inaktiv.');
@@ -72,7 +75,7 @@
       for (const name of names) {
         const button = get('esp32-' + name);
         let permit = ready && !!csrf && s.store_ready === true;
-        if (name === 'lock' || name === 'unlock') permit = permit && s.servo_ready === true;
+        if (name === 'toggle') permit = permit && s.servo_ready === true && s.antitheft !== null;
         if (name === 'enroll') permit = permit && s.reader_ready === true && s.servo_ready === true && s.enrolling === false && s.cards !== null && s.cards < 16;
         if (name === 'cancel') permit = ready && !!csrf && s.enrolling === true;
         if (name === 'revoke') permit = permit && validateUid(uid?.value);
@@ -90,7 +93,7 @@
       if (!allowed() || active) return;
       render();
       const post = operation !== 'inspect';
-      if (post && get('esp32-' + operation)?.disabled) return;
+      if (post && get('esp32-' + (settings ? operation : 'toggle'))?.disabled !== false) return;
       let payload;
       if (post) {
         payload = { operation };
@@ -143,7 +146,15 @@
     }
     const listeners = [];
     function on(el, type, fn) { if (el) { el.addEventListener(type, fn); listeners.push(() => el.removeEventListener(type, fn)); } }
-    for (const name of names) on(get('esp32-' + name), 'click', () => request(name));
+    for (const name of names) on(get('esp32-' + name), 'click', () => {
+      if (name === 'toggle') {
+        const state = fresh.read()?.state?.antitheft;
+        if (state === true) request('unlock');
+        else if (state === false) request('lock');
+        return;
+      }
+      request(name);
+    });
     on(uid, 'input', render);
     on(env, 'evse:manual-mode', e => { if (!settings) { manual = e.detail?.manual === true; cancel(); if (allowed()) request('inspect'); } });
     on(doc, 'visibilitychange', () => { cancel(); if (allowed()) request('inspect'); });

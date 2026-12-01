@@ -54,19 +54,12 @@
         </div>
         <section class="card house-history" id="smartmeter" aria-labelledby="house-title">
           <div class="card-top"><h2 id="house-title">Netzleistung Haus</h2><span id="grid-status" class="badge" data-tone="muted" role="status">Warten</span></div>
-          <p class="subtle">Aktueller HTTP-Abruf · unabhängig vom gewählten Verlauf</p>
           <div class="smartmeter-reading"><p id="grid-power" class="hero-value">—</p><p id="grid-direction" class="smartmeter-direction">Unbekannt</p></div>
           <p id="grid-reason" class="subtle">Verbindung zum Haus-Smartmeter wird hergestellt.</p>
-          <div class="metadata"><span>Letzter Abruf <strong id="grid-fetched">—</strong></span><span>Abrufalter <strong id="grid-age">—</strong></span></div>
           <figure id="chart-house" class="chart-card"><figcaption>Netzleistung · kW</figcaption><label class="house-choice"><input id="show-house-power" type="checkbox" checked> Netzleistung anzeigen</label><svg id="house-chart-svg" role="img" aria-label="Netzleistung Haus im gewählten Zeitraum"></svg><p id="house-chart-description" class="chart-description">Verlauf wird geladen.</p></figure>
         </section>
         <p class="history-state" role="status"><span id="history-source">Live-Verlauf</span><span id="history-detail">Browserverlauf seit Seitenöffnung.</span></p>
         <div id="chart-grid" class="chart-grid"></div>
-      </section>
-      <section class="status-panel current-data" aria-labelledby="current-data-heading">
-        <h2 id="current-data-heading">Aktuelle Wallbox-Messdaten</h2>
-        <div class="status-line" role="status"><span id="status" class="badge" data-tone="muted">Warten auf Daten</span><span id="reason">Verbindung zur Anzeige wird hergestellt.</span></div>
-        <div class="metadata"><span>Letzte Messung <strong id="timestamp">—</strong></span><span>Restgültigkeit <strong id="freshness">—</strong></span></div>
       </section>
       <noscript><p class="notice">Für Messwerte und Zeitverläufe muss JavaScript aktiviert sein.</p></noscript>
     </main>

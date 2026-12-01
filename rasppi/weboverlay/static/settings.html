@@ -66,19 +66,22 @@
         <section class="card" aria-labelledby="env-heading">
           <h2 id="env-heading">Dienstkonfiguration (.env)</h2>
           <p class="section-intro">Gespeicherte Änderungen gelten erst nach Neuerstellung des Dienstes.</p>
-          <div class="setting-heading" data-setting-info="env-service" data-title="Dienst" data-help="Jeder Dienst hat eine eigene Datei. Beim Wechsel bleiben ungespeicherte Eingaben dieses Tabs erhalten."><label for="env-service">Dienst auswählen</label></div>
-          <select id="env-service" disabled>
-            <option value="uart">UART</option><option value="wallbox">Wallbox</option>
-            <option value="storage">Storage</option><option value="weboverlay" selected>Weboverlay</option>
-          </select>
-          <p id="env-status" role="status" aria-live="polite">Konfigurationseditor wird geladen.</p>
-          <form id="env-form" autocomplete="off">
-            <fieldset id="env-fields" disabled><legend>Variablen</legend></fieldset>
-            <div id="env-create-row" class="setting-heading" data-setting-info="env-create" data-title="Neue Datei" data-help="Nur nötig, wenn noch keine .env für diesen Dienst existiert. Es werden keine Beispielwerte übernommen." hidden><label><input id="env-create" type="checkbox" disabled> Fehlende .env ausdrücklich anlegen</label></div>
-            <div class="settings-actions">
-            <button id="env-save" type="submit" disabled>.env speichern</button>
-            <button id="env-reload" type="button" disabled>Neu laden</button></div>
-          </form>
+          <p id="env-service-label">Dienst auswählen</p>
+          <div id="env-services" class="env-services" role="group" aria-labelledby="env-service-label">
+            <details class="env-service-category" data-service="uart"><summary>UART</summary></details>
+            <details class="env-service-category" data-service="wallbox"><summary>Wallbox</summary></details>
+            <details class="env-service-category" data-service="storage"><summary>Storage</summary></details>
+            <details class="env-service-category" data-service="weboverlay"><summary>Weboverlay</summary>
+              <p id="env-status" role="status" aria-live="polite">Konfigurationseditor wird geladen.</p>
+              <form id="env-form" autocomplete="off">
+                <fieldset id="env-fields" disabled><legend>Variablen</legend></fieldset>
+                <div id="env-create-row" class="setting-heading" data-setting-info="env-create" data-title="Neue Datei" data-help="Nur nötig, wenn noch keine .env für diesen Dienst existiert. Es werden keine Beispielwerte übernommen." hidden><label><input id="env-create" type="checkbox" disabled> Fehlende .env ausdrücklich anlegen</label></div>
+                <div class="settings-actions">
+                <button id="env-save" type="submit" disabled>.env speichern</button>
+                <button id="env-reload" type="button" disabled>Neu laden</button></div>
+              </form>
+            </details>
+          </div>
         </section>
         <section class="card"><p class="eyebrow">Browser</p><div class="setting-heading" data-setting-info="theme-system" data-title="Darstellung" data-help="Entfernt die manuelle Hell-/Dunkelwahl nur in diesem Browser. Danach folgt die Anzeige dem Betriebssystem."><h2>Darstellung</h2></div><button id="theme-system" type="button" disabled>Systemdarstellung verwenden</button></section>
       </div>

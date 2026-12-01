@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libnss3-tools c
     && rm -rf /var/lib/apt/lists/*
 RUN npm install --no-audit --no-fund --save-exact playwright@1.55.0
 COPY tests/browser.cjs ./
+COPY tests/page-scope-browser.cjs ./
 COPY tests/wallbox-control-browser.cjs ./
 COPY tests/charging-settings-browser.cjs ./
 COPY tests/esp32-browser.cjs ./
@@ -22,4 +23,4 @@ COPY tests/generate-icons.cjs tests/run-pwa-browser.sh ./
 # the separate runtime image (HTTPS for PWA); no browser file:// fallback.
 COPY static/ /static/
 RUN for suite in *.cjs; do node --check "$suite" || exit 1; done
-CMD ["sh", "-c", "status=0; for suite in browser.cjs charts-browser.cjs layout-browser.cjs theme-browser.cjs smartmeter-browser.cjs history-browser.cjs house-history-browser.cjs wallbox-control-browser.cjs charging-settings-browser.cjs esp32-browser.cjs charging-mode-browser.cjs; do echo Browser-suite: $suite; node \"$suite\" || status=1; done; exit \"$status\""]
+CMD ["sh", "-c", "status=0; for suite in browser.cjs page-scope-browser.cjs charts-browser.cjs layout-browser.cjs theme-browser.cjs smartmeter-browser.cjs history-browser.cjs house-history-browser.cjs wallbox-control-browser.cjs charging-settings-browser.cjs esp32-browser.cjs charging-mode-browser.cjs; do echo Browser-suite: $suite; node \"$suite\" || status=1; done; exit \"$status\""]
