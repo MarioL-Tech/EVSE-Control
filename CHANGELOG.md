@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 03:38 (Europe/Vienna)
+
+- Unabhängige aktuelle Abnahmen D1/D3/E3/G2/G3 in der Aufgabencheckliste
+  zusammengeführt. Zwei visuelle Prüfdurchgänge mit je 16 Zellbögen und
+  Originalbildern, ergänzt um Chromiumprüfungen in sechs Breiten und 37
+  Themefällen. Synthetische Daten; keine Hardwareabnahme.
+- Kaltstart auf `e1da064` bestätigt beide historischen SQL-Kurven bei
+  unveränderten Web-/DB-Identitäten vor und nach dem Neustart. Fehler in der
+  äußeren Aufräumhülle und die separat bestätigte Abschaltung sind dokumentiert.
+
 ## 2026-12-01 03:26 (Europe/Vienna)
 
 - CI-Fehler im neuen Quellenverlusttest eingegrenzt: Die simulierte
