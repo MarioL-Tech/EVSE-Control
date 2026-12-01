@@ -74,7 +74,9 @@ Test ein vom Projektinhaber Windows zugeordnetes Aufrufproblem.
 
 Nach Einrichtung der **einzelnen** Dienste einmalig die bisherige Auswahl
 (Projektnamen, Overlay-Dateien und Profile) nach [Stack-Betriebsablauf](stack.md)
-in `bin/.env` übernehmen. Der erste Aufruf bereitet die Datei vor, ohne einen
+in `bin/.env` übernehmen. Im Stack-Artefakt `evse-startplan` ist diese Datei
+vorbereitet; nur im neuen Checkout mit `tar -xkf /pfad/zu/evse-plan.tar bin/.env`
+übernehmen. Ohne Artefakt bereitet der erste Aufruf die Datei vor, ohne einen
 vorhandenen Plan zu ersetzen. `build` baut alle fünf Laufzeitimages, startet
 aber nichts. Auch einen vorhandenen Plan vor dem ersten `up`/`build-up` mit
 dieser Version prüfen und bewusst `ready yes` setzen. Bestehende Archivpins

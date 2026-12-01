@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 02:02 (Europe/Vienna)
+
+- Unfreigegebenen Startplan als eigenes Übergabeartefakt vorbereitet. Das
+  Archiv enthält die editierbare `bin/.env` aus dem Git-Stand, nie die
+  Betreiberdatei. Frische Installation und Ablehnung bei Bestand getestet.
+- Paketprüfung: Diagnosetrennung bestanden; vollständiger Settings-Rundlauf
+  und unabhängig belegter SQL-Browser-Kaltstart weiterhin offen.
+
 ## 2026-12-01 01:54 (Europe/Vienna)
 
 - Browserprüfungen an das einzelne Schloss, Hover-Hilfe und die Trennung von

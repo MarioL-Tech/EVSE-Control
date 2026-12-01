@@ -29,3 +29,10 @@ jobs:
         run: bash tests/stack/isolated-ci.sh
       - name: Check field inventory and four saved drafts against effective service models
         run: bash tests/stack/settings-model.sh weboverlay-weboverlay
+      - name: Prepare editable bin/.env without reading any operator plan
+        run: bash tests/stack/package-plan.sh > "${RUNNER_TEMP}/evse-plan.tar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evse-startplan
+          path: ${{ runner.temp }}/evse-plan.tar
+          if-no-files-found: error

@@ -4,6 +4,16 @@ Vom Repository-Hauptverzeichnis auf dem Linux-Docker-Host: **`bash bin/stack.sh 
 
 ## Einmalige Übernahme durch den Betreiber
 
+Für eine **neue** Installation enthält das Stack-CI-Artefakt
+`evse-startplan` die Datei `evse-plan.tar` mit einem bereits vorbereiteten,
+editierbaren `bin/.env`. Nach dem Entpacken des Artefakt-ZIP im frischen
+Repository: `tar -xkf /pfad/zu/evse-plan.tar bin/.env`. Das `-k` ist
+wichtig: Ein bestehender Plan wird nicht ersetzt. Im Bestandscheckout ist der
+Schritt unnötig. Das Archiv enthält ausschließlich den unfreigegebenen
+Standardplan aus der versionierten Vorlage, keine Standortauswahl. Vor
+Start die bisherigen Dienste und Overlays abgleichen; kein pauschales
+`ready yes`. Bei einem reinen Git-Checkout bleibt der folgende Fallback erhalten.
+
 1. Bisherige Projektnamen, Verzeichnisse, `-f`-Dateien und aktive Dienste/Profile mit dem tatsächlichen Bestand vergleichen. Dasselbe Checkout am bisherigen Pfad benutzen. Bestehende Symlinks, `.env`, Secretdateien und Volumes belassen. Ein früheres manuelles `-p` **vorher identisch** als `COMPOSE_PROJECT_NAME` in der zugehörigen Dienst-`.env` hinterlegen. Nicht bloß Verzeichnisse kopieren oder Port-/Gerätenamen ändern. Bei einem Pfad-/Projektkonflikt nicht durch einen Zweitstart „reparieren“.
 2. Beim ersten Aufruf legt der Einstieg die **ignorierte** Datei `bin/.env` aus `bin/stack-plan.example` an, falls sie fehlt; eine vorhandene Datei wird nie überschrieben, auch keine leere oder ungültige. Der unfreigegebene Standard enthält nur `web base`; **`up` und `build-up` verweigern den Start**, bis der Betreiber die Auswahl gegen den Bestand geprüft, angepasst und ausdrücklich `ready yes` eingetragen hat. Das gilt auch für alte Pläne ohne diese Bestätigung. `plan` darf zur Prüfung vorher laufen, bestätigt aber selbst nichts. `build`, `check`, `stop` und `archive-pin` benötigen diese Startbestätigung nicht; ihre sonstigen Prüfungen bleiben bestehen. Die Datei ist *nur* ein Plan, kein Shellskript. Pro Komponente genau eine Zeile, `#`-Kommentar auf eigener Zeile. Nur bereits eingerichtete/gewünschte Dienste eintragen. Beispiel: `web auth+history` ersetzt die Zeile `web base`, steht nicht zusätzlich dazu. SQL und MQTT-Dateiauthentifizierung sind unabhängig; ein zuvor fehlendes MQTT-Passwortfile nicht durch Aktivieren des Auth-Overlays erzwingen. Keine privaten Werte, Passwörter, Gerätepfade oder neuen Grenzwerte hier eintragen.
 
