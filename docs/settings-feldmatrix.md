@@ -81,18 +81,20 @@ Migration. Settings-Speichern führt weder Migration noch Compose-Aufruf aus.
 
 ### Ausgeführte Modellprüfung und Grenzen
 
-`bash tests/stack/settings-model.sh <lokales-Webruntime-Image>` liest ausschließlich
-die angegebenen Versionsdateien. Ein PHP-Container ohne Netzwerk vergleicht die
-Matrix mit dem tatsächlichen Katalog und den Interpolationen der acht produktiven
-Compose-Dateien (Basis + Overlays): UART 15, Wallbox 18, Storage 28, Web 33.
-Dann speichert er pro Dienst einen synthetischen Wert in einem neuen privaten
-Verzeichnis. Eine zweite Store-Instanz liest Wert und Revision zurück. Das mit
-Compose aus genau dieser Datei aufgelöste Modell enthielt in den vier richtigen
-Diensten `ESP32_MQTT_CLIENT_ID`, `WALLBOX_TIMEOUT_MS`, `DB_TIMEOUT_SECONDS`
-und `WEB_STALE_SECONDS` mit den jeweiligen Testwerten.
+Der Lauf `bash tests/stack/settings-model.sh <Webruntime-Image> <Browser-Image>`
+prüft die Matrix anhand des tatsächlichen PHP-Katalogs und der Interpolationen
+in acht produktiven Compose-Dateien. Ergebnis: 94 Einstufungen, darunter 71
+bearbeitbare Felder (UART 9, Wallbox 15, Storage 22, Web 25). Ein Chromium-Browser
+auf einer internen Docker-Bridge ohne Hostport füllte jedes dieser Felder mit
+synthetischen Werten und speicherte über das echte PHP-Formular. Die echte
+HTTP-Antwort und der erneute GET hatten dieselbe Revision; geheime Werte erschienen
+in keiner Antwort und nach dem Laden auch nicht im Eingabefeld.
 
-Das ist kein Einzeltest aller 94 Felder über den Browser und keine
-Container-Neuerstellung. HTTP-Zugriffsschutz, Feldvalidierung, Formular und
-Overlay-Auswahl brauchen ihre eigenen Tests. Insbesondere setzt das Web-History-
+Geprüft wurde danach für **jeden Schlüssel** der erwartete Wert im aufgelösten
+Compose-Modell aus derselben gespeicherten Dienstdatei. Dazu gehören z. B.
+Hostport, Gerätezuordnung, TLS-Hostname und DB-Netzname statt nur der gleichnamigen
+Umgebungsvariable. Für History-DB-Felder gilt das History-Overlay, für die alte
+HOUSE-Quellkennung muss der vorrangige neue Schlüssel leer sein. Die benannte
+Fixture prüft keine produktive Neuerstellung oder Hardwarewirkung. Insbesondere setzt das Web-History-
 Overlay `WEB_HISTORY_ENABLED=1` unabhängig vom Wert der Dienstdatei; Schalter
 allein richten weder externe Netze, Secretmounts noch Datenbankschemas ein.

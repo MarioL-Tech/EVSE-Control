@@ -1,48 +1,51 @@
 #!/usr/bin/env bash
-# Offline Compose-model proof; no service start or device access. Argument is
-# the local Web runtime image. Do not mount the checkout (it may contain secrets).
+# Four real HTTP form saves and fresh reads, then Compose config on those exact
+# files. No service recreation, site settings, host port, device or Docker API
+# in the web/browser container. Requires two local images from this checkout.
 set -euo pipefail
-[[ $# == 1 && -n $1 && $1 != -* ]]
+[[ $# == 2 && -n $1 && -n $2 && $1 != -* && $2 != -* ]]
 image=$(docker image inspect --format '{{.Id}}' "$1")
+browser=$(docker image inspect --format '{{.Id}}' "$2")
 cd "$(dirname "$0")/../.."
-work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
-for f in docs/settings-feldmatrix.md tests/stack/settings-matrix.php rasppi/weboverlay/php/{EnvSettingsCatalog,EnvSettingsStore}.php \
+work=$(mktemp -d); net=; web=
+cleanup() {
+  [[ ! $web ]] || docker rm -f "$web" >/dev/null
+  [[ ! $net ]] || docker network rm "$net" >/dev/null
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+for f in docs/settings-feldmatrix.md tests/stack/{settings-matrix.php,settings-roundtrip.php,settings-input-browser.cjs,settings-effective.php} rasppi/weboverlay/php/EnvSettingsCatalog.php \
   rasppi/compose.yaml rasppi/{wallbox,storage,weboverlay}/compose{,.auth}.yaml rasppi/weboverlay/compose.history.yaml; do
   install -D -m 0644 "$f" "$work/src/$f"
 done
 mkdir -m 0700 "$work/data" "$work/data/"{uart,wallbox,storage,weboverlay}
-phpcli=(docker run --rm -i --network none --read-only --cap-drop ALL --user "$(id -u):$(id -g)" -v "$work/src:/src:ro" --entrypoint php)
+uid="$(id -u):$(id -g)"
+phpcli=(docker run --rm -i --network none --read-only --cap-drop ALL --user "$uid" -v "$work/src:/src:ro" --entrypoint php)
 "${phpcli[@]}" "$image" /src/tests/stack/settings-matrix.php
-"${phpcli[@]}" -v "$work/data:/data" "$image" <<'PHP'
-<?php
-use EvseOverlay\EnvSettingsStore;
-require '/src/rasppi/weboverlay/php/EnvSettingsCatalog.php';
-require '/src/rasppi/weboverlay/php/EnvSettingsStore.php';
-$store = new EnvSettingsStore('/data', true);
-foreach (['uart'=>['ESP32_MQTT_CLIENT_ID','fixture-uart'], 'wallbox'=>['WALLBOX_TIMEOUT_MS','735'],
-          'storage'=>['DB_TIMEOUT_SECONDS','7'], 'weboverlay'=>['WEB_STALE_SECONDS','17']] as $svc=>[$key,$value]) {
-    $changes = [$key=>$value];
-    if ($svc === 'storage') $changes['DB_HOST'] = 'fixture-db';
-    $write = $store->update($svc, null, $changes, true);
-    $reload = (new EnvSettingsStore('/data', true))->read($svc);
-    if (($write['status'] ?? '') !== 'ok' || ($reload['entries'][$key]['value'] ?? null) !== $value ||
-        $reload['revision'] !== $write['revision']) throw new RuntimeException("Save/Reload: $svc");
-}
-PHP
+"${phpcli[@]}" "$image" /src/tests/stack/settings-roundtrip.php > "$work/inputs.json"
+net=$(docker network create --internal "evse-c4-${work##*.}")
+web=$(docker run -d --network "$net" --network-alias c4-fixture --read-only --cap-drop ALL --user "$uid" --tmpfs /tmp:mode=1777 \
+  -v "$work/data:/run/evse-settings" -e SETTINGS_EDITOR_ENABLED=1 -e SETTINGS_EDITOR_ORIGIN=http://c4-fixture:8080 \
+  --entrypoint php "$image" -S 0.0.0.0:8080 -t /app/public /app/public/index.php)
+docker run --rm --network "$net" --cap-drop ALL -e NODE_PATH=/tests/node_modules \
+  -v "$work/src/tests/stack/settings-input-browser.cjs:/tests/c4-browser.cjs:ro" \
+  -v "$work/inputs.json:/fixture-input.json:ro" --entrypoint node "$browser" /tests/c4-browser.cjs
 check() {
-  local svc=$1 path=$2 target=$3 key=$4 expected=$5
-  # Synthetic project copies have no default .env. Ignore ambient Compose
-  # interpolation variables rather than letting them mask the saved values.
-  env -i PATH="$PATH" HOME="$HOME" docker compose --env-file "$work/data/$svc/.env" -p c4-test \
-    -f "$work/src/$path/compose.yaml" --profile '*' config --format json |
-    "${phpcli[@]}" "$image" -r '
-      $model=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
-      if (($model["services"][$argv[1]]["environment"][$argv[2]] ?? null) !== $argv[3]) exit(1);
-    ' "$target" "$key" "$expected"
-  printf 'Save → Reload → Compose-Modell: %s/%s\n' "$svc" "$key"
+  local svc=$1 path=$2 target=$3 mode=$4
+  local envs=() files=(-f "$work/src/$path/compose.yaml")
+  if [[ $mode == legacy ]]; then envs+=(HOUSE_HISTORY_SOURCE=); fi
+  if [[ $mode == history ]]; then files+=(-f "$work/src/$path/compose.history.yaml"); envs+=(HISTORY_DB_PASSWORD_HOST_FILE=./dummy-reader); fi
+  env -i PATH="$PATH" HOME="$HOME" "${envs[@]}" docker compose --env-file "$work/data/$svc/.env" -p c4-test \
+    "${files[@]}" --profile '*' config --format json |
+    "${phpcli[@]}" -v "$work/inputs.json:/fixture-input.json:ro" "$image" /src/tests/stack/settings-effective.php "$svc" "$target" "$mode" >> "$work/verified"
 }
-check uart rasppi uart-bridge ESP32_MQTT_CLIENT_ID fixture-uart
-check wallbox rasppi/wallbox wallbox-reader WALLBOX_TIMEOUT_MS 735
-check storage rasppi/storage storage DB_TIMEOUT_SECONDS 7
-check weboverlay rasppi/weboverlay weboverlay WEB_STALE_SECONDS 17
+check uart rasppi uart-bridge base
+check wallbox rasppi/wallbox wallbox-reader base
+check storage rasppi/storage storage base
+check storage rasppi/storage storage legacy
+check weboverlay rasppi/weboverlay weboverlay base
+check weboverlay rasppi/weboverlay weboverlay legacy
+check weboverlay rasppi/weboverlay weboverlay history
+"${phpcli[@]}" "$image" -r 'foreach(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR) as $s=>$keys) foreach ($keys as $k=>$_) echo "$s/$k\n";' < "$work/inputs.json" > "$work/expected"
+diff -u <(LC_ALL=C sort "$work/expected") <(LC_ALL=C sort "$work/verified")
+echo "Browser → PHP/Store → Reload → Compose: $(wc -l < "$work/verified") editierbare Felder geprüft."

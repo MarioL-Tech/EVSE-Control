@@ -194,6 +194,23 @@ function rendererSetup() {
   return { ...context, elements, writes, chartViews, draw: () => render(context.state.snapshot()),
     get staticCalls() { return staticCalls; } };
 }
+test('diagram route does not look up or format absent readings on 100 freshness ticks', () => {
+  const context = setup(), warning = { hidden: true, textContent: '' };
+  let queries = 0, staticCalls = 0, chartTicks = 0, last;
+  const draw = createRenderer({
+    document: { getElementById: id => { queries++; return id === 'wallbox-warning' ? warning : null; } },
+    charts: { update: view => { chartTicks++; last = view; } },
+    formatStatic: view => { staticCalls++; return presentStatic(view); }
+  });
+  const data = live({ fresh_for_seconds: 10 });
+  data.values.error_code = 7; context.state.receive(context.state.begin(), data);
+  draw(context.state.snapshot()); assert.match(warning.textContent, /7/);
+  const initial = queries;
+  for (let i=0; i<100; i++) { context.advance(100); draw(context.state.snapshot()); }
+  assert.equal(queries-initial, 0, 'No lookups for nonexistent timing/reading fields');
+  assert.equal(staticCalls, 0); assert.equal(chartTicks, 101);
+  assert.equal(last.status, 'stale'); assert(warning.hidden);
+});
 test('unchanged freshness ticks cache static presentation but keep every chart/loader tick', () => {
   const r = rendererSetup();
   r.state.receive(r.state.begin(), live({ fresh_for_seconds: 20 })); r.draw();

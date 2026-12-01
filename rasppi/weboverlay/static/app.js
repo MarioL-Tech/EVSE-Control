@@ -103,6 +103,12 @@
   function present(view) { return { ...presentStatic(view), ...presentFreshness(view) }; }
   function createRenderer({ document, charts, formatStatic = presentStatic }) {
     let previous = null;
+    // Page routes load separate static documents. Diagramme owns the warning
+    // and plots, but no wallbox reading panel; only Diagnose owns timing fields.
+    const readings = !!document.getElementById('status');
+    const timing = !!document.getElementById('freshness') || !!document.getElementById('age');
+    const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
+    const warning = document.getElementById('wallbox-warning');
     const write = values => {
       for (const [id, value] of Object.entries(values)) {
         const element = document.getElementById(id);
@@ -119,12 +125,12 @@
       const changed = !previous || previous.envelope !== view.envelope || previous.values !== view.values ||
         previous.status !== view.status || previous.reason !== view.reason;
       if (changed) {
-        const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
         if (vehicle) vehicle.toggleAttribute('data-charging', view.status === 'live' && view.values?.charging === true);
-        write(formatStatic(view));
-        tone('status', view.status === 'live' ? 'good' : ['waiting', 'offline'].includes(view.status) ? 'offline' : 'warning');
-        tone('wallbox-error', view.values && view.values.error_code !== 0 ? 'warning' : 'muted');
-        const warning = document.getElementById('wallbox-warning');
+        if (readings) {
+          write(formatStatic(view));
+          tone('status', view.status === 'live' ? 'good' : ['waiting', 'offline'].includes(view.status) ? 'offline' : 'warning');
+          tone('wallbox-error', view.values && view.values.error_code !== 0 ? 'warning' : 'muted');
+        }
         const message = view.values && view.values.error_code !== 0 ? `Wallbox meldet Fehlercode ${view.values.error_code}.` : '';
         if (warning) {
           if (warning.hidden !== !message) warning.hidden = !message;
@@ -132,7 +138,7 @@
         }
         previous = view;
       }
-      write(presentFreshness(view));
+      if (timing) write(presentFreshness(view));
       // This is also the loader/retry and chart clock. Keep it running on
       // unchanged/offline freshness ticks independently of presentation caches.
       charts?.update(view);

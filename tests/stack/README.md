@@ -49,5 +49,11 @@ benachbarte Fünfminutenintervalle am 02.06.2024 (Wallbox 1729/2201 W,
 Haus −251/−401 W). Der Browser vergleicht die gelieferten Mittelwerte und
 verlangt zwei tatsächlich gezeichnete Linien. Das prüft Auslieferung und
 Rendering bereits archivierter Daten, nicht die Erfassungs- oder Rolluppipeline.
+Beide vom Browser ausgelösten historischen GETs müssen beobachtet werden. Die
+angewählten Kurven müssen je zwei Punkte in richtiger Zeit- und Wertrichtung
+zeigen; danach folgt ein unabhängiger SQL-API-Readback derselben URLs. Ein
+DevTools-Ereignis allein ist kein Nachweis: Bei einem früheren Lauf wurden
+für die Hausantwort HTTP 200 und dann `requestfailed` beobachtet. Die Ursache
+dieses Ereignisses ist nicht gesichert. Eine fehlende Kurve bleibt ein Fehler.
 Der separate Browserlauf ist kein Kaltstartnachweis: Dafür müssen `prepare`
 und `verify` am selben Wegwerfgast mit verschiedenen Boot-IDs bestehen.

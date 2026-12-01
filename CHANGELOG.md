@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 02:10 (Europe/Vienna)
+
+- Alle 71 bearbeitbaren Dienstfelder über echten Browser und PHP gespeichert,
+  neu geladen und im Compose-Modell nachgewiesen. Geräte, Netze, Portbindung,
+  History-Overlay und Fallbacks am jeweiligen tatsächlichen Ziel geprüft.
+- Kalender-Kaltstartfixture misst gerenderte Auf-/Abwärtssegmente und liest
+  beide SQL-Antworten separat gegen. Neuer Wegwerfgast-Lauf bestanden.
+- Auf der Diagrammseite unsichtbare Wallbox-/Frischefelder nicht formatieren
+  oder suchen; Warnungswechsel, Ablauf und Chart-Takt bleiben erhalten.
+  Statische PWA-Shell v29.
+
 ## 2026-12-01 02:02 (Europe/Vienna)
 
 - Unfreigegebenen Startplan als eigenes Übergabeartefakt vorbereitet. Das
