@@ -36,10 +36,10 @@ kein Backup und prüft keine SQL-Daten. Nach einem Recreate ist eine neue Freiga
 
 | Seite | Wofür? |
 |---|---|
-| Übersicht `/` | Aktuelle Ladung und Grenzwerte, Moduswahl und Handbedienung. Unter **Auftragsdetails und Grenzen** stehen Anforderung, Protokollbestätigung und Istwert getrennt. `/wallbox` leitet hierher um. |
+| Übersicht `/` | Ladestatus und Messwerte, Moduswahl und Handbedienung. Die Rückmeldung zum letzten Auftrag ist kein gemessener Ladezustand. Ein Schlossknopf wählt das Gegenziel erst nach frischer Inspektion. `/wallbox` leitet hierher um. |
 | Diagramme `/diagramme` | Zeitraum wählen; zuerst Netzleistung Haus, dann die elektrischen Wallbox-Kurven. SQL-Verlauf ist optional. |
 | Diagnose `/diagnose` | Nur lesen: zuerst Datenstatus und Frische, dann Wallbox-Rohwerte und Datenprotokoll, danach Zustandsverläufe. Keine Bedienaufträge. |
-| Settings `/einstellungen` | Ladeprofile entwerfen, RFID-Karten verwalten, Dienst-`.env` bearbeiten. Das **ⓘ** erklärt das Feld per Maus, Tastaturfokus oder Antippen. Beispieltexte sind keine eingestellten Werte. |
+| Settings `/einstellungen` | Ladeprofile, RFID-Karten, Dienstkonfiguration und Darstellung aufklappen. Jeder Dienst hat seine eigene zunächst geschlossene Liste. Die sichtbare Feldhilfe erscheint beim Hover über **ⓘ**; Screenreader erhalten die Beschreibung am Feld. Beispiele sind keine gespeicherten Werte. |
 
 **Manuell:** Schieben ändert nur den Entwurf. Erst **Übernehmen** oder **Start**
 sendet nach Prüfung von Verbindung, Geräte- und Installationsmaximum. **Stop**

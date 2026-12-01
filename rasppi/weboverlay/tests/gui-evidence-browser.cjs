@@ -143,6 +143,13 @@ async function motionEvidence(page, cell, root, name, scheme, device, width) {
 }
 async function layout(page) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No horizontal document overflow');
+  // Check visible UI, not source strings: late polling, error and restored
+  // states used to reintroduce deleted text after the initial render.
+  const main = await page.locator('main').innerText();
+  assert.doesNotMatch(main, /Auftragsdetails und Grenzen|Abruf(?:s)?alter\s*[:\d]/i);
+  if (new URL(page.url()).pathname === '/diagramme') {
+    assert.doesNotMatch(main, /Aktuelle Wallbox-Messdaten|Aktueller HTTP-Abruf|Aktuelle Netzaustauschleistung|\b[\d.,]+\s+(?:Messwerte|Messpunkte)\b/i);
+  }
   assert.equal(await page.locator('nav[aria-label="Hauptnavigation"] a').count(), 4);
   assert.equal(await page.locator('nav [aria-current="page"]').count(), 1);
 }

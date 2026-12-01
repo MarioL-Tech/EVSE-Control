@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-01 03:06 (Europe/Vienna)
+
+- Browser prüft den Service-Worker-Wechsel mit einem tatsächlich offenen,
+  kontrollierten Altclient: Die neue Generation wartet, bis der letzte alte
+  Client schließt; danach ist nur der neue Cache mit der aktuellen CSS belegt.
+  Zwei erfolgreiche Läufe in Chromium im netzlosen Testcontainer. Eigene
+  synthetische Altgeneration; vertrauenswürdiges HTTPS, echte Offline-Navigation
+  und API-Grenzen bleiben Aufgaben des separaten TLS-Tests.
+- Veraltete Bedienhinweise in README und Installation berichtigt. Beide
+  16-Zellen-GUI-Fixtures prüfen sichtbare Texte auch nach Fehler, Erholung
+  und Reload; beide im Wegwerfgast bestanden. Erster Sichtdurchgang und
+  Stackpakete unabhängig bestätigt; keine Hardwareabnahme.
+- Die durchgängige Browser-/PTY-Kette auf `1f50a06` bestand in beiden
+  Webjobs (142333755428 und 142333756089). Der frühere Lauf auf
+  `f2d8cbd` meldete einen Timeout beim Warten auf die Modusantwort;
+  dessen Ursache ist nicht zweifelsfrei belegt.
+
 ## 2026-12-01 02:50 (Europe/Vienna)
 
 - Manuelle Vorlage und Apply/Stop/Start im selben realen Browser-/Readerpfad

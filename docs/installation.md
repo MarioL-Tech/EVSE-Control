@@ -1388,8 +1388,9 @@ und Richtung, getrennt von Wallboxleistung und verfügbarem Ladestrom.
 `power_w`, `fetched_at`, `age_seconds`, `fresh_for_seconds` — nie die URL,
 Rohantwort oder Credentials. Nur `live` enthält Leistung; `disabled`, `waiting`,
 `stale`, `offline`, `read_error`, `clock_error` liefern `power_w=null`.
-**Letzter Abruf/Abrufalter** beschreiben die HTTP-Empfangszeit, nicht eine
-Gerätemesszeit. Wiederholte gültige Antworten belegen Abruffrische, nicht
+Die API-Zeitfelder beschreiben den HTTP-Abruf, nicht eine Gerätemesszeit.
+Der Browser nutzt sie für den Frischeablauf, zeigt aber kein Abrufalter an.
+Wiederholte gültige Antworten belegen Abruffrische, nicht
 zwingend einen neuen Messwert im Gerät.
 
 Der zweite PHP-Worker liest die Quelle unabhängig von MQTT und HTTP-Anfragen.
@@ -2107,8 +2108,8 @@ Revision und Lock verhindern überschreibende parallele Speichervorgänge.
 **Speichern ist nicht Anwenden:** Neue Containerumgebung entsteht erst durch
 Neuerstellung des betroffenen Containers, nicht `restart`. Es gibt keinen
 Docker-Socket, automatischen Docker-Befehl oder Verwaltungscontainer in der
-Website. Gemeinsamer Ein-Befehl-Compose-Einstieg ist separat beauftragt und noch
-nicht implementiert; Broker und MariaDB sollen dabei weiterhin extern bleiben.
+Website. Für den geprüften Betreiberplan gibt es einen [gemeinsamen Einstieg](stack.md)
+für Start und Stop. Broker und MariaDB bleiben extern.
 
 ### Kalender-/Jahresverlauf zusätzlich einrichten (optionales Schema 2)
 

@@ -1,1 +1,1 @@
-Gesamtprüfung: manuelle Browserbedienung und Moduswahl mit PTY-Rücklesung, Geräteablehnung und verlorenem Schreibecho.
+Gesamtprüfung: PWA-Generationswechsel mit offenem Altclient und Textprüfung in beiden GUI-Durchgängen; manuelle/automatische PTY-Kette beibehalten.
