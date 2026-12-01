@@ -1,1 +1,1 @@
-Gesamtprüfung: knappe Reglerstatusmeldungen nach Schlussprüfung, Browser/PTY und PWA v35.
+Gesamtprüfung: kurze Regler- und Profilmeldungen, Browser/PTY und PWA v36.

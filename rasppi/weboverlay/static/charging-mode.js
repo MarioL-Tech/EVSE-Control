@@ -237,8 +237,7 @@
         const get = await request('/api/charging-mode', 4000); check(token);
         const draft = modeResponse(get.body);
         if (!get.response.ok || draft.status !== 'ok' || !draft.csrf) {
-          apiProblem = draft.status === 'disabled' ? 'Regelprofile deaktiviert – Settings-Editor für die Website bereitstellen.' :
-            'Moduswahl nicht verfügbar – Website-Origin und Settings-Speicher prüfen.';
+          apiProblem = draft.status === 'disabled' ? 'Regelprofile deaktiviert.' : 'Derzeit nicht verfügbar.';
           if (mode) notice(`${apiProblem} Keine Aktivierung gesendet.`, profiles);
           return;
         }
@@ -264,7 +263,7 @@
             return;
           }
           if (post.response.ok && result.status === 'disabled') {
-            active.posted = false; notice('Regelprofile deaktiviert – keine Aktivierung gespeichert. Settings-Editor prüfen.', profiles); return;
+            active.posted = false; notice('Regelprofile deaktiviert – keine Aktivierung gespeichert.', profiles); return;
           }
           throw Error('post');
         }
@@ -275,7 +274,7 @@
         if (token === generation) {
           if (active?.posted) { uncertain = true; notice('Aktivierungsausgang unbekannt – nicht automatisch wiederholt. Erneute Wahl nur bewusst.'); }
           else if (mode) notice('Keine Aktivierung gesendet – Verbindung und Reader prüfen.');
-          else apiProblem = 'Regelprofile nicht abrufbar – Website und Settings prüfen.';
+          else apiProblem = 'Regelprofile nicht abrufbar.';
         }
       } finally {
         if (token === generation) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 04:08 (Europe/Vienna)
+
+- Zweite Sichtprüfung: Der Readerstatus war gekürzt, aber die getrennte
+  Rückmeldung des Profilabrufs enthielt weiterhin technische Einrichtungsdetails.
+  Sie nennt jetzt nur den Profilstatus und verlinkt weiterhin die Profile.
+  Browserregression für deaktivierte/nicht verfügbare Profile, Verlinkung
+  und ausbleibende POSTs. Theme-Test erwartet den kurzen Status, prüft aber
+  weiter den echten Settings-Sprung sowie Start-/Stop-Freigaben. Shell v36.
+
 ## 2026-12-01 03:58 (Europe/Vienna)
 
 - Unabhängige Schlussprüfung: technische Einrichtungsschritte standen noch

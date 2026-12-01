@@ -20,7 +20,7 @@ const control = automation => ({ status: 'ok', csrf: H(64), command_sent: false,
 async function dashboardReaderFeedback(browser) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:8080';
-  let reader = auto({ requested_mode: 'pv', state: 'adjusting' }), choose = false, failDraft = false, release;
+  let reader = auto({ requested_mode: 'pv', state: 'adjusting' }), choose = false, failDraft = false, profileStatus, release;
   const gate = new Promise(resolve => { release = resolve; });
   const writes = [];
   try {
@@ -32,6 +32,7 @@ async function dashboardReaderFeedback(browser) {
         return route.fulfill({ json: control(reader) });
       }
       if (path === '/api/charging-mode') {
+        if (profileStatus) return route.fulfill({ json: draft({ status: profileStatus, csrf: null }) });
         if (failDraft) return route.abort();
         // The existing post-selection control refresh now sees a new house/read
         // state, but the same guard, activation and plan as the preflight read.
@@ -58,6 +59,14 @@ async function dashboardReaderFeedback(browser) {
     await region('automation-feedback', /Regelprofile nicht abrufbar/); release();
     await region('automation-status', /Automatik gesperrt/);
     await region('automation-feedback', /Regelprofile nicht abrufbar/);
+    for (const [status, message] of [['disabled', 'Regelprofile deaktiviert.'], ['unavailable', 'Derzeit nicht verfügbar.']]) {
+      profileStatus = status;
+      await page.reload();
+      await page.waitForFunction(text => document.querySelector('#automation-feedback').textContent === text, 'Moduswahl: ' + message);
+      const link = page.locator('#automation-profile-link');
+      assert(await link.isVisible());
+      assert.equal(await link.getAttribute('href'), '/einstellungen#charging-heading');
+    }
     assert.deepEqual(writes, [], 'Neither a rejected choice nor passive observation sends any POST');
   } finally { release(); await ctx.close(); }
 }

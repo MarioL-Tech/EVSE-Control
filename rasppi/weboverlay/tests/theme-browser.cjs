@@ -230,7 +230,7 @@ async function secondGuiPass(browser, width, colorScheme) {
     });
     await page.goto(new URL('/', base).href); await ready(page); await switchLayout(page);
     const link = page.locator('#automation-setup-link'); await link.waitFor();
-    assert.match(await page.locator('#automation-status').innerText(), /http:\/\/weboverlay:8080/);
+    assert.equal(await page.locator('#automation-status').innerText(), 'Reader: Manuell · Automatik nicht eingerichtet.');
     assert.equal(await link.getAttribute('href'), '/einstellungen#env-heading');
     assert(await page.locator('#control-start').isDisabled());
     assert(await page.locator('#control-stop').isEnabled(), 'Missing installation limit does not block Stop');

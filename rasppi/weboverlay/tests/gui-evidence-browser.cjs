@@ -147,7 +147,7 @@ async function layout(page) {
   // states used to reintroduce deleted text after the initial render.
   const main = await page.locator('main').innerText();
   if (new URL(page.url()).pathname === '/') {
-    assert.doesNotMatch(main, /https?:\/\/weboverlay|Reader neu erstellen|Website-Origin|internes Docker-Netz/i);
+    assert.doesNotMatch(main, /https?:\/\/weboverlay|Reader neu erstellen|Website-Origin|internes Docker-Netz|Settings-Editor|Settings-Speicher/i);
   }
   assert.doesNotMatch(main, /Auftragsdetails und Grenzen|Messwertalter|Abruf(?:s)?alter\s*[:\d]/i);
   if (new URL(page.url()).pathname === '/diagnose') {
@@ -173,6 +173,10 @@ async function interactions(page, name, observed, shot, touch) {
   if (name === 'overview') {
     await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
     assert.equal(await page.locator('#automation-status').innerText(), 'Reader: Manuell · Automatik nicht eingerichtet.');
+    await page.waitForFunction(() => document.getElementById('automation-feedback').textContent === 'Moduswahl: Regelprofile deaktiviert.');
+    const profiles = page.locator('#automation-profile-link');
+    assert(await profiles.isVisible());
+    assert.equal(await profiles.getAttribute('href'), '/einstellungen#charging-heading');
     const setup = page.locator('#automation-setup-link');
     assert(await setup.isVisible());
     assert.equal(await setup.getAttribute('href'), '/einstellungen#env-heading');
