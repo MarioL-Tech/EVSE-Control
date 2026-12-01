@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 00:56 (Europe/Vienna)
+
+- `docs/aufgaben-checkliste.md` für den überarbeiteten Auftrag neu erstellt:
+  vollständiger Originalprompt, parallelisierbare Arbeitspakete und separate
+  Subagent-Abnahme vor jedem Haken. Hinzu kommen die unabhängige Schlussprüfung
+  am integrierten Stand und die Übergabe in genau einem Gesamt-PR. Die frühere
+  Checkliste bleibt in Git nachvollziehbar. Noch keine Umsetzung begonnen.
+
 ## 2026-12-01 00:11 (Europe/Vienna)
 
 - `AGENTS.md` auf dauerhafte Arbeitsregeln, Freigabegrenzen und technische
