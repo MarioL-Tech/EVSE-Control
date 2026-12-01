@@ -119,13 +119,13 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .sidebar-footer { margin-top: auto; padding-top: 24px; }
 .theme-switch { display: block; position: relative; width: 160px; max-width: 100%; }
 .theme-switch input[type=checkbox] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.theme-track { transition: background-color .18s ease, box-shadow .18s ease; display: block; position: relative; height: 52px; border: 1px solid var(--border); border-radius: 99px; background: #e2e8f0; color: #11243a; box-shadow: var(--shadow); }
-.theme-thumb { transition: transform .2s ease-out; display: grid; place-items: center; position: absolute; left: 4px; top: 4px; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: #11243a; box-shadow: 0 1px 4px #0002; }
+.theme-track { display: block; position: relative; height: 52px; border: 1px solid #8bb9c2; border-radius: 18px; background: linear-gradient(110deg, #f1fbf9, transparent 80%) #c2e3e7; color: #143941; box-shadow: inset 0 1px 3px #1749551a; }
+.theme-thumb { display: grid; place-items: center; position: absolute; left: 4px; top: 4px; width: 42px; height: 42px; border-radius: 14px; background: #fff; color: #155761; box-shadow: 0 2px 6px #14394138; }
 .theme-thumb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .theme-mode-label { position: absolute; top: 0; bottom: 0; right: 10px; width: 88px; display: grid; place-content: center; text-align: center; white-space: pre-line; font-size: .76rem; font-weight: 750; line-height: 1.15; letter-spacing: .03em; }
 /* The head script resolves this before first paint; checked is bound later. */
 :root[data-effective-theme=dark] .theme-track,
-:root:not([data-effective-theme]) .theme-switch input:checked + .theme-track { background: #050a10; color: #e8f1f8; }
+:root:not([data-effective-theme]) .theme-switch input:checked + .theme-track { background: linear-gradient(110deg, #163448, transparent 78%) #244f57; border-color: #46747c; color: #e5f7f5; }
 :root[data-effective-theme=dark] .theme-thumb,
 :root:not([data-effective-theme]) .theme-switch input:checked + .theme-track .theme-thumb { transform: translateX(108px); }
 :root[data-effective-theme=dark] .theme-mode-label,
@@ -390,7 +390,10 @@ main > .warning-message:not([hidden]) { margin-bottom: 18px; }
   .technical-details > .details-grid, .technical-details > .chart-grid { padding: 4px 10px 10px; }
 }
 @media (prefers-reduced-motion: no-preference) { .nav-link, button { transition: background .15s ease, color .15s ease; } }
-@media (prefers-reduced-motion: no-preference) { .theme-thumb { transition: transform .18s ease; } }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-thumb { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .theme-track { transition: background-color .18s ease, border-color .18s ease; }
+}
 
 /* Shared visual system — consistent across overview, charts, diagnostics and settings. */
 :root { accent-color: var(--accent); font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -453,4 +456,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .theme-thumb, .theme-track { transition: none !important; }
 }

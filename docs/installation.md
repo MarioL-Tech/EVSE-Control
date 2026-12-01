@@ -87,6 +87,7 @@ Im bisherigen Repository-Hauptverzeichnis:
 |---|---|
 | Plan gegen den Bestand prüfen, ohne Dienste zu starten | `bash bin/stack.sh plan` |
 | Images ohne Start, Stop oder Neuerstellung von Projektdiensten bauen | `bash bin/stack.sh build` |
+| Stack-Befehle anzeigen, ohne Dateien anzulegen oder Docker zu benutzen | `bash bin/stack.sh --help` |
 | Geplante Dienste gemeinsam starten | `bash bin/stack.sh up` |
 | Geplante Dienste mit Build aktualisieren und starten | `bash bin/stack.sh build-up` |
 | Archivkonfiguration, tatsächlichen Netzanschluss und Archivantwort unterscheiden | `bash bin/stack.sh check` |

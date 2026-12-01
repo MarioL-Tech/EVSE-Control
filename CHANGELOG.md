@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 02:29 (Europe/Vienna)
+
+- Settings-Schiebeschalter neu gestaltet, per Maus, Tastatur und Touch in
+  Hell/Dunkel geprüft; bei reduzierter Bewegung ohne Übergang. Shell v31.
+- Entfallene Haus-Abrufzeit/Abrufalter nicht mehr für die Darstellung
+  formatieren; Frischeprüfung und Datenmodell bleiben unverändert.
+- Profilfelder und browserlokales Theme zur Feldmatrix und zur echten
+  PHP-/Browserfixture ergänzt; keine Modusaktivierung beim Speichern.
+- `bash bin/stack.sh --help` erklärt Build und Betrieb ohne Docker-Zugriff
+  oder Erzeugen eines Plans. Reiner Build und Betriebsfreigaben unverändert.
+
 ## 2026-12-01 02:22 (Europe/Vienna)
 
 - Vier aufklappbare Settings-Kategorien; jede Dienstliste startet zugeklappt.

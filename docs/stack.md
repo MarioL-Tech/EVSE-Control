@@ -4,6 +4,9 @@ Vom Repository-Hauptverzeichnis auf dem Linux-Docker-Host: **`bash bin/stack.sh 
 
 ## Einmalige Übernahme durch den Betreiber
 
+`bash bin/stack.sh --help` zeigt die Befehle, ohne einen Plan anzulegen oder
+Docker anzusprechen.
+
 Für eine **neue** Installation enthält das Stack-CI-Artefakt
 `evse-startplan` die Datei `evse-plan.tar` mit einem bereits vorbereiteten,
 editierbaren `bin/.env`. Nach dem Entpacken des Artefakt-ZIP im frischen

@@ -93,6 +93,21 @@ Prüfumgebung: isolierter Docker-Daemon im lokalen KVM-Testgast, vorhandene Test
 
 ## Arbeitspakete
 
+**Vierte Prüfrunde:** Vier native aufklappbare Settings-Kategorien, Zeitbeispiele
+ohne Startwerte, Keyboard/Touch/Maus und Themewechsel mit/ohne Übergang im
+Docker-Browser geprüft. C4: Zusätzlich zu allen 71 editierbaren Dienstfeldern
+wurden auf dem echten PHP-Stand `e0651e2` die Profilfelder gespeichert und per
+GET zurückgelesen; der Themewechsel blieb browserlokal, kein Steuer-POST.
+Für diesen lokalen Lauf wurden PHP/HTML/JS aus dem Checkout auf die bereits
+vorhandenen Laufzeitabhängigkeiten gelegt; kein neuer Online-Dependencybuild.
+Der Schlossknopf verlangt nach einem Auftrag eine neue GET-Inspektion; beide
+Richtungen und der gesperrte Zwischenzustand mit simuliertem Gateway geprüft.
+F1: Alter/Zeitstempel des Hausabrufs werden intern weiter geprüft, aber nicht mehr
+für nicht vorhandene Anzeigefelder formatiert (19 Unitfälle und Browserlauf).
+A1/A3/A4: unabhängige Prüfung meldet weiterhin offenen Bestands-/Einrichtungslauf.
+B3: getrennte Mode-Browser- und Reader-Tests belegen allein noch keinen
+Browser→Regler→PTY-Durchlauf. Keine Haken für diese offenen Punkte.
+
 ### P – Ausgangspunkt
 
 - [x] **P01 · Ausgangscode und Wiederherstellung.** `main`/`origin/main` nach Fast-forward-Pull auf `d16c158`. Sicherungsbranch `backup/vor-neuauftrag-d16c158` und separater sauberer, detached Worktree vor Produktänderungen angelegt. Unabhängiger P01-Prüfer: PASS; gleicher Commit und Tree `f269f23cf4f0190924019911cd3066d91e3e87d9` in beiden Checkouts. Repository-Key über GitHub-Begrüßung und Git-Namen lokal abgeglichen; vor jedem Commit erneut prüfen.

@@ -57,6 +57,45 @@ Migration. Settings-Speichern führt weder Migration noch Compose-Aufruf aus.
 | `weboverlay`: `SETTINGS_EDITOR_ENABLED`, `SETTINGS_EDITOR_ORIGIN`, `WEB_CONTROL_ORIGIN` | Geschützt / nicht katalogisiert | Sicherheitsbootstrap-/Originwerte aus Compose-Interpolation; nicht über den Editor selbst änderbar. Änderung muss über Betreiberdatei erfolgen und verlangt Website-Neuerstellung. Origin-/CSRF-Schutz ist keine Authentifizierung. |
 | `weboverlay`: `EVSE_TLS_HOST` (aus `WEB_TLS_HOST` bzw. `WEB_BIND_ADDRESS`) | Durch `WEB_TLS_HOST` abgedeckt | Interne HTTPS-Containerumgebung, kein separater `.env`-Schlüssel; Profil-/Zertifikatsbetrieb erfordert Betreiberprüfung und Neuerstellung. |
 
+## Nicht-Env-Einstellungen
+
+Diese Felder gehören nicht zu einer Dienst-`.env`; ihre Ziele und Wirkungen
+sind deshalb separat ausgewiesen. Leere/NULL-Werte bleiben bewusst unbekannt.
+Speichern von Regelprofilen ist keine Moduswahl und aktiviert keine Automatik.
+
+| Bereich / Feld | Eingabe / Ziel | Wirkung und Grenze |
+|---|---|---|
+| Regelgrundlage `installation.phases` | Geprüfte Ladephasen (1–3 oder nicht festgelegt); `weboverlay/charging.json` im Settings-only-Mount | Stammdatum für spätere Regelung, keine automatische Erkennung oder Freigabe. |
+| Regelgrundlage `installation.meter_includes_wallbox` | Hauszähler enthält Wallbox (Ja/Nein/nicht festgelegt); gleicher Speicher | Quellenzuordnung, keine Messung oder Topologieannahme. |
+| Profil Manuell `manual.current_ma` | Vorlage 6–32 A, gespeichert als Integer mA | Nur Regelvorlage; startet/ändert keinen Ladevorgang. |
+| Profil PV `pv.max_import_w` | Netzbezugsgrenze 0–100000 W | Entwurf; kein Messwert oder aktivierter Regler. |
+| Profil PV `pv.max_current_ma` | Profilmaximum 6–32 A, Integer mA | Zusätzlich zu Geräte-/Installationsgrenzen; keine Freigabe. |
+| Profil PV `pv.adjust_seconds` | Verzögerung 0–3600 s | Nicht angewendet, solange kein Regler ausdrücklich aktiviert ist. |
+| Profil PV `pv.pause_seconds` | Pausenverzögerung 0–3600 s | Nicht angewendet; kein Laufzeitbefehl. |
+| Profil PV `pv.resume_seconds` | Wiederaufnahmeverzögerung 0–3600 s | Nicht angewendet; kein Laufzeitbefehl. |
+| Profil Benutzerdefiniert `custom.max_import_w` | Netzbezugsgrenze 0–100000 W | Eigenständige Entwurfsvorlage. |
+| Profil Benutzerdefiniert `custom.max_current_ma` | Profilmaximum 6–32 A, Integer mA | Keine Installation-/Gerätegrenze und keine Freigabe. |
+| Profil Benutzerdefiniert `custom.adjust_seconds` | Verzögerung 0–3600 s | Entwurf, nicht ausgeführte Regel. |
+| Profil Benutzerdefiniert `custom.pause_seconds` | Pausenverzögerung 0–3600 s | Entwurf, nicht ausgeführte Regel. |
+| Profil Benutzerdefiniert `custom.resume_seconds` | Wiederaufnahmeverzögerung 0–3600 s | Entwurf, nicht ausgeführte Regel. |
+| Profil Benutzerdefiniert `custom.pv_enabled` | PV-Grenze berücksichtigen: Ja/Nein/nicht festgelegt | Boolean-Vorlage; allein kein Aktivierungsauftrag. |
+| Profil Benutzerdefiniert `custom.use_schedule` | Zeitfenster anwenden: Ja/Nein/nicht festgelegt | Boolean-Vorlage; es läuft keine Zeitsteuerung. |
+| Profil Benutzerdefiniert `custom.weekdays[]` | Bis 7 eindeutige ISO-Wochentage 1–7 | Array der Tage, an denen Fenster beginnen. |
+| Profil Benutzerdefiniert `custom.windows[]` | Bis 16 eindeutige `{from,to}`-Paare HH:MM | Im selben JSON-Objekt; Ende vor Beginn bedeutet Folgetag. Keine Uhrzeitregelung in der Settings-Stufe. |
+| Profil Benutzerdefiniert `custom.outside_window` | `pause`, `manual` oder nicht festgelegt | Verhalten außerhalb der Fenster als Entwurf, keine Startfreigabe. |
+| Regelprofile `schema_version`, `timezone` | Fest `1` und `Europe/Vienna`; nicht editierbare Vertragsfelder | Mit den Profilen gespeichert; Versions-/Zeitbasis, keine eigenen Eingabefelder. |
+| Darstellung `evse-theme-v1` | Auswahl Hell/Dunkel; `localStorage` dieses Browsers | Browserlokal, kein Server-/`.env`-Speicher. Systemdarstellung entfernt den gespeicherten Override. Bleibt nach Reload im selben Browser erhalten. |
+| RFID-Karten: UID-Widerruf | UID nur temporär im Passwortfeld; expliziter POST `/api/esp32-control` als `revoke` | Firmware/NVS des ESP32 als Ziel; write-only, nicht in HTML/URL/Storage/Logs ausgeben. Kein `.env`- oder Profilfeld. Anlernen/Abbrechen sind ebenfalls explizite ESP32-Kommandos; Status/Kartenanzahl kommen aus frischer Inspektion. Hardwarewirkung ist nicht durch den PHP-Settings-Test belegt. |
+
+**Prüfzuordnung:** Regelprofile und Theme werden im echten Browsertest
+`tests/stack/settings-input-browser.cjs` am isolierten PHP-Testserver gespeichert
+und erneut geladen; der Theme-Override wird zusätzlich browserlokal nach Page
+Reload geprüft. RFID ist kein Teil dieses PHP-Fixtures. Den bestehenden
+synthetischen UI-/Transportnachweis ohne ESP32-/Hardwarezugriff enthält
+`rasppi/weboverlay/tests/esp32-browser.cjs` (insbesondere UID-Redaktion,
+Widerruf, Anlernen und explizite Kommandogrenzen); dies ist kein realer
+Firmware-/NVS-Nachweis.
+
 ## Quellen und Audit
 
 - Compose-Quelle: `rasppi/compose.yaml`, `rasppi/wallbox/compose.yaml` und

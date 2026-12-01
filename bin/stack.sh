@@ -2,8 +2,14 @@
 # Linux operator entry point. Docker owns containers; no resident controller.
 set -euo pipefail
 die() { printf '%s\n' "$*" >&2; exit 1; }
+usage='bash bin/stack.sh plan|build|up|build-up|stop|check|archive-pin'
+if [[ $# == 1 && $1 == --help ]]; then
+  printf '%s\n' "$usage" 'build: alle fünf Images ohne Start. up/stop: nur Dienste aus dem geprüften bin/.env-Plan.' \
+    'Einrichtung und Archiv-Reparatur: docs/stack.md'
+  exit 0
+fi
 (( EUID != 0 )) || die 'Checkout nur als unprivilegierter Docker-Betreiber ausführen.'
-[[ $# == 1 ]] || die 'Aufruf: bash bin/stack.sh plan|build|up|build-up|stop|check|archive-pin'
+[[ $# == 1 ]] || die "Aufruf: $usage"
 action=$1
 case $action in plan|build|up|build-up|stop|check|archive-pin) ;; *) die 'Unbekannte Stack-Aktion.';; esac
 shopt -s inherit_errexit

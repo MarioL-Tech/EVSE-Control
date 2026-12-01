@@ -330,7 +330,7 @@ async function secondGuiPass(browser, width, colorScheme) {
 
     // The editor is off by default; the catalog does not poll hardware or MQTT.
     for (const width of [320, 390, 768, 1440]) for (const scheme of ['light', 'dark']) {
-      const run = await setup(browser, { colorScheme: scheme, viewport: { width, height: 900 } });
+      const run = await setup(browser, { colorScheme: scheme, viewport: { width, height: 900 }, hasTouch: width < 400 });
       try {
         const { page } = run;
         await page.goto(new URL('/einstellungen', base).href);
@@ -350,6 +350,15 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert.equal(await page.locator('.pwa-card, #pwa-heading, #pwa-install, #pwa-update').count(), 0);
         assert.equal(await page.getByRole('link', { name: 'Settings', exact: true }).getAttribute('aria-current'), 'page');
         await mode(page, 'system'); await switchLayout(page);
+        const thumb = page.locator('.theme-thumb'), toggle = page.locator('#theme-toggle');
+        const duration = () => thumb.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration));
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        assert(await duration() > 0, 'Settings switch slides with motion enabled');
+        if (width < 400) await toggle.tap(); else await toggle.click();
+        await mode(page, scheme === 'dark' ? 'light' : 'dark');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        assert.equal(await duration(), 0, 'Settings switch has no reduced-motion transition');
+        await page.locator('#theme-system').click(); await mode(page, 'system');
         await page.locator('#theme-toggle').focus(); await page.keyboard.press('Enter');
         await mode(page, 'system'); // Native checkboxes toggle with Space, not Enter.
         await page.keyboard.press('Space');
@@ -369,9 +378,13 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert.deepEqual([...new Set(apiRequests.map(request => new URL(request.url).pathname))].sort(),
           ['/api/charging-settings', '/api/esp32-control', '/api/settings-env'],
           'Settings reads only configuration and periodic ESP32 inspection, never measurement/SQL APIs');
-        if (width === 320 || width === 1440) await page.screenshot({
-          path: `/artifacts/settings-${scheme}-${width}.png`, fullPage: true
-        });
+        if (width === 320 || width === 1440) {
+          // Clicking the system reset scrolled to the bottom. Start this
+          // full-page overview at the top, including the sticky navigation.
+          await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+          assert.equal(await page.evaluate(() => scrollY), 0);
+          await page.screenshot({path: `/artifacts/settings-${scheme}-${width}.png`, fullPage: true});
+        }
         clean(run);
       } finally { await run.context.close(); }
     }
@@ -413,7 +426,7 @@ async function secondGuiPass(browser, width, colorScheme) {
           assert.equal(before.transform, selected === 'dark' ? 'matrix(1, 0, 0, 1, 108, 0)' : 'none');
           assert.match(before.caption, selected === 'dark' ? /DARK/ : /LIGHT/);
           assert.equal(before.moon, selected === 'dark' ? 'block' : 'none');
-          assert.equal(before.track, selected === 'dark' ? 'rgb(5, 10, 16)' : 'rgb(226, 232, 240)');
+          assert.equal(before.track, selected === 'dark' ? 'rgb(36, 79, 87)' : 'rgb(194, 227, 231)');
           release();
           await run.page.waitForLoadState('load');
           await mode(run.page, selected);
