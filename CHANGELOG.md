@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 04:45 (Europe/Vienna)
+
+- Gesamttest auf `1314cf2`: alle 13 Jobs der sechs Workflows bestanden,
+  einschließlich beider Browser-/PTY-Tests mit einmaliger POST-Beobachtung.
+  Beide Screenshot-ZIPs und der Startplan wurden heruntergeladen und geprüft.
+  Unabhängige Paketabnahmen mit Fundstellen in der Aufgabencheckliste.
+- Der Kaltstart mit beiden SQL-Kalenderkurven und die zwei unabhängigen
+  16-Zellen-Sichtprüfungen liefen auf `397e697`; seitdem sind Produktcode,
+  Stack, Bilderzeugung und Kaltstartfixture unverändert. Kein Hardwaretest.
+
 ## 2026-12-01 04:20 (Europe/Vienna)
 
 - CI: Chromium lieferte dem Test den Antwortkörper eines Modus-POST über das
