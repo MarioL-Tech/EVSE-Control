@@ -4,6 +4,7 @@
 // Run each profile in a separately built CI job, not as a retry/shared context.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { FIELDS } = require('../static/newcalendar.js');
@@ -60,6 +61,8 @@ function archive(query, house, failure) {
 }
 async function fixture(context) {
   const observed = { posts: [], archives: [], unexpected: [] };
+  let live = !negative;
+  let charging = false;
   await context.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url()), endpoint = url.pathname;
     const post = req.method() === 'POST';
@@ -81,13 +84,15 @@ async function fixture(context) {
       observed.unexpected.push(`${req.method()} ${endpoint}`); return route.abort('blockedbyclient');
     }
     if (endpoint === '/api/state') return send({ schema_version: 1, read_only: true,
-      status: negative ? 'offline' : 'live', reason: negative ? 'Simulierter Brokerausfall' : 'Simulierte Messwerte',
-      broker_connected: !negative, availability: negative ? 'offline' : 'online', timestamp: negative ? null : iso(Date.now()),
-      last_success_at: negative ? null : iso(Date.now()), age_seconds: negative ? null : 0,
-      fresh_for_seconds: negative ? 0 : 10, error: null, values: negative ? null : values });
-    if (endpoint === '/api/smartmeter') return send({ schema_version: 1, read_only: true, status: negative ? 'offline' : 'live',
-      reason: 'Simulierter Hauszähler', power_w: negative ? null : -420, fetched_at: negative ? null : iso(Date.now()),
-      age_seconds: negative ? null : 0, fresh_for_seconds: negative ? 0 : 10 });
+      status: live ? 'live' : 'offline', reason: live ? 'Simulierte Messwerte' : 'Simulierter Brokerausfall',
+      broker_connected: live, availability: live ? 'online' : 'offline', timestamp: live ? iso(Date.now()) : null,
+      last_success_at: live ? iso(Date.now()) : null, age_seconds: live ? 0 : null,
+      fresh_for_seconds: live ? 10 : 0, error: null, values: !live ? null : charging
+        ? { ...values, charging: true, charging_state_raw: 1024, charging_state: 4, current_a: [6, 6, 6], active_power_w: 4140 }
+        : values });
+    if (endpoint === '/api/smartmeter') return send({ schema_version: 1, read_only: true, status: live ? 'live' : 'offline',
+      reason: 'Simulierter Hauszähler', power_w: live ? -420 : null, fetched_at: live ? iso(Date.now()) : null,
+      age_seconds: live ? 0 : null, fresh_for_seconds: live ? 10 : 0 });
     if (['/api/history', '/api/house-history'].includes(endpoint)) {
       observed.archives.push(`${endpoint}${url.search}`);
       const failure = negative && url.searchParams.has('period');
@@ -106,7 +111,35 @@ async function fixture(context) {
     observed.unexpected.push(`${req.method()} ${endpoint}`);
     return route.abort('blockedbyclient');
   });
-  return observed;
+  return { observed, setLive(value) { live = value; }, setCharging(value) { charging = value; } };
+}
+async function motionEvidence(page, cell, root, name, scheme, device, width) {
+  const icon = page.locator('.vehicle-card .metric-icon');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const duration = await icon.evaluate(el => {
+    const animation = getComputedStyle(el).animationName;
+    const seconds = Number.parseFloat(getComputedStyle(el).animationDuration);
+    return { animation, seconds };
+  });
+  assert.equal(duration.animation, 'vehicle-charging');
+  assert(duration.seconds > 0, 'Charging animation has a real duration');
+  const samples = [];
+  const start = performance.now();
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(300);
+    const boxShadow = await icon.evaluate(el => getComputedStyle(el).boxShadow);
+    const file = `${name}--${scheme}--${device}-${width}--motion-${i + 1}.png`;
+    const png = await page.locator('.vehicle-card').screenshot({ path: path.join(root, file), animations: 'allow' });
+    samples.push({ file, elapsed_ms: Math.round(performance.now() - start), box_shadow: boxShadow,
+      sha256: crypto.createHash('sha256').update(png).digest('hex') });
+  }
+  assert(new Set(samples.map(sample => sample.box_shadow)).size > 1, 'Real animation changes rendered shadow across frames');
+  assert(new Set(samples.map(sample => sample.sha256)).size > 1, 'Captured vehicle card frames differ');
+  cell.motion = { target: '.vehicle-card only', animation: duration.animation, duration_seconds: duration.seconds,
+    samples, pixel_hashes_are_exact_image_identifiers_not_a_pixel_diff: true };
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await icon.evaluate(el => getComputedStyle(el).animationName), 'none', 'Reduced motion suppresses charging animation');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 async function layout(page) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'No horizontal document overflow');
@@ -125,6 +158,9 @@ async function focus(page, selector, touch) {
 async function interactions(page, name, observed, shot, touch) {
   if (name === 'overview') {
     await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
+    const clickTransition = await page.locator('#control-stop').evaluate(el => getComputedStyle(el).transitionDuration
+      .split(',').some(value => Number.parseFloat(value) > 0));
+    assert(clickTransition, 'User-operated control retains its normal click/hover transition');
     assert.equal(await page.locator('#control-start').isDisabled(), negative);
     await page.locator('#control-current').focus(); await page.keyboard.press('ArrowRight');
     assert.deepEqual(observed.posts, [], 'Slider is a draft, not a write');
@@ -213,9 +249,9 @@ async function interactions(page, name, observed, shot, touch) {
       const cell = { page: name, route, scheme, device, viewport: { width, height: touch ? 844 : 1000 }, status: 'running', images: [] };
       manifest.cells.push(cell); write();
       const context = await browser.newContext({ viewport: cell.viewport, colorScheme: scheme, hasTouch: touch,
-        isMobile: touch, locale: 'de-AT', timezoneId: 'Europe/Vienna', reducedMotion: 'reduce', serviceWorkers: 'block' });
+        isMobile: touch, locale: 'de-AT', timezoneId: 'Europe/Vienna', reducedMotion: 'no-preference', serviceWorkers: 'block' });
       context.setDefaultTimeout(10000); context.setDefaultNavigationTimeout(15000);
-      const errors = [], external = [], observed = await fixture(context);
+      const errors = [], external = [], fixtureState = await fixture(context), observed = fixtureState.observed;
       context.on('request', req => { if (new URL(req.url()).origin !== new URL(base).origin) external.push(req.url()); });
       const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
       const shot = async (state, fullPage = true) => {
@@ -254,6 +290,33 @@ async function interactions(page, name, observed, shot, touch) {
           assert(await page.locator('#main-content').evaluate(el => el === document.activeElement));
         }
         await interactions(page, name, observed, shot, touch);
+        const postsBeforeReload = [...observed.posts];
+        if (!negative) fixtureState.setCharging(true);
+        page.once('dialog', dialog => dialog.accept()); // Confirm the genuine reload if a draft triggers beforeunload.
+        await page.reload();
+        if (name === 'overview') await page.waitForFunction(expected => document.getElementById('status').textContent === expected, negative ? 'Offline' : 'Live');
+        else if (name === 'diagrams') await page.waitForFunction(() => document.getElementById('grid-status').textContent !== 'Warten');
+        else if (name === 'settings') await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
+        else await page.waitForFunction(expected => document.getElementById('status').textContent === expected, negative ? 'Offline' : 'Live');
+        await shot('real-reload');
+        if (negative) {
+          fixtureState.setLive(true);
+          fixtureState.setCharging(true);
+          await page.reload();
+          if (name === 'overview' || name === 'diagnostics') await page.waitForFunction(() => document.getElementById('status').textContent === 'Live');
+          else if (name === 'diagrams') await page.waitForFunction(() => document.getElementById('grid-status').textContent !== 'Warten');
+          else await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
+          if (name === 'overview') await page.waitForFunction(() => document.getElementById('charging').textContent !== 'Unbekannt');
+          await shot('normal-flow-restored');
+        }
+        assert.deepEqual(observed.posts, postsBeforeReload, 'Reload and live recovery add no user write');
+        if (name === 'overview') {
+          await motionEvidence(page, cell, root, name, scheme, device, width);
+          fixtureState.setLive(false);
+          await page.waitForFunction(() => document.getElementById('status').textContent === 'Offline' &&
+            !document.querySelector('.vehicle-card').hasAttribute('data-charging'));
+          assert.equal(await page.locator('.vehicle-card .metric-icon').evaluate(el => getComputedStyle(el).animationName), 'none');
+        }
         if (name === 'diagnostics') {
           await page.route('**/api/state', route => route.fulfill({ json: {
             schema_version: 1, read_only: true, status: 'read_error', reason: 'Simulierter Lesefehler',
@@ -278,8 +341,10 @@ async function interactions(page, name, observed, shot, touch) {
     }
     assert.equal(manifest.cells.length, 16);
     fs.writeFileSync(path.join(root, 'index.md'), `# E2 GUI pass ${pass}\n\nSynthetic API fixtures; real runtime HTML/CSS/JS. Not hardware or visual acceptance.\n\n` +
+      `## Bewegungsmatrix auswerten\n\nJede Overview-Zelle enthält sechs zeitlich markierte Einzelbilder nur der Fahrzeugkarte (300-ms-Abstand), CSS-Animationsdauer/-name, den berechneten Schattenwert und SHA-256 der PNG-Datei. Reihenfolge von Motion 1 bis 6 als Kontaktbogen vergleichen; wechselnder Schattenwert belegt den laufenden Zyklus, Hashes identifizieren exakt die gespeicherten Bilder (kein Pixel-Diff). Reload- und bei Pass 2 Normalflussbilder sind je Seite/Zelle separat beschriftet.\n\n` +
       manifest.cells.map(cell => `## ${cell.page} / ${cell.scheme} / ${cell.device}\n` +
-        cell.images.map(image => `- [${image.state}](${image.file})`).join('\n')).join('\n\n') + '\n');
+        cell.images.map(image => `- [${image.state}](${image.file})`).join('\n') +
+        (cell.motion ? `\n- Motionfolge: ${cell.motion.samples.map(sample => `[${sample.elapsed_ms} ms](${sample.file})`).join(' → ')}` : '')).join('\n\n') + '\n');
     console.log(`E2 pass ${pass}: 16 independent page/theme/device cells; see manifest.json and index.md; visual inspection still required.`);
   } finally { write(); await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

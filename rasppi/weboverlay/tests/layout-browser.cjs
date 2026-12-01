@@ -291,12 +291,14 @@ async function skipLinkState(page, visible) {
     return { focused: document.activeElement === link, keyboard: link.matches(':focus-visible'),
       clip: style.clipPath, width: rect.width, height: rect.height,
       inViewport: rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+      aboveBrand: rect.bottom <= document.querySelector('.brand').getBoundingClientRect().top,
       hit: document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === link };
   });
   if (visible) {
     assert(state.focused && state.keyboard && state.inViewport && state.hit,
       `Keyboard skip link is visible, on screen and operable: ${JSON.stringify(state)}`);
     assert.equal(state.clip, 'none');
+    assert(state.aboveBrand, 'Focused skip link does not cover the brand or navigation');
     assert(state.width > 40 && state.height >= 44, 'Keyboard skip link has readable text and a full target');
   } else {
     assert.equal(state.clip, 'inset(50%)', `Unfocused/non-keyboard skip link remains clipped: ${JSON.stringify(state)}`);

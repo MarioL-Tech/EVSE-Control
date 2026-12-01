@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-01 02:43 (Europe/Vienna)
+
+- Tastatur-Sprunglink bei Fokus oberhalb der Marke statt über der Navigation.
+  Settings-Dienstkategorie bei 390 px per Touch geöffnet und geschlossen.
+  Layout- und Settings-Browser bestanden. Shell v32.
+- Zwei GUI-Fixtures um tatsächliches Neuladen und sechs aufeinanderfolgende
+  Fahrzeugkartenbilder je Modus/Viewport ergänzt. Beide lokalen 16-Zellen-Läufe
+  prüfen sichtbare Bewegung, Reduced Motion und Ende bei offline.
+- In der separaten Modusfixture wechseln zwei echte Browser-Aktivierungen
+  den Reader-Regelplan. Neuer CI-Schritt verlangt frische zurückgelesene
+  Limits und genau die zugehörigen PTY-Schreibframes. Profilstore,
+  JS/Python-Syntax lokal im Container geprüft; voller Durchlauf noch offen.
+- Gemeinsamer expliziter CI-Auslöser für Gesamtprüfstände ohne Änderung am
+  Stack-Einstieg. Unabhängige Paketbefunde in der Aufgabencheckliste.
+
 ## 2026-12-01 02:29 (Europe/Vienna)
 
 - Settings-Schiebeschalter neu gestaltet, per Maus, Tastatur und Touch in

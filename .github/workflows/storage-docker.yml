@@ -1,9 +1,9 @@
 name: Storage Docker tests
 on:
   push:
-    paths: ['bin/stack.sh', 'rasppi/storage/**', '.github/workflows/storage-docker.yml']
+    paths: ['.github/full-suite.txt', 'bin/stack.sh', 'rasppi/storage/**', '.github/workflows/storage-docker.yml']
   pull_request:
-    paths: ['bin/stack.sh', 'rasppi/storage/**', '.github/workflows/storage-docker.yml']
+    paths: ['.github/full-suite.txt', 'bin/stack.sh', 'rasppi/storage/**', '.github/workflows/storage-docker.yml']
   workflow_dispatch:
 permissions:
   contents: read

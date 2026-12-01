@@ -1,0 +1,1 @@
+Gesamtprüfung: Browser-Moduswahl mit PTY-Rücklesung und GUI-Bewegungsnachweis.

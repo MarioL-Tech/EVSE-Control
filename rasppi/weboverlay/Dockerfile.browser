@@ -10,6 +10,7 @@ COPY tests/wallbox-control-browser.cjs ./
 COPY tests/charging-settings-browser.cjs ./
 COPY tests/esp32-browser.cjs ./
 COPY tests/charging-mode-browser.cjs ./
+COPY tests/control-mode-e2e-browser.cjs ./
 COPY tests/charts-browser.cjs ./
 COPY tests/layout-browser.cjs ./
 COPY tests/gui-evidence-browser.cjs ./

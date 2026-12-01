@@ -92,6 +92,14 @@ const defaults = () => {
       assert(await summary.evaluate(el => el.parentElement.open));
     }
     for (const summary of await page.locator('.env-service-category > summary').all()) assert(await summary.isVisible());
+    await page.setViewportSize({width: 390, height: 844});
+    const serviceCategory = categories.nth(2);
+    await serviceCategory.tap();
+    assert(!await page.locator('[data-service="uart"] > summary').isVisible());
+    await serviceCategory.tap();
+    for (const summary of await page.locator('.env-service-category > summary').all()) assert(await summary.isVisible());
+    assert.equal(await page.locator('.env-service-category[open]').count(), 0);
+    await page.setViewportSize({width: 1440, height: 1000});
     assert(!await page.locator('#env-form').isVisible());
     await page.locator('[data-service="weboverlay"] > summary').click();
     await page.locator('.env-group > summary').click();

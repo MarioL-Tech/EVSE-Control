@@ -16,7 +16,7 @@ Ausgangspunkt `e83f9f6` bleibt über die Git-Historie wiederherstellbar. Ziel is
 
 ### Checks für den Gesamt-PR
 
-`bin/stack.sh` löst die Komponenten-Workflows für Push und PR gemeinsam aus; ohne Änderung am Einstieg gelten weiterhin deren eigene Pfadfilter. Eine normale Änderung unter `docs/` löst nicht die gesamte Matrix aus. Erwartet werden Storage auf drei MariaDB-Versionen, Firmware mit Targetbuild ohne Upload, UART, vier native Reader-Builds sowie zwei vollständige Web-/GUI-Läufe auf getrennten Runnern. Das Web-E2E baut die ESP32-Kerne aus demselben Checkout wie den Gateway. Die separaten Stack-Jobs kommen hinzu.
+`bin/stack.sh` löst die Komponenten-Workflows für Push und PR gemeinsam aus; für einen Gesamtprüfstand ohne Änderung am Einstieg ist `.github/full-suite.txt` der gemeinsame Auslöser. Dort den Prüfanlass benennen. Alle übrigen Änderungen behalten ihre eigenen Pfadfilter. Eine normale Änderung unter `docs/` löst nicht die gesamte Matrix aus. Erwartet werden Storage auf drei MariaDB-Versionen, Firmware mit Targetbuild ohne Upload, UART, vier native Reader-Builds sowie zwei vollständige Web-/GUI-Läufe auf getrennten Runnern. Das Web-E2E baut die ESP32-Kerne aus demselben Checkout wie den Gateway. Die separaten Stack-Jobs kommen hinzu.
 
 Die beiden Web-Jobs behalten Docker-/SQL-/TLS-/PWA- und Browserprüfungen bei. Die PWA-Prüfung vergleicht die Bytes im installierten Shellcache mit den statischen Dateien aus dem Checkout. Zur Sichtprüfung beider Läufe dienen `weboverlay-browser-screenshots` und `weboverlay-browser-screenshots-pass-2`; Desktop/Mobil, Feldhilfe, Diagnose und Offlineansicht müssen tatsächlich erzeugt werden. Ein Teilarchiv aus einem fehlgeschlagenen Job ist kein bestandener Test.
 
