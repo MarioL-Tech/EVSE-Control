@@ -239,9 +239,9 @@ Bedienzustands, kein Login). Ohne Standortmaximum bleiben Start und Übernehmen 
   Bei unbekanntem Ausgang nicht blind erneut drücken, sondern Istzustand prüfen.
 - Der Slider kann ohne Stromfreigabe als **lokaler Entwurf** bewegt werden;
   Start/Übernehmen bleiben bei fehlenden technischen Grenzen gesperrt. Ein
-  Entwurfsbereich bis32A ist keine zulässige Installationsbelastung. Im
-  Abschnitt **Auftragsdetails und Grenzen** auf der Übersicht
-  fehlen unbekannte Werte weiterhin ausdrücklich. Fachlich bestätigtes Maximum
+  Entwurfsbereich bis 32 A ist keine zulässige Installationsbelastung.
+  Eine gespeicherte manuelle Vorlage befüllt nur den Entwurf; sie sendet nichts.
+  Die Übersicht zeigt den Sperrgrund bei fehlenden Grenzen. Fachlich bestätigtes Maximum
   über Settings → Wallbox konfigurieren und Reader bewusst neu erstellen;
   für die hier bestätigte32-A-Installation lautet der Eintrag32000mA, nicht32.
   Bei anderen Installationen keine32A aus diesem Beispiel übernehmen.
@@ -635,8 +635,9 @@ nur über bewussten read-only-Einzelmount aus
 kopieren/anzeigen, keinen anonymen zweiten Broker oder öffentlichen Zugriff.
 
 Übersicht → Manuell → **Diebstahlsicherung**: mobil unter den Wallbox-Aktionen,
-bei breitem Layout daneben. **Aktivieren/Deaktivieren** setzt das Servoziel;
-die Zustandsanzeige stammt von der frischen Gateway-Rückmeldung, nicht vom Antippen.
+bei breitem Layout daneben. Der **Schlossknopf** fordert das entgegengesetzte
+Servoziel an; ohne frisches bekanntes Ziel ist er gesperrt.
+Die Zustandsanzeige stammt von der frischen Gateway-Rückmeldung, nicht vom Antippen.
 Settings: 30-s-Anlernfenster/eine frische Karte, Abbrechen, Kartenanzahl und
 Widerruf über private write-only UID. Keine UID-Liste, URL-/Storage-/Logausgabe.
 Firmware-ACK bedeutet Ziel/Persistierung, keine mechanische Endposition.
@@ -1408,16 +1409,19 @@ Die vier Navigationseinträge erscheinen in dieser Reihenfolge:
 
 1. **Übersicht `/`**: Wirkleistung, Fahrzeug, Sessionenergie, Limit, Moduswahl,
    Wallbox-Bedienung und in Manuell das ESP32-Servoziel. Anforderung, ACK und
-   tatsächliche Ladung unter **Auftragsdetails und Grenzen** vergleichen. Phasen,
-   Haus-Netzleistung und Datenstatus folgen unter den Bedienelementen.
+   tatsächliche Ladung unterscheiden: Das Auftragsergebnis steht bei der Bedienung,
+   der beobachtete Ladezustand auf der Fahrzeugkarte. Phasen und Haus-Netzleistung
+   folgen unter den Bedienelementen.
 2. **Diagramme `/diagramme`**: Zeitraum wählen, dann Haus-Netzleistung und
    elektrische Wallbox-Kurven (Leistung, Ströme/Limit, Spannungen, Sessionenergie).
 3. **Diagnose `/diagnose`**: zuerst Frische und Verbindung, dann **Wallbox-Diagnose**
    mit Rohwerten und **Datenprotokoll**, darunter Zeitwahl und Zustandskurven.
    Rein lesend: kein Start/Stop, RFID-Auftrag oder zusätzlicher Steuer-Inspect.
 4. **Settings `/einstellungen`**: Ladeprofile, RFID-Karten, Dienstkonfiguration
-   und Darstellung. Das kleine **ⓘ** öffnet die Feldhilfe per Hover, Tastaturfokus
-   oder Antippen. Platzhalter sind Beispiele, keine Vorgaben. „Regeln speichern“
+   und Darstellung. Die vier Dienste stehen einzeln in geschlossenen Listen.
+   Das kleine **ⓘ** zeigt die Feldhilfe nur, solange der Mauszeiger darauf steht;
+   für Screenreader ist die Beschreibung dem Feld zugeordnet. Platzhalter sind
+   Beispiele, keine Vorgaben. [Feldmatrix](settings-feldmatrix.md). „Regeln speichern“
    sichert den Profilentwurf; „.env speichern“ ändert nur die gewählte Dienstdatei.
    RFID-Anlernen und Widerrufen sind dagegen ausdrückliche Geräteaktionen.
 

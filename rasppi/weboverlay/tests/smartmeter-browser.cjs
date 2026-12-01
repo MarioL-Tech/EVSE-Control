@@ -26,6 +26,10 @@ function sample(power_w = 1549.4, overrides = {}) {
         command: null, command_sent: false } });
     });
     const errors = [], requests = [];
+    await context.route('**/api/charging-settings', route => {
+      assert.equal(route.request().method(), 'GET');
+      return route.fulfill({ json: { schema_version: 1, status: 'disabled' } });
+    });
     await context.route('**/api/wallbox-control', route => route.fulfill({ json: {
       status: 'unavailable', csrf: null, inspection: null, command: null, command_sent: false
     } }));
@@ -70,6 +74,7 @@ function sample(power_w = 1549.4, overrides = {}) {
       await route.fulfill({ json: data });
     });
     const page = await context.newPage();
+    await page.addInitScript(() => window.addEventListener('evse:state', ({detail}) => { window.wallboxStatus = detail.status; }));
     page.on('pageerror', error => errors.push(String(error)));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('request', request => requests.push({ method: request.method(), url: request.url() }));
@@ -87,8 +92,7 @@ function sample(power_w = 1549.4, overrides = {}) {
     assert(await page.locator('#smartmeter').isVisible(), 'House measurements remain visible with offline wallbox');
     assert.equal(await page.locator('.quick-controls').count(), 0);
     assert.equal(await page.locator('#grid-status').getAttribute('data-tone'), 'good');
-    assert.match(await page.locator('#smartmeter').innerText(), /Letzter Abruf/);
-    assert.match(await page.locator('#smartmeter').innerText(), /Abrufalter/);
+    assert.doesNotMatch(await page.locator('#smartmeter').innerText(), /Letzter Abruf|Abrufalter/);
     // No needless mutations of unchanged role-status text during countdown ticks.
     await page.evaluate(() => {
       window.houseMutations = 0;
@@ -139,7 +143,7 @@ function sample(power_w = 1549.4, overrides = {}) {
       !!document.querySelector('#house-chart-svg [data-house-series]')?.getAttribute('d'));
     await hasPoints();
     for (const [next, power] of [['negative', '-0,80 kW'], ['zero', '0,00 kW']]) {
-      mode = next; await text('grid-power', power); await text('status', 'Offline');
+      mode = next; await text('grid-power', power); await page.waitForFunction(() => window.wallboxStatus === 'offline');
     }
     assert((await series()).includes('L'), 'House connects real successive live fetches despite offline MQTT');
     for (const colorScheme of ['light', 'dark']) {

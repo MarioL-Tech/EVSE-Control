@@ -133,7 +133,7 @@ async function interactions(page, name, observed, shot, touch) {
     await page.waitForFunction(() => /ACK|unbekannt/.test(document.getElementById('control-result').textContent));
     assert.deepEqual(observed.posts, ['/api/wallbox-control']);
     assert.match(await page.locator('#control-result').innerText(), negative ? /unklar|unbekannt/i : /bestätigt|ACK|quittiert/i);
-    assert(await page.locator('#esp32-lock').isDisabled(), 'Independent unavailable ESP cannot block Stop');
+    assert(await page.locator('#esp32-toggle').isDisabled(), 'Independent unavailable ESP cannot block Stop');
     await shot(negative ? 'unknown-stop' : 'acknowledged-stop');
   } else if (name === 'settings') {
     await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
@@ -155,16 +155,18 @@ async function interactions(page, name, observed, shot, touch) {
     await shot(negative ? 'unknown-save' : 'conflict-save');
     // UID help is exercised without ever entering or recording a UID.
     const trigger = page.locator('[data-setting-info="esp32-uid"] .setting-help > summary');
-    if (touch) await trigger.tap(); else await trigger.hover();
-    await page.locator('[data-setting-info="esp32-uid"] [role="tooltip"]').waitFor();
-    if (touch) await page.waitForFunction(() => {
-      const rect = document.querySelector('[data-setting-info="esp32-uid"] [role="tooltip"]').getBoundingClientRect();
-      return rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight + 1;
-    });
-    await shot('field-help', false);
-    await page.keyboard.press('Escape');
+    const tip = page.locator('[data-setting-info="esp32-uid"] [role="tooltip"]');
+    if (touch) {
+      await trigger.tap();
+      assert.equal(await tip.isVisible(), false, 'Touch does not open mouse-only help');
+      assert((await page.locator('#esp32-uid').getAttribute('aria-describedby')).split(/\s+/).includes(await tip.getAttribute('id')));
+      await shot('field-help-touch-closed', false);
+    } else {
+      await trigger.hover(); await tip.waitFor(); await shot('field-help', false);
+      await page.keyboard.press('Escape');
+    }
     await page.waitForFunction(() => !document.getElementById('env-fields').disabled);
-    await page.locator('#env-service').selectOption('weboverlay');
+    await page.locator('[data-service="weboverlay"] > summary').click();
     const port = page.locator('#env-key-WEB_PORT');
     await port.waitFor({ state: 'attached' });
     await page.locator('.env-group > summary').click();
@@ -190,7 +192,7 @@ async function interactions(page, name, observed, shot, touch) {
       const cards = [...document.querySelectorAll('#chart-grid .chart-card')];
       return cards.length === 4 && cards.every(card => card.querySelector('.chart-line')) &&
         document.querySelector('#chart-house .chart-line') &&
-        /1800 Messpunkte/.test(document.getElementById('house-chart-description').textContent);
+        !/Messpunkte|Messwerte/.test(document.getElementById('house-chart-description').textContent);
     });
     await shot(negative ? 'archive-unavailable' : 'archive-populated');
     assert(observed.archives.some(url => url.includes('period=hour')), 'Real calendar request');
@@ -234,7 +236,8 @@ async function interactions(page, name, observed, shot, touch) {
       try {
         assert.equal((await page.goto(new URL(route, base).href)).status(), 200);
         assert.equal(await page.locator('h1').innerText(), title);
-        if (name !== 'settings') await page.waitForFunction(expected => document.getElementById('status').textContent === expected, negative ? 'Offline' : 'Live');
+        if (name === 'diagrams') await page.waitForFunction(() => document.getElementById('grid-status').textContent !== 'Warten');
+        else if (name !== 'settings') await page.waitForFunction(expected => document.getElementById('status').textContent === expected, negative ? 'Offline' : 'Live');
         else await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
         if (name === 'overview') await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
         if (name === 'diagrams' && !negative) await page.waitForFunction(() => document.querySelector('#chart-grid .chart-line') && document.querySelector('#chart-house .chart-line'));

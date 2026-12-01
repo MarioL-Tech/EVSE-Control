@@ -6,6 +6,10 @@ const fs = require('node:fs');
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, colorScheme: 'dark' });
+  // Observe the application's already validated render event on pages without diagnosis fields.
+  await page.addInitScript(() => window.addEventListener('evse:state', ({detail}) => {
+    window.testView = {status: detail.status, reason: detail.reason, stamp: detail.envelope?.timestamp};
+  }));
   const errors = [];
   // Independent inspection fixture: never contact the ESP32 MQTT gateway.
   await page.route('**/api/charging-mode', route => {
@@ -58,15 +62,9 @@ const fs = require('node:fs');
     assert.deepEqual(await page.locator('input:not([type="checkbox"]), form').evaluateAll(nodes => nodes.map(n => n.id)),
       ['control-mode-pv', 'control-mode-manual', 'control-mode-custom', 'control-current']);
     assert.deepEqual(await page.locator('button').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-      ['control-apply', 'control-start', 'control-stop', 'esp32-lock', 'esp32-unlock']);
+      ['control-apply', 'control-start', 'control-stop', 'esp32-toggle']);
     assert.equal(await page.locator('.display-options, #metric-options, #reset-display').count(), 0);
-    assert.equal(await page.locator('.status-panel.current-data h2').innerText(), 'Aktuelle Wallbox-Messdaten');
-    assert(await page.locator('.current-data').evaluate(panel => {
-      const sections = [...document.querySelectorAll('main > section')].filter(el => !el.hidden);
-      const warning = document.getElementById('wallbox-warning');
-      return sections.at(-1) === panel && warning.tagName === 'P' && warning.parentElement.tagName === 'MAIN'
-        && !!(warning.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING);
-    }));
+    assert.equal(await page.locator('.current-data').count(), 0);
     assert.equal(await page.locator('#theme-toggle').getAttribute('type'), 'checkbox');
     assert.equal(await page.locator('.quick-controls').count(), 0);
     for (const [plugged, charging, expectedPlugged, expectedCharging] of [
@@ -87,6 +85,7 @@ const fs = require('node:fs');
     assert(await page.locator('#wallbox-warning').isVisible(), 'Active warning remains on overview');
     await page.locator('nav a[href="/diagnose"]').click();
     await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Live');
+    assert.equal(await page.locator('.status-panel.current-data h2').innerText(), 'Aktuelle Wallbox-Messdaten');
     assert.equal(await page.locator('#wallbox-error').innerText(), 'Wallbox-Fehler · Code 7');
     assert(await page.locator('#wallbox-warning').isVisible());
     data = { ...data, status: 'read_error', values: null, fresh_for_seconds: 0,
@@ -101,7 +100,7 @@ const fs = require('node:fs');
     assert.equal(await page.locator('#power').innerText(), '—');
     assert.equal(await page.locator('#plugged').innerText(), 'Unbekannt');
     networkFailure = true;
-    await page.waitForFunction(() => document.getElementById('reason').textContent.includes('nicht abgerufen'));
+    await page.waitForFunction(() => window.testView?.reason.includes('nicht abgerufen'));
     assert.equal(await page.locator('#current-0').innerText(), '—');
 
     networkFailure = false;
@@ -115,7 +114,7 @@ const fs = require('node:fs');
     await page.waitForRequest('**/api/state');
     await page.waitForFunction(() => document.getElementById('status').textContent === 'Daten veraltet');
     assert.equal(await page.locator('#power').innerText(), '—');
-    await page.waitForFunction(() => document.getElementById('reason').textContent.includes('Zeitüberschreitung'));
+    await page.waitForFunction(() => window.testView?.reason.includes('Zeitüberschreitung'));
     assert.equal(await page.locator('#limit').innerText(), '—');
     data = { ...data, fresh_for_seconds: 8 };
     await releaseHeld(1); // Deliver only the timed-out response, not a later request.
@@ -156,7 +155,7 @@ const fs = require('node:fs');
     const unchangedMutations = await page.evaluate(async () => {
       let changes = 0;
       const observer = new MutationObserver(records => { changes += records.length; });
-      observer.observe(document.getElementById('reason'), { childList: true, characterData: true, subtree: true });
+      observer.observe(document.getElementById('status'), { childList: true, characterData: true, subtree: true });
       await new Promise(resolve => setTimeout(resolve, 400));
       observer.disconnect();
       return changes;

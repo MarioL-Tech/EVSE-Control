@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 01:54 (Europe/Vienna)
+
+- Browserprüfungen an das einzelne Schloss, Hover-Hilfe und die Trennung von
+  Diagrammen und Diagnose angepasst. Lücken, Frische, Tastaturbedienung und
+  verspätete Archivantworten bleiben geprüft. Installationsanleitung korrigiert.
+- C4-Feldmatrix und isolierten Abgleich von PHP-Katalog, Compose-Quellen und
+  vier tatsächlich gespeicherten Testwerten ergänzt. Keine Produktivkonfiguration.
+
 ## 2026-12-01 01:19 (Europe/Vienna)
 
 - Überarbeiteten Auftrag begonnen, Ausgangsstand lokal gesichert und separat

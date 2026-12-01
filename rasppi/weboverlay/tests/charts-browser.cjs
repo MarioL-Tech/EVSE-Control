@@ -59,6 +59,10 @@ async function liveChartGeometry(page, width, diagnosis) {
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, colorScheme: 'dark' });
+  // Observe the application's already validated render event on pages without diagnosis fields.
+  await page.addInitScript(() => window.addEventListener('evse:state', ({detail}) => {
+    window.testView = {status: detail.status, reason: detail.reason, stamp: detail.envelope?.timestamp};
+  }));
   const errors = [];
   // Independent inspection fixture: never contact the ESP32 MQTT gateway.
   await page.route('**/api/charging-mode', route => {
@@ -80,15 +84,15 @@ async function liveChartGeometry(page, width, diagnosis) {
   const visit = async route => {
     await page.locator(`nav a[href="${route}"]`).click();
     await page.waitForURL(`**${route}`);
-    await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     await paint();
   };
   const collect = async count => {
     for (let i = 0; i < count; i++) {
-      const previous = await page.locator('#timestamp').innerText();
+      const previous = await page.evaluate(() => window.testView.stamp);
       await page.clock.runFor(1100);
-      await page.waitForFunction(before => document.getElementById('status')?.textContent === 'Live'
-        && document.getElementById('timestamp')?.textContent !== before, previous);
+      await page.waitForFunction(before => window.testView?.status === 'live'
+        && window.testView.stamp !== before, previous);
       await paint();
     }
   };
@@ -98,7 +102,7 @@ async function liveChartGeometry(page, width, diagnosis) {
     const figures = page.locator('figure:has(ul.chart-options)');
     for (const checkbox of await page.locator('ul.chart-options input').all()) await checkbox.uncheck();
     await paint();
-    assert(await page.locator('#status').isVisible());
+    if (new URL(page.url()).pathname === '/diagnose') assert(await page.locator('#status').isVisible());
     assert(await page.locator('#wallbox-warning').isVisible());
     assert.equal(await figures.count(), count);
     for (const figure of await figures.all()) {
@@ -128,21 +132,22 @@ async function liveChartGeometry(page, width, diagnosis) {
   });
   try {
     await page.goto(process.env.WEB_TEST_URL || 'http://127.0.0.1:8080');
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     assert.equal(await page.locator('.chart-card, #chart-range').count(), 0, 'Dashboard has no charts');
     assert.equal(await page.locator('.display-options, #metric-options, #reset-display').count(), 0);
     // Seed diagram-only preferences before navigation. Overview must ignore them.
     await page.evaluate(ids => localStorage.setItem('evse-display-v1', JSON.stringify({ minutes: 1,
       selected: Object.fromEntries(ids.map(id => [id, false])) })), METRICS.map(m => m.id));
     await page.reload();
-    await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     for (const id of ['power', 'current-0', 'current-1', 'current-2', 'voltage-1']) assert(await page.locator(`#${id}`).isVisible(), id);
     assert(await page.locator('thead .phase-current').isVisible());
     assert.equal(await page.locator('.summary-card:visible').count(), 4);
     for (const metric of await page.locator('[data-metric]').all()) assert(await metric.isVisible(), 'Overview ignores all-off diagram preferences');
     assert(await page.locator('#wallbox-warning').isVisible());
-    assert(await page.locator('#timestamp').isVisible());
+    assert.equal(await page.locator('#timestamp').count(), 0);
     await visit('/diagnose');
+    assert(await page.locator('#timestamp').isVisible());
     assert.equal(await page.locator('#chart-grid, #chart-house, #wallbox-control').count(), 0);
     assert.equal(await page.locator('#chart-diagnostics-grid > figure > ul.chart-options').count(), 5);
     assert.equal(await page.locator('ul.chart-options input').count(), 7);
@@ -170,7 +175,7 @@ async function liveChartGeometry(page, width, diagnosis) {
     await page.setViewportSize({ width: 1440, height: 1050 });
     await visit('/diagramme');
     assert.deepEqual(errors, [], 'Initial calendar publication must not access uninitialized renderer state');
-    await page.waitForFunction(() => document.getElementById('status')?.textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     await paint();
     assert(new URL(page.url()).pathname === '/diagramme');
     assert.equal(await page.locator('#chart-grid > figure').count(), 4);
@@ -191,7 +196,7 @@ async function liveChartGeometry(page, width, diagnosis) {
     assert(await page.locator('#wallbox-warning').isVisible());
     await page.locator('#chart-range').selectOption('1');
     await page.reload();
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     await paint();
     assert(!await page.locator('#chart-power svg').isVisible(), 'Selection must survive reload');
     assert.equal(await page.locator('#chart-range').inputValue(), '1');
@@ -236,15 +241,15 @@ async function liveChartGeometry(page, width, diagnosis) {
     await page.screenshot({ path: '/artifacts/weboverlay-charts-mobile.png', fullPage: true });
     offline = true;
     await page.clock.runFor(1100);
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Offline');
-    assert.equal(await page.locator('#freshness').innerText(), '—');
+    await page.waitForFunction(() => window.testView?.status === 'offline');
+    assert.equal(await page.locator('#wallbox-warning').isVisible(), false, 'No stale warning is presented as current');
     assert((await page.locator('[data-series="power"]').getAttribute('d')).includes('L'), 'Past history should remain, labelled historical');
     offline = false;
     await page.clock.runFor(1100);
     // Live can precede the next distinct plottable timestamp (history correctly
     // ignores duplicate/out-of-order measurements). Wait for the same SVG
     // evidence asserted below, not merely the transport/status label.
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Live'
+    await page.waitForFunction(() => window.testView?.status === 'live'
       && ((document.querySelector('[data-series="power"]').getAttribute('d') || '').match(/M/g) || []).length >= 2);
     assert(((await page.locator('[data-series="power"]').getAttribute('d')).match(/M/g) || []).length >= 2,
       'Recovery must start a disconnected segment');
@@ -258,7 +263,7 @@ async function liveChartGeometry(page, width, diagnosis) {
     assert(Object.values(prefs.selected).every(v => typeof v === 'boolean'));
     await page.evaluate(() => localStorage.setItem('evse-display-v1', '{broken'));
     await page.reload();
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     await paint();
     assert(await page.locator('#chart-power').isVisible(), 'Corrupt storage should fall back to defaults');
     assert(!(await page.locator('[data-series="power"]').getAttribute('d')).includes('L'), 'Reload discards history');
@@ -270,7 +275,7 @@ async function liveChartGeometry(page, width, diagnosis) {
       Object.defineProperty(event, 'persisted', { value: true });
       window.dispatchEvent(event);
     });
-    await page.waitForFunction(() => document.getElementById('status').textContent === 'Live');
+    await page.waitForFunction(() => window.testView?.status === 'live');
     await paint();
     assert(!(await page.locator('[data-series="energy"]').getAttribute('d')).includes('L'), 'Cached page restoration starts fresh history');
     assert(!await page.locator('#chart-power svg').isVisible(), 'Cached page reloads diagram preferences');
