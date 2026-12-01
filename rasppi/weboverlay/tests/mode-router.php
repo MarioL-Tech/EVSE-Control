@@ -4,7 +4,7 @@ declare(strict_types=1);
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $_SERVER['REQUEST_URI'] === '/api/smartmeter') {
     header('Content-Type: application/json'); header('Cache-Control: no-store');
     if (is_file('/tmp/mode-fixture-house-offline')) {
-        echo '{"schema_version":1,"read_only":true,"status":"offline","reason":"Fixture","power_w":null,"fetched_at":null,"age_seconds":null,"fresh_for_seconds":10}';
+        echo '{"schema_version":1,"read_only":true,"status":"offline","reason":"Fixture","power_w":null,"fetched_at":null,"age_seconds":null,"fresh_for_seconds":0}';
         return;
     }
     $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));

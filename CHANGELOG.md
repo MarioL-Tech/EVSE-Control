@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 03:26 (Europe/Vienna)
+
+- CI-Fehler im neuen Quellenverlusttest eingegrenzt: Die simulierte
+  Offlineantwort gab fälschlich noch zehn Sekunden Frische an und wurde von
+  der Website als Lesefehler statt als Offline erkannt. Dieselbe PHP-Fixture
+  durch den echten JS-Parser geschickt: vorher **Lesefehler**, jetzt
+  **Offline** bei null verbleibender Frische. Produktionsparser, Schutz-Stop,
+  Zeitgrenzen und PTY-Assertions unverändert. Kein behaupteter End-to-End-
+  Erfolg allein aus dieser gezielten Gegenprobe.
+
 ## 2026-12-01 03:24 (Europe/Vienna)
 
 - PHP-Router lädt Composer nicht mehr für statische Dokumente, Assets und
