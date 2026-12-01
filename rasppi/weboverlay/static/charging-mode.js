@@ -27,14 +27,14 @@
   const keys = (v, list) => object(v) && Object.keys(v).sort().join('|') === list.slice().sort().join('|');
   const profiles = '/einstellungen#charging-heading', services = '/einstellungen#env-heading';
   function readerSetup(a) {
-    if (!a) return { text: 'Automatikstatus fehlt – Reader-Verbindung und Version prüfen. Handbedienung separat.', href: null };
+    if (!a) return { text: 'Reglerstatus nicht verfügbar.', href: null };
     if (a.plan === 'disabled' && a.house === 'disabled') return {
-      text: 'Hintergrundregler aus. Unter Settings → Dienstkonfiguration → Wallbox die Regler-Verbindung auf http://weboverlay:8080 setzen und den Reader neu erstellen. Danach Modus wählen.', href: services };
-    if (a.plan === 'disabled') return { text: 'Regelplan deaktiviert – Settings-Editor für die Website bereitstellen und danach den Modus wählen.', href: profiles };
-    if (a.plan === 'invalid_base') return { text: 'Reader-URL ungültig – unter Settings → Wallbox die Regler-Verbindung als interne Website-Origin ohne Pfad eintragen und den Reader neu erstellen.', href: services };
-    if (a.plan === 'waiting') return { text: 'Reader wartet auf den ersten Regelplan. Nach erfolgreichem Abruf Modus wählen.', href: null };
+      text: 'Automatik nicht eingerichtet.', href: services };
+    if (a.plan === 'disabled') return { text: 'Regelplan deaktiviert.', href: profiles };
+    if (a.plan === 'invalid_base') return { text: 'Regleradresse ungültig.', href: services };
+    if (a.plan === 'waiting') return { text: 'Warte auf den ersten Regelplan.', href: null };
     if (a.plan === 'transport_unavailable' || a.plan === 'invalid_response') return {
-      text: 'Regelplan beim Reader nicht abrufbar – Website, Settings und internes Docker-Netz prüfen. Danach Modus wählen.', href: services };
+      text: 'Regelplan nicht abrufbar.', href: services };
     // A clock-frozen reader may need a genuinely new nonce after clock repair.
     return null;
   }
@@ -145,7 +145,7 @@
       observed.state === 'manual_override' ? 'manual' : observed.requested_mode;
     function notice(text, href = null) { message = text; messageLink = href; }
     function useManualPanel() { localManual = observed ? { guard: observed.guard, activation: observed.activation_id } : null; }
-    function incomplete(mode, fields) { notice(`${LABEL[mode]} – in Settings ergänzen: ${fields.map(k => REQUIRED[k]).join(', ')}. Anschließend den Modus erneut wählen.`, profiles); }
+    function incomplete(mode, fields) { notice(`${LABEL[mode]} – in Settings ergänzen: ${fields.map(k => REQUIRED[k]).join(', ')}.`, profiles); }
     function render() {
       const setup = readerSetup(observed), mode = effective(), supported = !setup;
       radios.forEach((r, index) => {
@@ -158,11 +158,11 @@
       let actual = observed ? `Reader: ${STATE[observed.state]}` : '', href = null;
       if (setup) { actual += (actual ? ' · ' : '') + setup.text; href = setup.href; }
       else if (observed.state === 'invalid_configuration' && limitIssue === 'installation') {
-        actual += ' · Installationsmaximum fehlt oder ist ungültig. Unter Settings → Wallbox die freigegebene Installationsgrenze in mA eintragen und den Reader neu erstellen. Danach Modus wählen.'; href = services;
+        actual += ' · Installationsmaximum fehlt oder ist ungültig.'; href = services;
       } else if (observed.state === 'source_unavailable' && limitIssue === 'hardware') {
-        actual += ' · Keine bestätigte Stromgrenze der Wallbox – Reader-Verbindung und Gerät prüfen.';
+        actual += ' · Stromgrenze der Wallbox nicht bestätigt.';
       } else if (observed.state === 'source_unavailable' && observed.requested_mode === 'pv' && observed.house !== 'ok') {
-        actual += ' · Kein frischer Hauswert für PV – Hauszähler und Zähleradresse unter Settings → Weboverlay prüfen.'; href = services;
+        actual += ' · Kein frischer Hauswert für PV.'; href = services;
       } else if (observed.state === 'invalid_configuration') href = profiles;
       let feedback = message || apiProblem, linkProfile = !!(message ? messageLink : apiProblem);
       if (!feedback && !localManual && !setup && awaitingDesired()) feedback = `${LABEL[desired.activation.mode]} angefordert – Readerbestätigung ausstehend.`;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 03:58 (Europe/Vienna)
+
+- Unabhängige Schlussprüfung: technische Einrichtungsschritte standen noch
+  direkt auf der Übersicht. Jetzt zeigen kurze Statusmeldungen die fehlende
+  Voraussetzung; die vorhandenen Links führen weiterhin zum richtigen
+  Settings-Bereich. Einrichtungsdetails bleiben in der Installationsanleitung.
+  Keine Änderung an Bedienfreigaben, Regler, Schnittstellen oder Aufträgen.
+  PWA-Shell v35. Betroffene Abnahmen werden erneut geprüft.
+
 ## 2026-12-01 03:51 (Europe/Vienna)
 
 - B2/B3 unabhängig auf `e1da064` bestätigt: beide Webrunner prüften auch

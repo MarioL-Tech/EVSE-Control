@@ -146,6 +146,9 @@ async function layout(page) {
   // Check visible UI, not source strings: late polling, error and restored
   // states used to reintroduce deleted text after the initial render.
   const main = await page.locator('main').innerText();
+  if (new URL(page.url()).pathname === '/') {
+    assert.doesNotMatch(main, /https?:\/\/weboverlay|Reader neu erstellen|Website-Origin|internes Docker-Netz/i);
+  }
   assert.doesNotMatch(main, /Auftragsdetails und Grenzen|Messwertalter|Abruf(?:s)?alter\s*[:\d]/i);
   if (new URL(page.url()).pathname === '/diagnose') {
     assert.equal(await page.locator('#age').count(), 0);
@@ -169,6 +172,10 @@ async function focus(page, selector, touch) {
 async function interactions(page, name, observed, shot, touch) {
   if (name === 'overview') {
     await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
+    assert.equal(await page.locator('#automation-status').innerText(), 'Reader: Manuell · Automatik nicht eingerichtet.');
+    const setup = page.locator('#automation-setup-link');
+    assert(await setup.isVisible());
+    assert.equal(await setup.getAttribute('href'), '/einstellungen#env-heading');
     const clickTransition = await page.locator('#control-stop').evaluate(el => getComputedStyle(el).transitionDuration
       .split(',').some(value => Number.parseFloat(value) > 0));
     assert(clickTransition, 'User-operated control retains its normal click/hover transition');
