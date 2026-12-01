@@ -123,12 +123,19 @@ class Simulator:
                                 os.write(self.master, response + crc(response))
                                 continue
                             self.limit = target
+                            if self.mode_test and target == 8000:
+                                # The station observed the actual PV setpoint. Remove
+                                # HOUSE now; neither HTTP client controls this fault.
+                                open('/tmp/mode-fixture-house-offline', 'x').close()
                             check(6000 <= self.limit <= 16000, 'Install/hardware limit exceeded')
                         else:
                             check(address == 0x4105 and count in (0, 1), 'Start/Stop address or value')
                             self.state = 4 if count == 0 else 1
-                            if self.mode_test and count == 1 and self.writes.count(frame[:-2]) == 2:
-                                self.drop_ack = True
+                            if self.mode_test and count == 1:
+                                stops = self.writes.count(frame[:-2])
+                                if stops == 2:  # explicit manual Stop after the protective Stop
+                                    os.unlink('/tmp/mode-fixture-house-offline')
+                                self.drop_ack = stops == 3
                         if self.drop_ack:
                             self.drop_ack = False
                             continue  # Device applied it; client MUST NOT blindly resend.
@@ -235,9 +242,9 @@ def main():
                 cur = lambda ma: bytes.fromhex('09104100000204') + struct.pack('>I', ma)
                 stop, start = bytes.fromhex('090641050001'), bytes.fromhex('090641050000')
                 with simulator.lock:
-                    check(simulator.writes == [cur(10000), cur(8000), cur(9000), stop, cur(9000),
+                    check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(9000), cur(9000),
                           start, cur(11000), stop], 'Unexpected PTY write or missing/retried command')
-                print('Automatic and manual UI: all eight PTY frames in order; no write on reload or duplicate after lost ACK')
+                print('Automatic and manual UI: all nine PTY frames in order including protective Stop, no replay after lost ACK')
                 return
             check(automation['plan'] == automation['house'] == 'disabled' and automation['activation_id'] is None,
                   'Empty reader URL must report disabled, not an active/staged automation')

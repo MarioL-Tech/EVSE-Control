@@ -1,1 +1,1 @@
-Gesamtprüfung: PWA-Generationswechsel mit offenem Altclient und Textprüfung in beiden GUI-Durchgängen; manuelle/automatische PTY-Kette beibehalten.
+Gesamtprüfung: unvollständiges PV-Profil, echter Settings-Save, Zeitplan, Hauswertausfall mit Schutz-Stop, manuelle Priorität und befristete PTY-Kette.

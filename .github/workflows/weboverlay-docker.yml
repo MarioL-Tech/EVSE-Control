@@ -93,7 +93,7 @@ jobs:
           docker build --progress=plain -t evse-wallbox:control-test rasppi/wallbox
           docker build -f rasppi/weboverlay/Dockerfile.control-test -t evse-control-e2e:test rasppi/weboverlay
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:true evse-control-e2e:test
-      - name: Choose both automatic modes in Chromium and verify actual PTY frames
+      - name: Verify manual and scheduled browser control, HOUSE loss and actual PTY frames
         run: |
           docker run -d --name mode-fixture --network none --read-only --tmpfs /tmp:mode=1777 \
             --cap-drop ALL --security-opt no-new-privileges:true evse-control-e2e:test --browser-modes

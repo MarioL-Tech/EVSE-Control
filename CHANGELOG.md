@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 03:11 (Europe/Vienna)
+
+- B2/B3-Fixture beginnt mit unvollständigem PV-Entwurf. Auswahl darf
+  bis zur echten Bearbeitung in Settings nichts aktivieren. Custom nutzt
+  Zeitfenster; Wiener Zeitumstellungen bleiben deterministisch im Engine-Test.
+- Nach dem am PTY beobachteten PV-Sollwert fällt die simulierte Hausquelle
+  aus. Die Browserprüfung verlangt Schutz-Stop, passende Reader-Rückmeldung
+  und manuellen Vorrang, auch nach Wiederkehr. Kein Fehlerschalter im Produkt.
+  Neun Frames und die beiden Quellenwechsel separat am lokalen Test-PTY
+  geprüft; der gehostete Gesamtlauf wird getrennt bewertet.
+
 ## 2026-12-01 03:06 (Europe/Vienna)
 
 - Browser prüft den Service-Worker-Wechsel mit einem tatsächlich offenen,
