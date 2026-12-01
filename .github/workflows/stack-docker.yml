@@ -1,9 +1,9 @@
 name: Unified stack and archive drift (isolated Docker)
 on:
   push:
-    paths: ['.github/full-suite.txt', 'bin/**', 'tests/stack/**', 'docs/stack.md', 'docs/settings-feldmatrix.md', 'rasppi/weboverlay/php/EnvSettings*.php', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
+    paths: ['.github/full-suite.txt', 'bin/**', 'tests/stack/**', 'SETUP.md', 'rasppi/weboverlay/php/EnvSettings*.php', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
   pull_request:
-    paths: ['.github/full-suite.txt', 'bin/**', 'tests/stack/**', 'docs/stack.md', 'docs/settings-feldmatrix.md', 'rasppi/weboverlay/php/EnvSettings*.php', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
+    paths: ['.github/full-suite.txt', 'bin/**', 'tests/stack/**', 'SETUP.md', 'rasppi/weboverlay/php/EnvSettings*.php', 'rasppi/**/compose*.yaml', 'rasppi/compose.yaml', 'rasppi/weboverlay/php/*History*.php', 'rasppi/weboverlay/public/index.php', 'rasppi/weboverlay/tests/history-init.sql', 'rasppi/storage/migrations/**', '.github/workflows/stack-docker.yml']
   workflow_dispatch:
 permissions:
   contents: read

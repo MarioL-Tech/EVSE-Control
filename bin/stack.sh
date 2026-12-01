@@ -5,7 +5,7 @@ die() { printf '%s\n' "$*" >&2; exit 1; }
 usage='bash bin/stack.sh plan|build|up|build-up|stop|check|archive-pin'
 if [[ $# == 1 && $1 == --help ]]; then
   printf '%s\n' "$usage" 'build: alle fünf Images ohne Start. up/stop: nur Dienste aus dem geprüften bin/.env-Plan.' \
-    'Einrichtung und Archiv-Reparatur: docs/stack.md'
+    'Einrichtung und Archiv-Reparatur: SETUP.md#stack'
   exit 0
 fi
 (( EUID != 0 )) || die 'Checkout nur als unprivilegierter Docker-Betreiber ausführen.'

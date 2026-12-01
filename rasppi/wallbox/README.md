@@ -28,14 +28,14 @@ erforderliche Zählertopologie, Grenzen oder frische Rückkopplung bleiben unbek
 die bestätigten32A einer konkreten Installation sind kein Default dafür.
 ACK ist keine Ladebestätigung; Unknown friert ein, Inspect entsperrt nur den
 Transport. Keine Wiederholung unklarer Writes und keine sofortige absolute
-Netzbezugsgrenzengarantie. Details: [Automationsvertrag](../../docs/wallbox/automation-contract.md).
+Netzbezugsgrenzengarantie. Details: [Automationsvertrag](../../documentation.md#automation-contract).
 
 Die vorherige interne Schreibkern-Stufe1 ist um einen begrenzten ControlChannel
 mit nicht-retained Befehlen, einmaligen Sitzungsleases und Dedupe ergänzt.
 Kein Passwort/zusätzlicher Freischalter; nur vertrauenswürdiges LAN/VPN.
 `WALLBOX_INSTALLATION_MAX_MA` ohne geratenen Default bleibt technische Voraussetzung
 für Start/Stromvorgabe; Stop benötigt kein Installationsmaximum.
-[Bedienvertrag und Grenzen](../../docs/wallbox/web-control-contract.md).
+[Bedienvertrag und Grenzen](../../documentation.md#web-control-contract).
 Vor echten Schreibtests informiert der Projektinhaber seine Leitung; gesondertes
 Hardware-Go erforderlich. Kein Pi-Schreibtest durch den Agenten.
 Docker baut die SHA256-gepinnte libmosquitto2.0.21 mit lokalem
@@ -46,7 +46,7 @@ Build/Tests bleiben Docker-only. Details und Lizenzpfad im Bedienvertrag.
 
 Docker/Compose, Repository und Wallbox-Verbindung müssen vorhanden sein.
 Netzwerk `evse-mqtt` und vorhandenen Broker-Alias `mqtt-broker` zuerst gemäß
-[Installationsguide](../../docs/installation.md#5-vorhandenen-mqtt-broker-wiederverwenden) vorbereiten.
+[Installationsguide](../../SETUP.md#5-vorhandenen-mqtt-broker-wiederverwenden) vorbereiten.
 **Keine Host-Pakete installieren; andere Prozesse am RS485-Port vorher stoppen.**
 
 ```bash
@@ -61,7 +61,7 @@ Standard: `/dev/ttyUSBEVSEcontrol`, 57600 Baud, 8E1, ID 9.
 Anderer Gerätepfad: vorher `export WALLBOX_DEVICE=/dev/ttyUSB0` setzen.
 `Ctrl+C` beendet nur die Logansicht; `docker compose down` stoppt den Dienst.
 Alle Einrichtungsschritte, einschließlich MQTT-Empfangstest:
-[Installationsguide](../../docs/installation.md).
+[Installationsguide](../../SETUP.md).
 
 ## MQTT
 
@@ -77,7 +77,7 @@ Konfiguration: `.env.example` nach lokaler `.env` kopieren; `MQTT_HOST`,
 Passwort bevorzugt mit `compose.auth.yaml` aus externer Datei einbinden.
 Kein Passwort committen oder per CLI weitergeben.
 [Vertrag und Frische](../../docs/mqtt-protocol.md),
-[Auth-/Updateanleitung](../../docs/installation.md#mqtt-konfiguration-und-optionale-authentifizierung).
+[Auth-/Updateanleitung](../../SETUP.md#mqtt-konfiguration-und-optionale-authentifizierung).
 
 <details>
 <summary>Konfiguration, Tests und Betriebshinweise</summary>

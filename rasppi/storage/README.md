@@ -5,7 +5,7 @@ Wallbox-Samples → **vorhandene MariaDB**. Kein Hardwarezugriff, MQTT-Publish,
 Webserver oder Steuerbefehl; kein neuer Produktionsbroker/DB-Server.
 
 Einrichtung, Accounts, Passwortdateien, externe Netzwerke, Migration, Backup
-und Prüfung: [Installationsguide, Abschnitt 10](../../docs/installation.md#10-mqtt-zustandsspeicherung-in-der-vorhandenen-mariadb).
+und Prüfung: [Installationsguide, Abschnitt 10](../../SETUP.md#10-mqtt-zustandsspeicherung-in-der-vorhandenen-mariadb).
 **Vor dem ersten Start** bestehende DB-Version/Netzwerke prüfen, freigegebenes
 Zielschema und passende Accounts vorbereiten und explizit migrieren. Der Guide
 beschreibt eigene EVSE-Tabellen im vorhandenen `energyControl`.
@@ -48,8 +48,8 @@ DELETE-Rechte erscheinen als `retention_ready=false`, Aufnahme bleibt unabhängi
 Preise/Provider bleiben unangetastet. Elternaggregate mit abgelaufenen Kindern
 werden nicht aus leerer Kindermenge überschrieben. Kein automatisches OPTIMIZE.
 Vollständiger Aktivierungs-/Sicherungsablauf zentral im
-[Installationsguide](../../docs/installation.md#minutenaufzeichnung-und-aufbewahrung),
-Vertrag [minute-recording.md](../../docs/minute-recording.md).
+[Installationsguide](../../SETUP.md#minutenaufzeichnung-und-aufbewahrung),
+Vertrag [Minutenaufzeichnung und Aufbewahrung](../../documentation.md#minute-recording).
 
 Die folgenden Rohdaten-/ACK-Angaben beschreiben den weiter unterstützten Rawmodus:
 
@@ -116,8 +116,8 @@ Freigabehead und neue Docker-Prüfnachweise in PR #55; Pi-Abnahme offen.
 Alte PR-54-Prüfungen ersetzen die neue Prüfung nicht.
 
 Aktivierung, DB-Rechte und vorhandene Secret-/Dateiauswahl nur
-im [zentralen Installationsguide](../../docs/installation.md#haus-netzleistung-dauerhaft-aufzeichnen-separates-house-schema);
-Vertrag [hier](../../docs/house-history-contract.md). Keiner dieser Schritte wurde
+im [zentralen Installationsguide](../../SETUP.md#haus-netzleistung-dauerhaft-aufzeichnen-separates-house-schema);
+Vertrag [hier](../../documentation.md#house-history-contract). Keiner dieser Schritte wurde
 durch Agent auf dem Pi ausgeführt.
 
 ### Wallboxverdichtung
@@ -141,7 +141,7 @@ Unklare Ereignisse, Retained, NULL und Ausfälle bleiben sichtbare Qualitätsgre
 bauen, alten Collector stoppen, Migration, aktualisierten Collector und erst dann
 Worker starten. Eine schon unter Schema 1 verbundene Instanz kennt neue Dirtyarbeit
 nicht. Die kurze Pause kann Records verlieren; retained ersetzt kein Replay.
-Konkrete sichere Schritte ausschließlich im [Installationsguide](../../docs/installation.md#kalender-jahresverlauf-zusätzlich-einrichten-optionales-schema-2).
+Konkrete sichere Schritte ausschließlich im [Installationsguide](../../SETUP.md#kalender-jahresverlauf-zusätzlich-einrichten-optionales-schema-2).
 Worker-Health ist laufende DB-Verarbeitung, nicht abgeschlossener Backfill oder
 lückenlose Messabdeckung. Keine Anzeigebegrenzung als Datenlöschfrist auslegen.
 Schema-2-CI 40678971216 für c83b1cc: alle 75 Tests und Runtime auf MariaDB

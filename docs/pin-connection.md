@@ -19,7 +19,7 @@ Both sides use **3.3V logic**, so no level shifter is required.
 - Serial2 on the ESP32 runs at **115200 baud, 8N1** (see `esp32/src/main.cpp`).
   The physical Pi UART is a trusted management boundary: a malicious Pi can
   enroll cards/change boot policy; no protocol authentication is provided.
-- The Raspberry Pi serial port must be enabled first: `sudo raspi-config` → Interface Options → Serial Port (login shell: No, hardware: Yes). Coordinate any required reboot; see the [hardware preparation guide](installation.md#raspberry-pi-erstvorbereitung).
+- The Raspberry Pi serial port must be enabled first: `sudo raspi-config` → Interface Options → Serial Port (login shell: No, hardware: Yes). Coordinate any required reboot; see the [hardware preparation guide](../SETUP.md#raspberry-pi-erstvorbereitung).
 
 ## MFRC522 RFID reader (allowlist-controlled model lock)
 
@@ -45,7 +45,7 @@ Notes:
   Fresh presentation requires at least 500 ms clean no-card observations,
   including after confirmed enrollment START. Continuous radio reachability
   suppresses repeats; RF coupling loss can mimic removal without a physical sensor.
-  See [UART protocol](uart-protocol.md) and [setup](installation.md#6-optionale-esp32-uart-testbrücke).
+  See [UART protocol](uart-protocol.md) and [setup](../SETUP.md#6-optionale-esp32-uart-testbrücke).
 
 ## Anti-theft servo (model servo)
 
@@ -69,7 +69,7 @@ Native Arduino-2 LEDC drives GPIO13 (no ESP32Servo): baseline 544 µs at 0°,
 Timer/duty are set before GPIO attachment;
 `PWM_OK` does not prove mechanical position. The new dedicated NVS partition
 requires a 4-MB board and coordinated partition-table/firmware/bootloader update;
-see [flashing guide](installation.md#esp32-bauen-und-flashen). Never erase-all
+see [flashing guide](../SETUP.md#esp32-bauen-und-flashen). Never erase-all
 or use stock SPIFFS overlapping the security partition.
 
 | Servo (e.g. SG90) | ESP32 DevKit / PSU |
@@ -94,5 +94,5 @@ a USB-RS485 adapter — no GPIO wiring needed:
 Pi USB ──> USB-RS485 adapter ──A/B──> Wallbox RS-485 terminals
 ```
 
-See the [installation guide](installation.md#rs485-zur-wallbox) for Modbus
+See the [installation guide](../SETUP.md#rs485-zur-wallbox) for Modbus
 configuration and `docs/wallbox/` for the register reference.

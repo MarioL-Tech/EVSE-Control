@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 10:52 (Europe/Vienna)
+
+- Installationsanleitung in `SETUP.md` umbenannt; Stack-Betrieb und Settings-Feldmatrix
+  ergänzt. Technische Verträge und bisherige Prüfberichte in `documentation.md`
+  zusammengeführt. Aufgabencheckliste sowie Pin-, UART- und MQTT-Referenzen bleiben
+  unter `docs/`. Verweise, Stack-Hilfe und CI-Eingaben an die neuen Pfade angepasst.
+- Projektregel präzisiert: Code auf Branches im bestehenden Checkout testen,
+  keine neuen Testordner oder Worktrees anlegen.
+
 ## 2026-12-01 05:14 (Europe/Vienna)
 
 - G5 unabhängig bestätigt: genau ein offener, nicht als Draft markierter

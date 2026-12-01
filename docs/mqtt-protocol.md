@@ -114,4 +114,4 @@ Umgebung oder bevorzugt read-only gemountete Datei. Keine Secrets in Git/CLI-
 Argumenten oder Chat. TLS wird in diesem Schritt nicht implementiert; nur im
 vertrauenswürdigen Docker-Netz betreiben, keine ungeschützte Internetanbindung.
 
-Einrichtung und Empfangstest: [Installationsguide](installation.md#5-vorhandenen-mqtt-broker-wiederverwenden).
+Einrichtung und Empfangstest: [Installationsguide](../SETUP.md#5-vorhandenen-mqtt-broker-wiederverwenden).

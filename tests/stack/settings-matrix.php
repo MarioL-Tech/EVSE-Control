@@ -6,7 +6,7 @@ use EvseOverlay\EnvSettingsCatalog;
 $root = dirname(__DIR__, 2);
 require "$root/rasppi/weboverlay/php/EnvSettingsCatalog.php";
 $matrix = [];
-foreach (file("$root/docs/settings-feldmatrix.md", FILE_IGNORE_NEW_LINES) as $line) {
+foreach (file("$root/SETUP.md", FILE_IGNORE_NEW_LINES) as $line) {
     if (!preg_match('/^\| `(uart|wallbox|storage|weboverlay)`: ([^|]+) \| (Bearbeitbar|Geschützt|Write-only)/u', $line, $row)) continue;
     preg_match_all('/`([A-Z][A-Z_0-9]+)`/', $row[2], $vars);
     foreach ($vars[1] as $var) {

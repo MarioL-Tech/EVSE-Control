@@ -128,7 +128,7 @@ werden Testpakete installiert. Runtime enthält keinen Mosquitto. Kein Hosttest,
 kein Produktionsbroker, keine reale serielle Hardware. Laufzeit-/ARM-/ESP32- und
 mechanische Abnahme sind separate Freigaben.
 
-Wire-Vertrag: [`../docs/esp32-gateway-contract.md`](../docs/esp32-gateway-contract.md).
+Wire-Vertrag: [ESP32-Gateway-Vertrag](../documentation.md#esp32-gateway-contract).
 Der bewusste opt-in-Ablauf steht auch zentral in
-[`../docs/installation.md`](../docs/installation.md). Gesamt-Codeheadd4d60ef
+[SETUP.md](../SETUP.md). Gesamt-Codeheadd4d60ef
 besteht UART-/Web-/Firmware-Docker-CI, nicht eine reale Pi-/Hardwareabnahme.

@@ -3,7 +3,7 @@
 Kabelgebundenes ASCII-Protokoll: **115200 Baud, 8N1**, unveränderte
 [Pins](pin-connection.md). Die frühere Firmware war ein UART-Kommunikationstest.
 Die neue Whitelist-/Persistenzimplementierung ist noch **ungeflasht und nicht am
-realen ESP32 verifiziert**. Einrichtung: [Installationsguide](installation.md#6-optionale-esp32-uart-testbrücke).
+realen ESP32 verifiziert**. Einrichtung: [Installationsguide](../SETUP.md#6-optionale-esp32-uart-testbrücke).
 
 ## Rahmen und Vertrauensgrenze
 

@@ -10,11 +10,11 @@
   und die Nachweise prüfen; die Liste ist keine Arbeits- oder Betriebsfreigabe.
 - **[Changelog](CHANGELOG.md):** Was sich wann geändert hat. Bei jeder Änderung
   einen Eintrag mit aktueller Zeit in `Europe/Vienna` oben ergänzen.
-- **[Installationsanleitung](docs/installation.md)** und **[Docker-Betrieb](docs/stack.md):**
-  Neue Installations- und Konfigurationsschritte dort pflegen, nicht hier
-  duplizieren. Für technische Änderungen
-  die passenden Verträge unter `docs/` und `docs/wallbox/` sowie den aktuellen
-  Quellcode lesen. Bei Gerätefragen das passende Herstellerhandbuch heranziehen,
+- **[SETUP.md](SETUP.md):** Einrichtung, Konfiguration und Docker-Betrieb hier
+  pflegen. Technische Verträge und Prüfnachweise stehen in
+  **[documentation.md](documentation.md)**. Bei technischen Änderungen auch
+  Quellcode und betreffende Pin-/Protokollreferenzen unter `docs/` lesen.
+  Bei Gerätefragen das passende Herstellerhandbuch heranziehen,
   nicht widersprüchliche Register- oder Testnotizen übernehmen.
 
 ## Arbeitsweise und Git
@@ -44,6 +44,8 @@
 
 ## Tests und Freigaben
 
+- Codeprüfungen auf Git-Branches im bestehenden Checkout durchführen.
+  Dafür keine neuen Ordner, Checkout-Kopien oder separaten Worktrees anlegen.
 - Projektsoftware nur in Docker oder Docker-CI bauen, ausführen und testen;
   keine Projektabhängigkeiten auf dem Host installieren. Für Integrationstests
   isolierte Broker, Datenbanken, PTYs und synthetische Fixtures verwenden.
@@ -70,7 +72,7 @@
 - Der Reader ist der einzige RS485-Portbesitzer, die UART-Brücke der einzige
   ESP-UART-Portbesitzer. Die ESP32-Verbindung bleibt kabelgebunden; der ESP32
   schreibt nicht an die Wallbox. Wallbox-Writes nur über den
-  [typisierten Schreibkern](docs/wallbox/write-core-contract.md). Start und
+  [typisierten Schreibkern](documentation.md#write-core-contract). Start und
   Stromvorgaben brauchen eine frische Geräteobergrenze und eine ausdrückliche
   Installationsgrenze innerhalb des Softwarebereichs von 6–32 A. Stop bei
   frischer Bedienverbindung nicht vom Stromlimit, Modus oder ESP32 abhängig

@@ -14,7 +14,7 @@ cleanup() {
   rm -rf -- "$work"
 }
 trap cleanup EXIT
-for f in docs/settings-feldmatrix.md tests/stack/{settings-matrix.php,settings-roundtrip.php,settings-input-browser.cjs,settings-effective.php} rasppi/weboverlay/php/EnvSettingsCatalog.php \
+for f in SETUP.md tests/stack/{settings-matrix.php,settings-roundtrip.php,settings-input-browser.cjs,settings-effective.php} rasppi/weboverlay/php/EnvSettingsCatalog.php \
   rasppi/compose.yaml rasppi/{wallbox,storage,weboverlay}/compose{,.auth}.yaml rasppi/weboverlay/compose.history.yaml; do
   install -D -m 0644 "$f" "$work/src/$f"
 done

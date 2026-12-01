@@ -89,7 +89,7 @@ dieser Position. Ein Write-before-attach über die entfernte Servo-Bibliothek
 wäre kein wirksamer Startschutz gewesen.
 
 Reproduzierbare Befehle und Upgrade-/Hardwaretestablauf stehen zentral im
-[Installationsguide](../docs/installation.md#esp32-bauen-und-flashen).
+[Installationsguide](../SETUP.md#esp32-bauen-und-flashen).
 Der Docker-Image-Build führt native Core-/UART- und simulierte Adaptertests
 unter Sanitizern sowie den vollständigen PlatformIO-Zielcompile aus.
 Das finale Image enthält nur Artefakte, **keinen PlatformIO-Flashruntime**.

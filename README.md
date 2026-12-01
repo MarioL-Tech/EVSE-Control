@@ -11,7 +11,7 @@ Schreibtests, Firmware-Flashen oder unbeaufsichtigten Betrieb.
 
 ## Schnellstart für eine bestehende Installation
 
-1. Im bisherigen Checkout auf dem Pi den [Stack-Plan einrichten](docs/stack.md):
+1. Im bisherigen Checkout auf dem Pi den [Stack-Plan einrichten](SETUP.md#stack):
    bisherige Dienste, Projektnamen, Auth-/History-Overlays und Profile beibehalten.
    Erst `bash bin/stack.sh plan` prüfen, dann `ready yes` in `bin/.env` setzen.
    Der Plan enthält keine Zugangsdaten.
@@ -24,11 +24,11 @@ Schreibtests, Firmware-Flashen oder unbeaufsichtigten Betrieb.
    mit den tatsächlich genutzten Diensten und Overlays abgleichen.
    Bei einem **Softwareupdate** nach Prüfung des Plans `bash bin/stack.sh build-up`
    statt `up` verwenden, wenn die ausgewählten Images neu gebaut werden sollen.
-3. Bei der Standardbindung den [SSH-Tunnel](docs/installation.md#browserzugriff-über-vorhandenes-sshwireguard)
+3. Bei der Standardbindung den [SSH-Tunnel](SETUP.md#browserzugriff-über-vorhandenes-sshwireguard)
    öffnen, dann **http://127.0.0.1:8080/**. Ohne Login: nur im vertrauenswürdigen LAN/VPN betreiben.
 
-Bei einer **Erstinstallation** zuerst [Geräte, Netze und Dienste vorbereiten](docs/installation.md).
-Bei nach dem Boot fehlendem Archivnetz gibt es eine [optionale systemd-Reparatur](docs/stack.md)
+Bei einer **Erstinstallation** zuerst [Geräte, Netze und Dienste vorbereiten](SETUP.md).
+Bei nach dem Boot fehlendem Archivnetz gibt es eine [optionale systemd-Reparatur](SETUP.md#stack)
 für genau den freigegebenen Webcontainer. Sie startet keine Container, ersetzt
 kein Backup und prüft keine SQL-Daten. Nach einem Recreate ist eine neue Freigabe nötig.
 
@@ -50,7 +50,7 @@ keinen Sensor für die mechanische Position. Der mobile Themeschalter sitzt im K
 
 **PV-Regelung** nutzt die frische Haus-Netzleistung und die erlaubte Bezugsgrenze;
 **Benutzerdefiniert** verwendet das konfigurierte Profil, optional Zeitfenster und PV.
-[Ladeprofile und technische Voraussetzungen](docs/installation.md#optionalen-hintergrundregler-vorbereiten)
+[Ladeprofile und technische Voraussetzungen](SETUP.md#optionalen-hintergrundregler-vorbereiten)
 zuerst einrichten: **Regeln speichern** ändert nur den Entwurf. Erst die bewusste
 Moduswahl auf `/` fordert beim Reader die Aktivierung dieser Version an. Die
 Rückmeldung zur Wahl ist nicht der beobachtete Reglerstatus. Nach Readerneustart
@@ -204,7 +204,7 @@ kein Docker-Socket in der Website.
 
 Beispiel für das Basisprojekt ohne zusätzliche Overlays; beim Bestand die
 bisherige Projektauswahl beibehalten. Voraussetzung: Repository, Docker/Compose, Wallbox und das vorbereitete
-Netzwerk `evse-mqtt` mit Broker-Alias `mqtt-broker` ([Anleitung](docs/installation.md#5-vorhandenen-mqtt-broker-wiederverwenden)).
+Netzwerk `evse-mqtt` mit Broker-Alias `mqtt-broker` ([Anleitung](SETUP.md#5-vorhandenen-mqtt-broker-wiederverwenden)).
 **Nur Docker verwenden; andere Prozesse am RS485-Port vorher stoppen.**
 
 ```bash
@@ -235,9 +235,9 @@ Auf deinem Rechner: `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8080:127.0.
 dann **http://127.0.0.1:8080** öffnen.
 Pi-Port bleibt standardmäßig lokal gebunden. Für direkten Zugang im vertrauenswürdigen
 LAN genügt `WEB_BIND_ADDRESS` in der vorhandenen Website-`.env`; keine zusätzliche
-LAN-Compose-Datei und kein Hilfsskript nötig. [LAN-Einrichtung](docs/installation.md#direkter-zugriff-im-vertrauenswürdigen-lan).
+LAN-Compose-Datei und kein Hilfsskript nötig. [LAN-Einrichtung](SETUP.md#direkter-zugriff-im-vertrauenswürdigen-lan).
 Keine öffentliche Freigabe: kein Login, HTTP ohne TLS; optional lokales HTTPS.
-[Konfiguration und Diagnose](docs/installation.md#9-lesendes-weboverlay).
+[Konfiguration und Diagnose](SETUP.md#9-lesendes-weboverlay).
 PHP/Composer und Abhängigkeiten werden ausschließlich im Docker-Build verwendet,
 nicht auf dem Host installiert. Bestehende Netze/Broker und die getrennten
 Compose-Dienste werden nicht ersetzt; die ausdrücklich gewählte LAN-Bindung
@@ -270,7 +270,7 @@ neuer Freigabe; separat ausdrücklich freigegeben ist jetzt der Editor **ohne
 Anmeldung im vertrauenswürdigen LAN**. Jeder erreichbare Client kann nach
 Einrichtung schreiben, CSRF ist kein Zugriffsschutz. Dedizierte Konfigurations-
 verzeichnisse mit privaten Backups/Links statt schreibbarem Repository; Einrichtung
-im [Installationsguide](docs/installation.md#settings-echte-env-dateibearbeitung-ohne-anmeldung-im-vertrauenswürdigen-lan).
+im [Installationsguide](SETUP.md#settings-echte-env-dateibearbeitung-ohne-anmeldung-im-vertrauenswürdigen-lan).
 Speichern allein
 verändert noch keine laufenden Container. SQL-/Messdatenzugriff bleibt lesend.
 Archivlinien zeigen in Monat lokale Tagesmittel, in Jahr lokale ISO-Wochenmittel
@@ -278,7 +278,7 @@ aus vorhandenen Summen/Counts, ohne DB-Neuverdichtung. Einzelne NULL-Beobachtung
 löschen bekannte numerische Aggregate nicht; fehlende Intervalle bleiben Lücken.
 Neue optionale Minutenmittelaufzeichnung bei weiterhin zwei Sekunden Live und
 begrenzte, ausdrücklich konfigurierte EVSE-Bereinigung siehe
-[Installationsguide](docs/installation.md#minutenaufzeichnung-und-aufbewahrung).
+[Installationsguide](SETUP.md#minutenaufzeichnung-und-aufbewahrung).
 Die Theme-Wahl bleibt browserlokal, ohne Messwerte oder Zugangsdaten.
 Die Vorlagen bestimmen nur den Stil, nicht Inhalt oder Anordnung der Website.
 
@@ -292,9 +292,9 @@ erfolgreich; Desktop-/Mobilbilder mit simulierten Daten geprüft, neuer Pi-Test 
 Optional zeigt **Netzleistung Haus** den siebten HTTP-Smartmeterwert:
 positiv Netzbezug, negativ Einspeisung. Die private Quelle nur lokal über
 `SMARTMETER_URL` konfigurieren; ohne URL bleibt sie deaktiviert.
-[Einrichtung und Ausfallverhalten](docs/installation.md#haus-smartmeter-optional-einrichten).
+[Einrichtung und Ausfallverhalten](SETUP.md#haus-smartmeter-optional-einrichten).
 Das ist kein verfügbarer Ladestrom in A. Ein dauerhaftes optionales
-[Hausarchiv](docs/installation.md#haus-netzleistung-dauerhaft-aufzeichnen-separates-house-schema)
+[Hausarchiv](SETUP.md#haus-netzleistung-dauerhaft-aufzeichnen-separates-house-schema)
 ergänzt Stunde/Tag/Woche/Monat/Jahr und bleibt ohne Einrichtung deaktiviert.
 
 ## ESP32-UART-Verbindung testen
@@ -309,11 +309,11 @@ docker compose -f rasppi/compose.yaml run --rm --build uart-bridge
 Die interaktive Brücke verwendet `/dev/serial0` und nimmt `status`, `on`, `off`
 oder rohe UART-Nachrichten entgegen. Nur ein Prozess darf den UART-Port verwenden.
 `Ctrl+C` beendet die Brücke. Verdrahtung und erwartete Meldungen stehen im
-[Installationsguide](docs/installation.md#6-optionale-esp32-uart-testbrücke).
+[Installationsguide](SETUP.md#6-optionale-esp32-uart-testbrücke).
 **Vor dem Firmwareupgrade:** Erststart wechselt von früher 0° auf 90°;
 Flashen und sicheren Bewegungsraum vor Ort koordinieren. Aufnahme/Bootpolicy
 über vertrauenswürdigen Pi-UART; für die webbasierte RFID-Verwaltung ist das
-[Gateway mit Firmware v2](docs/installation.md#opt-in-webgateway-für-diebstahlsicherung-und-rfid) erforderlich.
+[Gateway mit Firmware v2](SETUP.md#opt-in-webgateway-für-diebstahlsicherung-und-rfid) erforderlich.
 
 ## Repositorystruktur
 
@@ -324,14 +324,17 @@ rasppi/src/              Interaktive UART-Brücke / optionales ESP32-Gateway
 rasppi/compose.yaml      Docker-Start des gewählten UART-Modus
 rasppi/wallbox/          libmodbus-Reader, Bedienung und optionaler Regler
 rasppi/weboverlay/       Weboberfläche, PHP-APIs, Tests, Docker Compose
-docs/                    Setup, Pinbelegung, Protokolle und Hardwarehandbücher
+SETUP.md                 Einrichtung, Docker-Betrieb und Wiederinbetriebnahme
+documentation.md         Technische Verträge und Prüfnachweise
+docs/                    Checkliste, Pinbelegung, Protokolle und Hardwarehandbücher
 AGENTS.md                Gepflegter Projektkontext und Entwicklungsregeln
 CHANGELOG.md             Änderungsverlauf
 ```
 
 ## Dokumentation und nächste Schritte
 
-- [Installation, Hardware und Wiederinbetriebnahme](docs/installation.md)
+- [Installation, Hardware und Wiederinbetriebnahme](SETUP.md)
+- [Technische Dokumentation](documentation.md) und [Aufgabencheckliste](docs/aufgaben-checkliste.md)
 - [Pinbelegung](docs/pin-connection.md)
 - [ESP32-Pi-UART-Protokoll](docs/uart-protocol.md)
 - [ESP32-Firmware, Persistenz und Prüfgrenzen](esp32/README.md)
@@ -350,7 +353,7 @@ lesende SQL-Historie ist als opt-in für die bestehenden Diagramme implementiert
 der Projektinhaber meldet nach Aktivierung am 2026-10-27 „funktioniert“.
 Gezielte API-/Reload-/Ausfallprüfungen bleiben offen. Vorübergehend ist `smart`
 ausdrücklich freigegeben, weil der `smartReader`-Login ungeklärt ist. Live-MQTT bleibt
-unabhängig; [Einrichtung und Grenzen](docs/installation.md#sql-verlauf-optional-einrichten).
+unabhängig; [Einrichtung und Grenzen](SETUP.md#sql-verlauf-optional-einrichten).
 
 **Sicherheit:** Widersprüchliche Register-/Steuernotizen nicht ungeprüft
 übernehmen. Manuelle Steuerbefehle laufen über denselben Portbesitzer; `--once`

@@ -3,7 +3,7 @@
 Zusätzliche Modusauswahl PV-Regelung/Manuell/Benutzerdefiniert und strukturierte,
 persistente Regelvorlagen unter Settings. **PV-/Zeitautomatik noch nicht aktiv**;
 Speichern/Moduswechsel sendet keine Wallboxbefehle. Keine geratenen Stromgrenzen.
-[Umfang, sichere Speicherung und offene Reglerstufe](../../docs/wallbox/charging-profiles.md).
+[Umfang, sichere Speicherung und offene Reglerstufe](../../documentation.md#charging-profiles).
 
 Manuelle Bedienung und einklappbare technische Details stehen nur auf der
 Übersicht, ohne doppelten Wallbox-Tab. Der Slider bearbeitet auch ohne bestätigte
@@ -45,7 +45,7 @@ Docker-CI 40730086578 für 6c72193 vollständig erfolgreich; aktuelle Freigabe
 bleiben lesend. Manuelle Ladebedienung ist jetzt separat angebunden,
 Ladeautomatisierung und weitergehender Websiteumbau bleiben geplant.
 Einrichtung/CA-Vertrauen ausschließlich im
-[Installationsguide](../../docs/installation.md#installierbare-handy-webapp-lokales-https-und-pwa).
+[Installationsguide](../../SETUP.md#installierbare-handy-webapp-lokales-https-und-pwa).
 Nur öffentliche Root-CA zum Handy übertragen, niemals private CA-Schlüssel.
 HTTP bleibt kompatibel erreichbar; PWA nur über vertrauenswürdiges HTTPS,
 keine automatische Internetfreigabe, keine API-/Messwertcaches/Offlinebefehle.
@@ -79,7 +79,7 @@ Operator-Einrichtung mit privaten Backups/Links, keine Projekt-/Secret-RW-Mounts
 SQL und Messdaten-APIs bleiben lesend. Settingskarten nutzen die ganze verfügbare Breite.
 Speichern ändert keine laufende Containerumgebung und startet nichts neu;
 kein Docker-Socket. Einrichtungsgrenze und Tests im
-[Installationsguide](../../docs/installation.md#settings-echte-env-dateibearbeitung-ohne-anmeldung-im-vertrauenswürdigen-lan).
+[Installationsguide](../../SETUP.md#settings-echte-env-dateibearbeitung-ohne-anmeldung-im-vertrauenswürdigen-lan).
 Die HTTPS-/Handyeinrichtung ist vorerst zurückgestellt, die optionale Infrastruktur
 bleibt erhalten. Der Schalter wird schon vor dem ersten Render passend zur
 gespeicherten Wahl gezeichnet, ohne Seitenwechsel-Sprung. Default System folgt live der
@@ -135,11 +135,11 @@ gewünschten direkten LAN-Zugriff nur `WEB_BIND_ADDRESS` in der bestehenden `.en
 auf die Pi-LAN-IPv4-Adresse setzen und den bisherigen Compose-Aufruf wiederholen.
 Keine zusätzliche LAN-Datei/Dateilisten-Skripte, kein Neubau/Migration nötig.
 Konkrete Schritte und Sicherheitsgrenzen stehen ausschließlich im
-[Installationsguide](../../docs/installation.md#direkter-zugriff-im-vertrauenswürdigen-lan).
+[Installationsguide](../../SETUP.md#direkter-zugriff-im-vertrauenswürdigen-lan).
 Keine automatische Firewall-/SSH-/WG-/Routeränderung oder öffentliche Freigabe.
 
 Alle Schritte zu Konfiguration, Passwortdatei, Portkonflikten, Diagnose und Tests:
-[zentraler Installationsguide](../../docs/installation.md#9-lesendes-weboverlay).
+[zentraler Installationsguide](../../SETUP.md#9-lesendes-weboverlay).
 
 ## Übersicht und eigene Diagrammseite
 
@@ -160,7 +160,7 @@ Storagecontainer kann dieselbe private Quelle direkt abfragen und archivieren;
 keine zusätzlichen Hauscontainer oder MQTT-Topics. Website bleibt SELECT-only.
 `/api/house-history` ist unabhängig
 vom Wallboxschema, Default `WEB_HOUSE_HISTORY_ENABLED=0`. Einrichtung ausschließlich
-im [Installationsguide](../../docs/installation.md#haus-netzleistung-dauerhaft-aufzeichnen-separates-house-schema).
+im [Installationsguide](../../SETUP.md#haus-netzleistung-dauerhaft-aufzeichnen-separates-house-schema).
 Freigabehead und Docker-Prüfnachweise der vereinfachten Integration: PR #55.
 Pi-Abnahme offen. Bestehende Live-/History-APIs und Diagramme bleiben erhalten.
 HTTP-Abrufzeit ist weiterhin keine Gerätemesszeit.
@@ -239,8 +239,8 @@ Intervalle zeigen Messwertmittel/Min–Max beziehungsweise letzten Sessionzähle
 keine errechnete Jahresverbrauchsenergie. Rohpuffer und Live-Frische bleiben getrennt.
 Ein Jahr ist keine Löschfrist. Für Kalenderansichten sind zusätzliche SELECT-Rechte
 auf eigene Summary-/Work-/Statustabellen nötig; kein Schema-/Schreibzugriff der Website.
-Schema, Grenzen und Lifecycle: [Historien-API](../../docs/history-api.md).
-Konfiguration nur im [Installationsguide](../../docs/installation.md#sql-verlauf-optional-einrichten).
+Schema, Grenzen und Lifecycle: [Historien-API](../../documentation.md#history-api).
+Konfiguration nur im [Installationsguide](../../SETUP.md#sql-verlauf-optional-einrichten).
 
 Kalender-CI 40678971209 für c83b1cc erfolgreich: 132 PHP-Rohhistorien-, 59 neue
 PHP-Kalenderfälle, 93 JS-Tests, 18 bestehende plus 14 neue isolierte SQL-/HTTP-
@@ -293,7 +293,7 @@ isolierte Tests sind weiterhin kein Pi-Deploymentnachweis dieser neuen Funktion.
 Leer (Default) bedeutet **Nicht eingerichtet**, nicht 0 W. Defaults: Abfrage 2 s,
 HTTP-Timeout 2 s, Frische 10 s; Bereiche 1–60 / 1–5 / 3–120 Sekunden.
 Zentraler Ablauf einschließlich Update/Diagnose:
-[Haus-Smartmeter einrichten](../../docs/installation.md#haus-smartmeter-optional-einrichten).
+[Haus-Smartmeter einrichten](../../SETUP.md#haus-smartmeter-optional-einrichten).
 
 Nur HTTP(S)-GET/200, keine Redirects oder Proxys; HTTPS-Prüfung bleibt aktiv.
 Maximal 8 KiB Header/4 KiB Body, ASCII-Zahlenliste mit mindestens sieben

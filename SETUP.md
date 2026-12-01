@@ -26,6 +26,10 @@ Keine native Handy-App und kein automatisches Pi-/Netzwerkdeployment.
 
 ## Inhalt
 
+- [Projektdienste gemeinsam starten, stoppen und das Archiv prüfen](#stack)
+- [Settings-Feldmatrix und Prüfnachweis (C4)](#settings-feldmatrix)
+- [Technische Referenz und Prüfnachweise](documentation.md)
+
 1. [Voraussetzungen und Regeln](#1-voraussetzungen-und-regeln)
 2. [Repository bereitstellen](#2-repository-bereitstellen-und-stand-notieren)
 3. [Wallbox bauen und testen](#3-wallbox-reader-bauen-und-einmal-testen)
@@ -60,7 +64,7 @@ Dockerfiles installieren Pakete nur innerhalb der Images.
 Modbus-Anfragen über denselben Adapter senden. UART hat einen eigenen Port.
 Keine Netzspannungsarbeiten, Netzwerk-/WireGuard-Änderungen oder Reboots für
 diese Betriebsschritte durchführen. Hardwaredetails:
-[Abschnitt 8](#8-hardware-und-erstvorbereitung) und [Pinbelegung](pin-connection.md).
+[Abschnitt 8](#8-hardware-und-erstvorbereitung) und [Pinbelegung](docs/pin-connection.md).
 
 ### Befehle korrekt eingeben
 
@@ -73,7 +77,7 @@ Test ein vom Projektinhaber Windows zugeordnetes Aufrufproblem.
 ### Gemeinsamer Start/Stop und optionale Archiv-Bootreparatur
 
 Nach Einrichtung der **einzelnen** Dienste einmalig die bisherige Auswahl
-(Projektnamen, Overlay-Dateien und Profile) nach [Stack-Betriebsablauf](stack.md)
+(Projektnamen, Overlay-Dateien und Profile) nach [Stack-Betriebsablauf](#stack)
 in `bin/.env` übernehmen. Im Stack-Artefakt `evse-startplan` ist diese Datei
 vorbereitet; nur im neuen Checkout mit `tar -xkf /pfad/zu/evse-plan.tar bin/.env`
 übernehmen. Ohne Artefakt bereitet der erste Aufruf die Datei vor, ohne einen
@@ -99,7 +103,7 @@ unberührt. Für den **einmaligen Anschlussversuch beim Boot** ist die optionale
 Host-systemd-Unit gesondert einzurichten. Nur ein verlorenes Archivnetz des
 freigegebenen laufenden Webcontainers wird verbunden; keine Ersatzcontainer,
 kein Neustart, keine SQL-Reparatur. Nach Recreate/ID-Wechsel erneut freigeben.
-Installation, Deaktivierung und Identitätsprüfung: [Bootreparatur](stack.md).
+Installation, Deaktivierung und Identitätsprüfung: [Bootreparatur](#stack).
 
 ### Lademodi und Freigabegrenzen
 
@@ -154,7 +158,7 @@ einziger RS485-Besitzer; MQTT-Befehle werden zwischen seinen Polls verarbeitet.
 `--once` bleibt ausschließlich lesend und abonniert keine Steuerbefehle. Die
 folgenden Pi-Befehle sind weiterhin reine Lesetests, keine Agent-Schreibtestfreigabe.
 Vor echten Schreibtests muss der Projektinhaber seine Leitung informieren und den
-Test gesondert freigeben. [Bedienvertrag](wallbox/web-control-contract.md).
+Test gesondert freigeben. [Bedienvertrag](documentation.md#web-control-contract).
 
 ### Manuelle Bedienung vorbereiten (Operator, später separat freigeben)
 
@@ -162,7 +166,7 @@ Die Übersicht bietet PV-Regelung/Manuell/Benutzerdefiniert. Einstellungen speic
 bleibt ein Entwurf, kein Hardwareauftrag und keine Änderung einer bereits aktiven
 Regelung. Die spätere bewusste Moduswahl erfasst diesen Entwurf als unveränderlichen
 Snapshot. Gesamt-Codeheadd4d60ef besteht Web/Reader-/UART-/Firmware-Docker-CI;
-keine reale Schreibabnahme. Einzelheiten: [Modusvertrag](wallbox/charging-profiles.md).
+keine reale Schreibabnahme. Einzelheiten: [Modusvertrag](documentation.md#charging-profiles).
 
 #### Optionalen Hintergrundregler vorbereiten
 
@@ -255,7 +259,7 @@ Das Dockerimage baut libmosquitto2.0.21 aus gepinnter Quelle mit einem lokalen
 4096-Byte-Empfangsschutz vor Speicherallokation; es benötigt dafür beim Imagebau
 neben Debianpaketen den öffentlichen Upstreamdownload. Keine zusätzliche
 Hostinstallation oder Brokerkonfiguration. Die passende Bibliothek ist im Image;
-kein Austausch gegen eine ungepatchte Systembibliothek. [Technischer Vertrag](wallbox/web-control-contract.md).
+kein Austausch gegen eine ungepatchte Systembibliothek. [Technischer Vertrag](documentation.md#web-control-contract).
 
 Bekannter ARM64-Buildfehler im ersten PR#65-Stand: Die Python-Probe konnte die
 Systemkopie statt des gepatchten Artefakts laden (`undefined symbol:
@@ -515,7 +519,7 @@ evse/wallbox/availability online
 später gestarteter Subscriber erhält den letzten Stand. Er muss trotzdem
 Timestamp und Availability prüfen, nicht alte Daten als frisch behandeln.
 `online` bedeutet erfolgreicher frischer Read, nicht aktives Laden.
-Die vollständige Definition steht im [MQTT-Vertrag](mqtt-protocol.md).
+Die vollständige Definition steht im [MQTT-Vertrag](docs/mqtt-protocol.md).
 
 Bei gestopptem Reader wird `offline` erwartet. `Ctrl+C` beendet nur den
 Testsubscriber; der Hintergrund-Reader läuft weiter. Bei abweichendem Präfix
@@ -596,7 +600,7 @@ Die Brücke ist bewusst interaktiv: `status`, `on`, `off` oder rohe Nachrichten
 eingeben; `Ctrl+C` beendet sie. Standard ist `/dev/serial0`; einen abweichenden
 Host-Pfad vorab mit `UART_DEVICE` setzen. Firmware, Verdrahtung und UART-
 Hardwarefreigabe müssen vorhanden sein. `on`/`off` ändern nur den ESP32-Spiegel,
-nicht die reale Wallbox. Details: [UART-Protokoll](uart-protocol.md).
+nicht die reale Wallbox. Details: [UART-Protokoll](docs/uart-protocol.md).
 
 ### Opt-in Webgateway für Diebstahlsicherung und RFID
 
@@ -634,7 +638,7 @@ denselben `ESP32_MQTT_TOPIC_PREFIX` erhalten und nach dem Webupdate neu erstellt
 werden; vorhandene History-/Auth-Overlays unverändert mitnehmen. Bei Broker-
 Authentifizierung eigene passende MQTT-Zugangsdaten/ACL verwenden; Passwortdatei
 nur über bewussten read-only-Einzelmount aus
-[UART-Anleitung](../rasppi/README.uart.md) einbinden. Keine vorhandenen Secrets
+[UART-Anleitung](rasppi/README.uart.md) einbinden. Keine vorhandenen Secrets
 kopieren/anzeigen, keinen anonymen zweiten Broker oder öffentlichen Zugriff.
 
 Übersicht → Manuell → **Diebstahlsicherung**: mobil unter den Wallbox-Aktionen,
@@ -649,7 +653,7 @@ bestehenden Gatewayprozess gespiegelt; fehlend/veraltet wird UNKNOWN, niemals
 aus Start-ACK oder0W erraten. Daraus folgt kein automatisches Verriegeln.
 Wallbox-/Haus-/Archivpfade bleiben unabhängig; Gatewayausfall darf Stop und
 Monitoring nicht sperren. Mehr Details im
-[Gatewayvertrag](esp32-gateway-contract.md); Gesamt-Codeheadd4d60ef Docker-geprüft,
+[Gatewayvertrag](documentation.md#esp32-gateway-contract); Gesamt-Codeheadd4d60ef Docker-geprüft,
 keine reale Gateway-/Servo-/Pi-Abnahme.
 
 ### Historische Allowlist-Basis und unveränderte Hardwaregrenzen
@@ -748,8 +752,8 @@ UIDs sind klonbar, keine kryptografische Authentifizierung. SG90 ist keine
 zertifizierte physische Diebstahlsicherung; kein mechanischer Sensor oder
 Sicherheitsversprechen bei Stromverlust. Die neue Gateway-v2-Schnittstelle ergänzt
 explizite idempotente LOCK-/UNLOCK-Zielbefehle; keine Bootpolicy als Ersatz benutzen.
-Vollständige Frames/Fehler/Antworten: [UART-Vertrag](uart-protocol.md),
-Firmwareübersicht: [ESP32-README](../esp32/README.md).
+Vollständige Frames/Fehler/Antworten: [UART-Vertrag](docs/uart-protocol.md),
+Firmwareübersicht: [ESP32-README](esp32/README.md).
 
 | Symptom | Prüfen |
 |---|---|
@@ -835,7 +839,7 @@ Beide Seiten verwenden 3,3-V-Logik. TX/RX kreuzen, gemeinsame Masse verbinden:
 | GPIO15/RXD, Pin 10 | GPIO17/Serial2 TX | ESP32 → Pi |
 | GND, Pin 6 | GND | gemeinsame Masse |
 
-**Keine 5 V an ESP32-GPIOs.** Ausführliche [Pinbelegung](pin-connection.md).
+**Keine 5 V an ESP32-GPIOs.** Ausführliche [Pinbelegung](docs/pin-connection.md).
 
 ### MFRC522 über SPI
 
@@ -1002,7 +1006,7 @@ docker exec -it deb-mbpoll mbpoll /dev/ttyUSBEVSEcontrol -m rtu -a 9 -c 2 -0 -1 
 Das liest zwei 16-Bit-Rohregister des Ladezustands per FC03. `-t 3` in älteren
 Beispielen bedeutet FC04; es ist nicht dieselbe Funktion. FC03 wurde an der
 vorhandenen Wallbox für den Reader-Block bestätigt. Kein mbpoll auf dem Host
-installieren, keinen parallelen Read starten. Mehr [Registerreferenzen](wallbox/).
+installieren, keinen parallelen Read starten. Mehr [Registerreferenzen](docs/wallbox/).
 
 ### Wallbox-Grenzen
 
@@ -1015,7 +1019,7 @@ installieren, keinen parallelen Read starten. Mehr [Registerreferenzen](wallbox/
 - Start-/Stop-Notizen sind widersprüchlich. Handbuch v1.7 nennt 0=Start, 1=Stop;
   nur das Einmal-Lesen (`--once`) ist ein reiner Lesetest. Im Dauerbetrieb
   verarbeitet der Reader validierte Aufträge. Keine Rohbefehle ausprobieren.
-- ABB-Handbuch: [Modbus v1.7](wallbox/ABB_Terra_AC_Charger_ModbusCommunication_v1.7.pdf).
+- ABB-Handbuch: [Modbus v1.7](docs/wallbox/ABB_Terra_AC_Charger_ModbusCommunication_v1.7.pdf).
 
 <a id="9-lesendes-weboverlay"></a>
 
@@ -1425,7 +1429,7 @@ Die vier Navigationseinträge erscheinen in dieser Reihenfolge:
    und Darstellung. Die vier Dienste stehen einzeln in geschlossenen Listen.
    Das kleine **ⓘ** zeigt die Feldhilfe nur, solange der Mauszeiger darauf steht;
    für Screenreader ist die Beschreibung dem Feld zugeordnet. Platzhalter sind
-   Beispiele, keine Vorgaben. [Feldmatrix](settings-feldmatrix.md). „Regeln speichern“
+   Beispiele, keine Vorgaben. [Feldmatrix](#settings-feldmatrix). „Regeln speichern“
    sichert den Profilentwurf; „.env speichern“ ändert nur die gewählte Dienstdatei.
    RFID-Anlernen und Widerrufen sind dagegen ausdrückliche Geräteaktionen.
 
@@ -1835,7 +1839,7 @@ wieder anzeigen; sie sind historisch, **nicht live**. Leerer Zeitraum bedeutet
 nicht Nullleistung. API im Browser über den bestehenden Tunnel prüfen:
 `/api/history?minutes=15` liefert `ok`/200, `disabled`/200 oder `unavailable`/503.
 Keine Passwort-/Env-Dumps posten. Vertrag, Limits/Timeouts und konservative Lücken:
-[Historien-API](history-api.md). Nach Merge von PR #46 und dieser Anleitung meldet
+[Historien-API](documentation.md#history-api). Nach Merge von PR #46 und dieser Anleitung meldet
 der Projektinhaber am 2026-10-27 „funktioniert“. Eine gezielte API-Ausgabe,
 Reload-/Ausfallprüfung und Langzeitvalidierung wurden noch nicht vorgelegt;
 keinen weitergehenden Produktionsnachweis oder Agent-Deployment behaupten.
@@ -1953,7 +1957,7 @@ echte 0 ist gültig. Keine Verbrauchsenergie aus Leistungs-Mittelwerten behaupte
 
 Materialisierte Jahresdaten vermeiden Jahres-Rohscans. Rawdaten und Verdichtungen
 werden ohne automatische Löschfrist gespeichert. Quellenwechsel nicht still unter
-demselben Präfix zusammenführen. Details: [HOUSE-Vertrag](house-history-contract.md).
+demselben Präfix zusammenführen. Details: [HOUSE-Vertrag](documentation.md#house-history-contract).
 
 **Sicherung nach HOUSE-Aktivierung:** Der spätere Schema-1-Beispieldump mit drei
 EVSE-Tabellen enthält noch keine Hausdaten. Im bestehenden privaten Backupablauf
@@ -1970,7 +1974,7 @@ isolierten Wegwerfserver testen; keine Produktionswiederherstellung oder Löschu
 **PR #57: Codehead979b148 Docker-geprüft, nicht produktiv aktiviert.**
 Web40927845891/40927833069 und Storage40927845966 erfolgreich; Merge beim
 Projektinhaber, Pi-Abnahme offen. Bestehende Daten und Quellen erhalten. Details zum neuen Daten- und
-Verlustvertrag: [minute-recording.md](minute-recording.md).
+Verlustvertrag: [Minutenaufzeichnung und Aufbewahrung](documentation.md#minute-recording).
 Nachfolgende Minimalrechtekorrektur4a35f26 bestätigt durch Storage40929786439
 (181 Tests je MariaDB-Version, ausdrücklich ohne UPDATE an neuen Registry-/
 Cutovertabellen). Aktuellen Gesamt-/Freigabestand über PR#57 prüfen.
@@ -2108,7 +2112,7 @@ Revision und Lock verhindern überschreibende parallele Speichervorgänge.
 **Speichern ist nicht Anwenden:** Neue Containerumgebung entsteht erst durch
 Neuerstellung des betroffenen Containers, nicht `restart`. Es gibt keinen
 Docker-Socket, automatischen Docker-Befehl oder Verwaltungscontainer in der
-Website. Für den geprüften Betreiberplan gibt es einen [gemeinsamen Einstieg](stack.md)
+Website. Für den geprüften Betreiberplan gibt es einen [gemeinsamen Einstieg](#stack)
 für Start und Stop. Broker und MariaDB bleiben extern.
 
 ### Kalender-/Jahresverlauf zusätzlich einrichten (optionales Schema 2)
@@ -2240,7 +2244,7 @@ Für größere Intervalle sind W/A/V stichprobengewichtete Mittel mit Min/Max-Sp
 keine zugesicherten zeitgewichteten Energieintegrale. Sessionenergie ist der
 letzte Sessionzähler, **kein Tages-/Jahresverbrauch**. Gemischte/fehlende Zustände
 werden nicht zu konstantem „Nein“ oder Null. API und Grenzen:
-[Kalendervertrag](history-range-contract.md). Reale Aktivierung/API-/Browser-
+[Kalendervertrag](documentation.md#history-range-contract). Reale Aktivierung/API-/Browser-
 und Ausfallnachweise erst nach tatsächlicher Prüfung dokumentieren.
 
 ## 10. MQTT-Zustandsspeicherung in der vorhandenen MariaDB
@@ -2789,3 +2793,289 @@ Grants/Schemaverifikation, Retained-/Restart-Deduplizierung, DB-Recovery und
 gehärteter Runtime-Smoke. Keine Produktionsverbindung durch CI. Pi-Migration/
 SQL-Empfang wurden inzwischen separat durch den Projektinhaber wie oben bestätigt;
 Langzeit-/Fehlerfallprüfung, Rechtehärtung und regelmäßige Backups bleiben offen.
+
+<a id="stack"></a>
+
+## Projektdienste gemeinsam starten, stoppen und das Archiv prüfen
+
+Vom Repository-Hauptverzeichnis auf dem Linux-Docker-Host: **`bash bin/stack.sh up`** startet die im lokalen Plan gewählten Dienste; **`bash bin/stack.sh stop`** stoppt sie. Das ist ein gemeinsamer *Bedieneinstieg*, kein neues Compose-Projekt. Ein Root-`docker compose up` würde unter anderem Projekt-/Volumenidentitäten und die Auflösung gleichnamiger `.env`-Schlüssel verändern. Deshalb ruft der Einstieg Compose für jedes bisherige Projekt in dessen eigenem Verzeichnis auf.
+
+### Einmalige Übernahme durch den Betreiber
+
+`bash bin/stack.sh --help` zeigt die Befehle, ohne einen Plan anzulegen oder
+Docker anzusprechen.
+
+Für eine **neue** Installation enthält das Stack-CI-Artefakt
+`evse-startplan` die Datei `evse-plan.tar` mit einem bereits vorbereiteten,
+editierbaren `bin/.env`. Nach dem Entpacken des Artefakt-ZIP im frischen
+Repository: `tar -xkf /pfad/zu/evse-plan.tar bin/.env`. Das `-k` ist
+wichtig: Ein bestehender Plan wird nicht ersetzt. Im Bestandscheckout ist der
+Schritt unnötig. Das Archiv enthält ausschließlich den unfreigegebenen
+Standardplan aus der versionierten Vorlage, keine Standortauswahl. Vor
+Start die bisherigen Dienste und Overlays abgleichen; kein pauschales
+`ready yes`. Bei einem reinen Git-Checkout bleibt der folgende Fallback erhalten.
+
+1. Bisherige Projektnamen, Verzeichnisse, `-f`-Dateien und aktive Dienste/Profile mit dem tatsächlichen Bestand vergleichen. Dasselbe Checkout am bisherigen Pfad benutzen. Bestehende Symlinks, `.env`, Secretdateien und Volumes belassen. Ein früheres manuelles `-p` **vorher identisch** als `COMPOSE_PROJECT_NAME` in der zugehörigen Dienst-`.env` hinterlegen. Nicht bloß Verzeichnisse kopieren oder Port-/Gerätenamen ändern. Bei einem Pfad-/Projektkonflikt nicht durch einen Zweitstart „reparieren“.
+2. Beim ersten Aufruf legt der Einstieg die **ignorierte** Datei `bin/.env` aus `bin/stack-plan.example` an, falls sie fehlt; eine vorhandene Datei wird nie überschrieben, auch keine leere oder ungültige. Der unfreigegebene Standard enthält nur `web base`; **`up` und `build-up` verweigern den Start**, bis der Betreiber die Auswahl gegen den Bestand geprüft, angepasst und ausdrücklich `ready yes` eingetragen hat. Das gilt auch für alte Pläne ohne diese Bestätigung. `plan` darf zur Prüfung vorher laufen, bestätigt aber selbst nichts. `build`, `check`, `stop` und `archive-pin` benötigen diese Startbestätigung nicht; ihre sonstigen Prüfungen bleiben bestehen. Die Datei ist *nur* ein Plan, kein Shellskript. Pro Komponente genau eine Zeile, `#`-Kommentar auf eigener Zeile. Nur bereits eingerichtete/gewünschte Dienste eintragen. Beispiel: `web auth+history` ersetzt die Zeile `web base`, steht nicht zusätzlich dazu. SQL und MQTT-Dateiauthentifizierung sind unabhängig; ein zuvor fehlendes MQTT-Passwortfile nicht durch Aktivieren des Auth-Overlays erzwingen. Keine privaten Werte, Passwörter, Gerätepfade oder neuen Grenzwerte hier eintragen.
+
+   | Planeintrag | Wirkung |
+   |---|---|
+   | `ready yes` | Bewusste Betreiberbestätigung der Betriebswahl; keine automatische Erkennung, technische Readiness oder Hardwarefreigabe. Bei Auswahländerungen erneut prüfen. |
+   | `web base`, `web auth`, `web history` oder `web auth+history` | `rasppi/weboverlay`: `weboverlay`, mit vorhandener Kombination der Auth-/History-Overlays; bei aktivem HTTPS-Profil auch `https` und das **bisherige** Projektvolume `https-data`. |
+   | `reader base` oder `reader auth` | `rasppi/wallbox`: bestehender `wallbox-reader`. Vorher Gerätefreigabe/Portbesitzer klären. |
+   | `storage base` oder `storage auth` | `rasppi/storage`: `storage`; aktives Profil `history` nimmt `history-rollup` dazu. **Nie** `migrate`, auch nicht mit aktivem Tools-Profil. |
+   | `https on` / `rollup on` | Nur wenn `web` / `storage` ausgewählt: entspricht dem früheren expliziten `--profile https` / `--profile history`. Nicht nötig bei entsprechendem `COMPOSE_PROFILES` in der jeweiligen `.env`. |
+   | `uart gateway` | `rasppi`: ausschließlich dauerhaftes, bereits eingerichtetes `uart-bridge`-Gateway (`UART_MODE=gateway`, `UART_NETWORK_MODE=evse-mqtt`, `UART_RESTART_POLICY=unless-stopped`). Kein interaktiver Default/keine Firmwareaktion. |
+
+   Fehlt eine Komponente, fasst der Einstieg deren Projekt nicht an. Der Plan ersetzt die bisherigen **CLI-Datei-/Profilauswahlen**, nicht die `.env`-Dateien. Unterstützt sind die tabellierten Produktionsdateien, keine zusätzlichen `COMPOSE_FILE`-/CLI-Sonderoverlays. Bei einer abweichenden Einrichtung **vorher stoppen und prüfen, nicht mit `base` improvisieren**. Dienst-`.env` bleibt am bisherigen Ort; die getrennten Prozesse erhalten keine global exportierten App-/Compose-Variablen. Werte, die bisher nur im Shell-Environment standen, zuerst gesichert in die zugehörige lokale Dienstkonfiguration übernehmen. Der Wrapper akzeptiert keinen Remote-Docker-Kontext. Er benötigt Bash, Linux-Standardwerkzeuge (`flock`, `timeout`, `realpath`), Docker Engine und Compose V2; keine Host-Projektpakete.
+3. `bash bin/stack.sh plan` prüft das tatsächlich von Compose aufgelöste Modell (inkl. Profilen), bestehende Compose-Labels und erkennbare Portkonflikte, ohne Projektdienste zu starten. Für die Modellprüfung läuft `python:3.12-slim-bookworm` **digestgepinnt** als kurzlebiger, unprivilegierter Container ohne Netzwerk, Docker-Socket oder Secretmount. Beim ersten Mal muss Docker das Image beziehen können. Die Compose-JSON kann sensible Werte enthalten; sie fließt nur über stdin, wird weder gedruckt noch als Datei gespeichert. Nicht `set -x`, `compose config`-Dumps oder vollständiges `docker inspect` teilen. Externe Broker/DB, Netze/Aliase, erforderliche Mounts, Rollen/Schemata und das private Backup müssen bereits nach [Installation](SETUP.md) vorbereitet sein. Keine Migration, Änderung der Site-Freigaben, Flash- oder Hardwaretests durch den Wrapper.
+
+### Betrieb
+
+**Eine Konfiguration pro Aufruf.** Den Einstieg als normalen Betreiber mit lokalem Docker-Zugriff aufrufen, nicht mit `sudo`. Er öffnet jede ausgewählte Dienst-`.env` einmal und hält ihre Interpolationswerte für diesen Aufruf in einem privaten Linux-tmpfs (`/dev/shm`, Verzeichnis 0700, Dateien 0400). Unterstützt: fehlende Datei (leere Eingabe), reguläre lokale Datei bis 64 KiB oder der genaue absolute Link des Settings-Setups. Compose bekommt **bei jedem** Aufruf denselben rolleneigenen Snapshot per `--env-file`; `-f`, Projektverzeichnis, relative Secretmounts, Profile und Volumen bleiben projektspezifisch. Ein paralleles atomares Speichern im Webeditor ändert damit nicht nach der Geräteprüfung die Eingabe für `up`. Verschiedene Rollen werden nacheinander erfasst, nicht in einer gemeinsamen Transaktion. Änderungen erscheinen im nächsten Aufruf. Währenddessen weder Compose-Dateien, Secretmounts und Gerätelinks austauschen noch die Dienstdatei manuell *in place* überschreiben. Keine private Datei auf stdout oder in ein Image kopieren.
+
+Der Snapshotpfad in einem Compose-Label ist kein dauerhaftes Konfigurationsfile. Nach normalem Ende löscht der Wrapper seine Snapshots. Bleibt das Verzeichnis nach Prozessabbruch belegt, stoppt er, statt fremde Inhalte zu verwenden. Betreiber prüft, dass kein Aufruf mehr läuft, und entfernt ausschließlich seine verwaisten vier benannten Rollen-Dateien und das leere Verzeichnis; nicht ausgeben. Den bestehenden Einzelprojektaufruf weiterhin mit der ursprünglichen Dienst-`.env` verwenden. Für diesen Checkout denselben Betreiber verwenden.
+
+```bash
+bash bin/stack.sh plan       # Plan/Bestandskonflikte vorab prüfen
+bash bin/stack.sh build      # alle fünf Stack-Laufzeitimages, unabhängig von der Betriebswahl
+bash bin/stack.sh up         # Start/Abgleich; mit vorhandenen Images, fehlende baut Compose
+bash bin/stack.sh check      # separat nach Docker-/Hostneustart und nach Konfigurationsänderungen
+bash bin/stack.sh stop       # stop statt down: Container/Volumes bleiben bestehen
+```
+
+`build` baut ohne Start, Stop oder Recreate von Projektdiensten **immer alle fünf Stack-Laufzeitimages**: Storage (auch für Rollup/Migration), Website, HTTPS, Reader und UART. Dafür muss der Betriebsplan weder erweitert noch freigegeben werden; der frische Standardplan genügt. HTTPS wird ausdrücklich als Buildziel gewählt, auch ohne `https on`. Der Build verwendet für im Plan enthaltene Rollen deren gewählte Compose-Overlays, für ausgelassene Rollen die Basisdatei, und ausschließlich synthetische Interpolationswerte statt Dienst-`.env` und Secrets. Geräte, private Mountquellen und externe Netze müssen nicht existieren. Er aktiviert keine Tools-/Migrationsdienste; Dockerfile-Buildprüfungen laufen im Build. Firmware ist kein Stack-Laufzeitdienst: ESP32-Targetcompile und Artefakte bleiben im getrennten Firmware-Dockerworkflow, ohne Upload.
+
+Dienst-`.env`-Profile und Produktionsprojektnamen werden beim reinen Build nicht eingelesen. Die Images tragen die Compose-Standardtags. Bei abweichenden lokalen Projektnamen baut `build-up` die ausgewählten Dienste unter den wirksamen Namen und startet sie. Für alle UART-Buildwege begrenzt `rasppi/.dockerignore` den Kontext auf Dockerfile, Requirements, beide Programme und die Gateway-Tests. Keine Standortdateien im Kontext. Vor dem Start: `plan`, Bestandsabgleich und `ready yes`.
+
+`build-up` statt `up` erzwingt den Imagebuild für die ausgewählten Dienste vor deren jeweiligem Start. Reihenfolge beim Start: Storage, Website, Reader, UART; Stop in umgekehrter Reihenfolge. Nicht atomar: Schlägt ein Projekt oder die nachgeschaltete Prüfung fehl, bleiben zuvor gestartete Dienste laufen. Keine stillen Rollbacks, Zwangsneustarts, Orphanentfernung, Volumeoperationen oder Wiederholung von Ladebefehlen. Start/Stop kann die laufende Erfassung/Regelung unterbrechen; nur koordiniert bedienen. Der Wrapper prüft keine elektrische Sicherheit, keine Firmware und keine mechanische Verriegelung. `check` ist kein Ladevorgang und lauscht nicht dauerhaft. Für eine wiederholte Kontrolle den lesenden Aufruf z. B. aus der **bestehenden** Betriebsüberwachung nach Neustarts ausführen und dessen Exitcode auswerten. Docker-Zugriff bleibt ein privilegiertes **Betreiberrecht**; keine Docker-Socketfreigabe an die Website oder einen neuen Dienst.
+
+Ein Verzeichnislock verhindert parallele Wrapperaufrufe dieses Checkouts. Vorhandene gleichnamige Compose-Dienste mit anderem Projekt/Pfad, aktive Einmalcontainer und erkannte kollidierende Docker-Gerätezuordnungen blockieren den Start. Das ersetzt keine Kontrolle von Hostprozessen (z. B. `mbpoll`), privilegierten Containern, ungewöhnlichen Geräte-Bindmounts oder konkurrierenden manuellen Starts: den seriellen Port immer genau einem Prozess überlassen. Der Wrapper übernimmt keine Fremdcontainer. Bei einer nicht mehr auflösbaren Projektkonfiguration den bekannten Einzelprojektablauf für einen koordinierten manuellen Stop nutzen; nie pauschal andere Projekte oder den externen Broker/DB-Server herunterfahren.
+
+### Isolierte Betriebsprüfungen
+
+Für die **physische Startfolge einer virtuellen Maschine** gibt es zusätzlich
+`tests/stack/kvm-cold-boot.sh prepare|verify`: nur in einem leeren, eigens
+erzeugten QEMU/KVM-Gast mit Docker/Compose, systemd, ausreichend Platz für
+Docker und Bootjournal, Betreiber `qa`, eigenem Home und einem sauberen
+`git archive`. Den Marker `/etc/evse-disposable-cold-boot` nur dort als
+reguläre Root-Datei (0:0, Modus 0600) anlegen. `prepare` erzeugt zwei synthetische
+SQL-Werte, installiert die Test-Unit, prüft die Archive und trennt gezielt
+den Archivanschluss. **Nur den Gast** ausschalten, innerhalb des 15-Minuten-
+Abfragefensters mit unveränderter Disk neu starten und `verify` aufrufen.
+Bootjournal behalten. Erwartet werden neue Boot-ID, dieselben Container-IDs,
+der erfolgreiche Anschluss im Bootjournal und dieselben Werte über beide APIs.
+Der Gast ist danach zu verwerfen; kein Wiederherstellungsablauf für den Pi.
+
+Der gemeinsame Einstieg ist im [Installationsguide](SETUP.md) beschrieben. Eine Änderung am Plan invalidiert den Archivpin: erst die Auswahl bestätigen, danach bei vollständigem Sollzustand neu freigeben.
+
+`tests/stack/isolated-ci.sh` verwendet ausschließlich getrackte **Arbeitsbaumdateien**, keine ignorierten privaten Dateien und nicht einen möglicherweise veralteten `HEAD`. Der dedizierte GitHub-Linuxrunner muss anfangs containerleer sein. Er prüft den frischen unfreigegebenen Plan, alle fünf Buildimages, explizite Overlays, unveränderte/ungültige/leere Bestandspläne, Startverweigerung ohne Bestätigung und später einen reinen Build bei laufender synthetischer Installation. Dabei müssen Container-IDs, Startzeitpunkte, Restartzähler, Mounts, Netzendpunkte und Portbindungen unverändert bleiben; eine absichtlich unbrauchbare Dienst-Dateiauswahl darf den Build nicht beeinflussen. Die bestehenden Start-/Stop-/Wiederkehr-, Overlay-, Geräte- und SQL-Assertions bleiben bestehen. Nicht auf einem Produktionsdaemon oder durch gefälschte Runnerkennungen ausführen.
+
+**Historischer Lauf 45901462425 (`cbf15d4`):** Der Stackjob bestand, der erste Start des installierten Boothelfers schlug fehl. Der Diagnoselauf `45904974635` meldete für den Hauptprozess Exitcode 127. Die Abschlussnachweise stehen bei A1/E1 der [Aufgabencheckliste](docs/aufgaben-checkliste.md).
+
+### Wenn das Archiv nach einem Neustart fehlt
+
+`check` unterscheidet folgende Nachweise. Ein Widerspruch führt zu Exitcode ungleich null, **nicht** zu automatischer Netzwerkreparatur:
+
+1. **Gewünschtes Modell:** Aktiviertes Webarchiv benötigt das History-Overlay mit eigenem readonly Passwortmount und separatem externem DB-Netz. MQTT samt Alias `weboverlay` und internes Webnetz bleiben erhalten. Bei ausgewähltem Storage und Webarchiv müssen beide denselben wirksamen externen DB-Netznamen verwenden.
+2. **Realer Zustand:** Container muss laufen. Bei Reader/UART müssen gewünschtes und tatsächlich gemapptes Hostgerät dieselbe Zeichengerätekennung haben, das Ziel muss `/dev/ttyWallbox` bzw. `/dev/serial0` sein, und `stat` **im Container** muss dort dieselbe Major-/Minor-Kennung ergeben. Das öffnet den Port nicht und prüft weder Verkabelung noch Kommunikation. Für Website mit Archiv, Storage und ausgewählten Rollup vergleicht der Check die tatsächlichen Netzwerk-Endpoint-IDs mit der aktuellen ID des konfigurierten DB-Netzes. Ein gleich lautender Name im YAML reicht nicht.
+3. **Lesende API:** Im laufenden Websitecontainer je ein lokaler HTTP-GET auf `/api/history?minutes=1` und `/api/house-history?minutes=1`: HTTP 200, passender Status `ok` bzw. absichtlich `disabled`, Lese-Kennzeichen und Schema 1/3. Drei begrenzte Versuche pro Endpunkt, maximal 1 MiB pro Antwort, 4,5 s HTTP-Timeout plus äußere `docker exec`-Frist. Nur der Status wird gemeldet. Ein `ok` mit leerem Zeitfenster ist gültig, beweist aber weder vorhandene ältere Messwerte, fertige Kalenderaggregation noch einen gesunden Collector. Die gewöhnliche HTTP-Liveness `/healthz` bleibt DB-unabhängig; der Wrapper ändert keine Healthchecks/Restartpolitik.
+
+`check` belegt nicht die Erreichbarkeit vom Browser. Unter Engine 29.1.3 fehlte die Hostveröffentlichung beim früher ausschließlich intern vernetzten HTTPS-Proxy. Der optionale Proxy nutzt dafür jetzt zusätzlich seine eigene Projektbridge `https-bind` ohne IP-Masquerading; er bleibt vom DB-/MQTT-Netz getrennt. Nach bewusster Neuerstellung `docker compose port https 8443` und `/healthz` über die vorgesehene Adresse vom Client mit vertrauter CA prüfen. Die Bindadresse nicht pauschal erweitern.
+
+**Konfigurationsfehler:** ursprüngliche Overlay-Auswahl, `DB_NETWORK`, bestehende Web-/Storage-`.env` und Dateibereitstellung überprüfen; `WEB_HISTORY_ENABLED=1` allein stellt keine Netzwerkverbindung her. **Reale Mitgliedschaft fehlt:** gültigen Plan, Netzexistenz und die konfigurierte externe MariaDB-Zuordnung samt Alias beim Betreiber prüfen. Nach Freigabe nur den betroffenen Projektclient mit **derselben** Produktionsdateiauswahl neu erstellen, z. B. bei `web auth+history`:
+
+```bash
+(cd rasppi/weboverlay && docker compose -f compose.yaml -f compose.auth.yaml -f compose.history.yaml up -d --no-deps --force-recreate weboverlay)
+bash bin/stack.sh check
+```
+
+Ohne Dateiauth das `-f compose.auth.yaml` weglassen. `up` ohne `--force-recreate` muss eine extern getrennte Mitgliedschaft bei unverändertem Modell nicht reparieren. **Netz bestätigt, API nicht bereit:** separat DB-Verfügbarkeit, Aliasauflösung aus dem Webnetzkontext, Grants, Schemata und Secretmount prüfen; der Check diagnostiziert daraus kein bestimmtes Passwortproblem. Keine Migrations-/Restore-/Löschaktion als vermeintliche Netzwerkreparatur. Externe Infrastruktur niemals ungefragt verschieben oder neu erstellen.
+
+### Optional: Nur den verlorenen Website-Archivanschluss beim Boot wiederherstellen
+
+Ohne Einrichtung passiert nichts. Diese **Host-systemd-Oneshot-Unit** dient nur einem bereits korrekt laufenden und vollständig verbundenen Webarchiv auf lokalem, rootful Docker (`unix:///var/run/docker.sock`, lokale Bridge-Netze). Der Betreiber gibt **diesen einen Container und diese drei bestehenden Netze** frei, nicht einen wechselnden Dienstnamen. Docker startet die eingerichteten Container wie bisher; die Unit startet weder Docker noch einen Projektdienst. Kein Docker-Socket im Webcontainer, kein neuer Controllercontainer, keine Installation von Projektpaketen auf dem Host.
+
+**Einmal einrichten:** Nur einen vertrauenswürdigen, geprüften Stand übernehmen. `sudo` ist hier nötig, weil Zugriff auf die Docker-API Root-Rechten gleichkommt. Checkout, Compose-Dateien und private `.env` müssen bei jedem Boot unter denselben kanonischen Pfaden verfügbar sein. Der einfache Pfadvertrag der Unit erlaubt ASCII-Buchstaben, Ziffern, Leerzeichen, `._-/`. Kein Root- oder Remote-Docker-Kontextwechsel. Ungewöhnliche Netze, Mounts, Projektnamen, parallele/alte Projektcontainer oder abweichende Labels nicht durch Aufweichen der Prüfung übernehmen.
+
+Freigabeformat **EVSE-ARCHIVE-2** bindet außerdem die Nicht-Root-UID und primäre Nicht-Root-GID des Betreibers. V1-Freigaben vor der Verwendung neu erstellen. Der Hash-Leser am Boot startet über `/usr/bin/setpriv` (util-linux) unter diesen Kennungen, **ohne Zusatzgruppen, Capabilities oder Checkout-Code**. Der Betreiber muss die regulären Konfigurationsdateien auch ohne Zusatzgruppen lesen können (beim offiziellen Settings-Setup dient die primäre Betreibergruppe dafür). Nur der genaue Web-Settings-Link oder die reguläre bisherige Web-`.env` bzw. ihr Fehlen sind zulässig; Compose-Dateien und Plan müssen regulär sein, keine beliebigen Symlinks/Hardlinks, maximal 64 KiB pro Datei. Keine Dateien für andere Benutzer lesbar machen, um diese Prüfung zu umgehen. Die Unit und `/usr/local/libexec/evse-archive-link` sowie deren Installationsverzeichnisse müssen root-kontrolliert bleiben.
+
+```bash
+# Aus dem bestehenden Checkout, im Wartungsfenster. Bei Fehler NICHT installieren.
+(
+  set -eu
+  umask 077
+  candidate=$(mktemp); trap 'rm -f -- "$candidate"' EXIT
+  bash bin/stack.sh check
+  bash bin/stack.sh archive-pin > "$candidate"
+  sudo install -d -m 0755 /usr/local/libexec
+  sudo install -d -m 0700 /etc/evse-archive-link /etc/evse-archive-link/docker-config
+  sudo install -o root -g root -m 0755 bin/archive-link.sh /usr/local/libexec/evse-archive-link
+  sudo install -o root -g root -m 0600 "$candidate" /etc/evse-archive-link/expected.new
+  sudo mv -T /etc/evse-archive-link/expected.new /etc/evse-archive-link/expected
+  sudo install -o root -g root -m 0644 bin/evse-archive-link.service /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now evse-archive-link.service
+)
+sudo journalctl -u evse-archive-link.service -b --no-pager
+```
+
+`archive-pin` ändert **keinen** Projektcontainer. Es prüft das aufgelöste Modell, den aktuellen Compose-Servicehash gegen das Containerlabel, die genaue Dateiauswahl, laufende Container-ID, Mounts sowie die beidseitigen Endpunkte und Website-Aliase. Die private Freigabedatei enthält lokale Pfade, IDs und Hashes, keine Passwörter oder `.env`-Inhalte. Nicht teilen oder einchecken. Bei jeder Änderung am Plan, an Web-`.env` oder einer der drei Web-Compose-Dateien sowie nach Container-/Netzneuerstellung gilt die alte Freigabe nicht mehr. Vor Wartung deaktivieren; korrekt bereitstellen, `check` und Einrichtung erneut durchführen. Der Projekt-/Hashvergleich ist **keine** kryptografische Herkunftsbestätigung des Containerimages. Voraussetzung sind ein vertrauenswürdiger Docker-Host und vertrauenswürdige Administratoren.
+
+**Beim Boot:** Nach `docker.service` läuft die installierte Kopie einmal; kein `ExecStart` aus einem beschreibbaren Checkout, kein Compose, kein Lesen der Passwortdateiinhalte. Stimmen IDs, Freigabe, Labels, Zustand und alle Anschlüsse bereits, erfolgt kein Schreibzugriff. Fehlt ausschließlich der Archivanschluss bei sonst stimmiger beidseitiger Prüfung, versucht die Unit einmal `network connect` zwischen den **vollen freigegebenen IDs** mit den Website-Aliasnamen und liest anschließend erneut. Kein Trennen, Recreate, Neustart, Secret-/Datenbankzugriff oder Hardwarebefehl. Bei nicht rechtzeitig laufendem, pausiertem, nicht gefundenem, neu erstelltem oder mehrdeutigem Container, fremdem Netz, widersprüchlichem Befund oder geändertem Plan wird nicht auf einen Namensnachfolger ausgewichen. Wird das Archiv absichtlich getrennt, **vorher die Bootreparatur deaktivieren**.
+
+Verzeichnislock mit `stack.sh`, zwei Beobachtungen vor dem Eingriff sowie Bestätigung von Laufzeitinstanz und übrigen Endpunkten danach schützen vor üblichen Rennen. Docker bietet aber **kein atomisches „connect nur wenn noch laufend“**: Externe Docker-/Dateieingriffe während des Aufrufs können einen unklaren Ausgang hinterlassen. Ein parallel korrekt wiederhergestellter Anschluss darf als vorhanden gemeldet werden, ohne den Erfolg der Unit zuzuschreiben. Kein Retry/Rollback, auch bei 180-s-systemd-Timeout. Nur im Bootmodus wartet der Helfer bis zu 120 s auf den freigegebenen Container im Zustand `created`, `exited` oder `restarting`; er startet ihn nicht selbst und verbindet vorher kein Netz. Pausierte oder ersetzte Container bleiben gesperrt. Der manuelle `--reconcile`-Aufruf wartet nicht auf einen gestoppten Container. Bei Fehler, zu frühem Bootzeitpunkt oder noch nicht laufender Website Journal und `stack.sh check` prüfen. Nach Klärung ggf. einzeln `sudo systemctl start evse-archive-link.service`. Es gibt **keinen Timer** und keine automatische SQL-Reparatur. Erfolg betrifft das Netz, nicht Datenbestand oder DB-Bereitschaft; nach Boot weiterhin `bash bin/stack.sh check` verwenden. Eine erfolgreiche Oneshot-Unit kann anschließend `inactive (dead)` anzeigen.
+
+Die isolierten CI-Skripte unter `tests/stack/` verwenden ausschließlich versionierte Dateien mit ihren aktuellen Arbeitsbaumbytes, keine privaten/ignorierten Dateien. Der Bootjob enthält zusätzlich zwei echte Docker-Daemon-Stop-/Startzyklen mit unverändertem bzw. absichtlich fehlendem Archivanschluss. Das ist kein VM-/Hostneustart und kein Nachweis der ursprünglichen produktiven Fehlerursache. **Nur auf dem ausdrücklich geprüften, leeren GitHub-Wegwerfhost ausführen**, niemals auf einem gemeinsam genutzten oder produktiven Docker-Host. Der SQL-Job vergleicht feste synthetische Wallbox- und HOUSE-Beobachtungen über Netz-/DB-Ausfall und Wiederanlauf; erfolgreich leer, deaktiviert und nicht verfügbar bleiben unterschiedliche Ergebnisse. Die Existenz dieser Regressionen ersetzt keinen erfolgreichen Lauf am jeweiligen Arbeitsstand.
+
+Auch wenn der Endpunkt bereits vorhanden ist oder zwischen den Beobachtungen wieder auftaucht, werden Konfigurationsfingerabdruck und Laufzeitinstanz vor der Erfolgsmeldung erneut geprüft. Das verkleinert das Beobachtungsfenster, ersetzt aber keine atomare Docker-Operation.
+
+**Deaktivieren:** `sudo systemctl disable --now evse-archive-link.service`. Das verhindert weitere Bootaufrufe, trennt kein Netz und stoppt keinen Projektcontainer. Zur vollständigen Entfernung anschließend nur die installierten Dateien entfernen und `sudo systemctl daemon-reload` ausführen:
+
+```bash
+sudo rm -f /etc/systemd/system/evse-archive-link.service /usr/local/libexec/evse-archive-link /etc/evse-archive-link/expected
+sudo rmdir /etc/evse-archive-link/docker-config /etc/evse-archive-link   # nur wenn leer
+sudo systemctl daemon-reload
+```
+
+<a id="settings-feldmatrix"></a>
+
+## Settings-Feldmatrix und Prüfnachweis (C4)
+
+**Stand:** 2026-12-01. Inventar aus produktiven Compose-Basisdateien und
+Betriebs-Overlays; `.env`, `.env.*`, private Mounts und Secretdateien wurden
+nicht gelesen. Test-Compose-Dateien und deren synthetische Variablen sind nicht
+Betriebsvariablen und daher nicht Teil der Freigabematrix.
+
+### Verhalten des Editors
+
+Der Editor deckt die Compose-Interpolationen ab, die als Dienstkonfiguration
+vorgesehen sind. „Bearbeitbar“ heißt: typgeprüfter Wert kann in der zugehörigen
+Dienst-`.env` gespeichert werden, **nicht**, dass er sofort wirksam wird.
+„Write-only“ bezeichnet geheime Werte, die eingegeben/ersetzt oder ausdrücklich
+geleert, aber weder zurückgelesen noch angezeigt werden. „Geschützt“ heißt
+read-only im Katalog oder bewusst nicht Bestandteil des Editors.
+
+Speichern ersetzt atomar nur die betroffene `.env`; andere Schlüssel/Zeilen
+bleiben erhalten. Die Dienstdatei wird dadurch nicht angewendet. Für Werte, die
+Compose-Umgebung, Ports, Geräte, Netzwerke, Mounts oder Profile beeinflussen,
+ist eine vom Betreiber veranlasste Compose-Neuerstellung nötig (typisch
+`docker compose up -d --force-recreate` im richtigen Projekt und mit dessen
+gewählten Overlays). Die Änderung kann Dienste neu starten und damit
+Betriebsunterbrechung verursachen. Retention kann bei Anwendung alte Daten
+bereinigen; `STORAGE_RECORDING_MODE` erfordert separat die dokumentierte
+Migration. Settings-Speichern führt weder Migration noch Compose-Aufruf aus.
+
+| Dienst / Variable(n) | Einstufung | Speichern und Wirkung / Begründung |
+|---|---|---|
+| `uart`: `UART_DEVICE`, `UART_MODE`, `ESP32_MQTT_CLIENT_ID`, `ESP32_MQTT_TOPIC_PREFIX`, `WALLBOX_MQTT_TOPIC_PREFIX` | Bearbeitbar | Datei speichern; betrifft Gerätemount, Betriebsart oder Gateway-Themen/Kennung. Wirksam erst nach Compose-Neuerstellung des UART-Dienstes. |
+| `uart`: `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME` | Bearbeitbar | Datei speichern; MQTT-Verbindungsparameter, nach Compose-Neuerstellung wirksam. |
+| `uart`: `MQTT_PASSWORD` | Write-only, bedingt bearbeitbar | Datei speichert Geheimnis, Antwort enthält keinen Wert; nur wenn die Kombination mit Benutzer/Datei im Backend zulässig ist. Neue Umgebung erst nach Neuerstellung. |
+| `uart`: `MQTT_PASSWORD_FILE`, `MQTT_PASSWORD_HOST_FILE` | Geschützt | Secret-/Hostpfad muss außerhalb des Browsers eingerichtet werden; verhindert Pfad-/Mountsteuerung. |
+| `uart`: `MQTT_TOPIC_PREFIX`, `MQTT_CLIENT_ID` | Geschützt (read-only) | `MQTT_TOPIC_PREFIX` ist nur Fallback für `WALLBOX_MQTT_TOPIC_PREFIX`; die Gateway-ID kommt aus `ESP32_MQTT_CLIENT_ID`; nicht als editierbare effektive Einstellungen anbieten. |
+| `uart`: `UART_RESTART_POLICY`, `UART_NETWORK_MODE` | Geschützt (read-only) | Neustartpolitik und Netzwerkmodus beeinflussen Lebenszyklus/Netzwerkanbindung; explizite Betriebsplanung statt Web-Editor. |
+| `wallbox`: `WALLBOX_DEVICE`, `WALLBOX_BAUD`, `WALLBOX_PARITY`, `WALLBOX_SLAVE`, `WALLBOX_INTERVAL_MS`, `WALLBOX_TIMEOUT_MS` | Bearbeitbar | Datei speichern; Geräte-/Protokoll-/Pollingparameter. Compose-Neuerstellung erforderlich. Geräteänderung ist keine Gerätefreigabe und Settings-Test kein Hardwaretest. |
+| `wallbox`: `WALLBOX_INSTALLATION_MAX_MA` | Bearbeitbar, nur explizit belegten Installationswert eintragen | Speichern/Neuerstellung; wirkt als Softwaregrenze, nicht als Auftrag. Niemals Gerätegrenze oder Standortwert ableiten. |
+| `wallbox`: `MQTT_ENABLED`, `MQTT_HOST`, `MQTT_PORT`, `MQTT_TOPIC_PREFIX`, `MQTT_CLIENT_ID`, `MQTT_USERNAME` | Bearbeitbar | Speichern; MQTT-Readerkonfiguration wird mit Compose-Neuerstellung übernommen. |
+| `wallbox`: `MQTT_PASSWORD` | Write-only, bedingt bearbeitbar | Geheimnis wird nicht zurückgegeben; Passwort-/Benutzer-/Dateikombination backendvalidiert. Neuerstellung nötig. |
+| `wallbox`: `WALLBOX_AUTOMATION_WEB_URL` | Write-only (Katalog markiert secret) | Wert wird nicht zurückgegeben; URL kann private Betriebsinformation enthalten. Speicherung ohne Anzeige, Neuerstellung nötig. |
+| `wallbox`: `WALLBOX_PORT` | Geschützt (read-only) | Innerer Container-Gerätepfad ist fest `/dev/ttyWallbox`; nur Hostgerät `WALLBOX_DEVICE` ist wählbar. |
+| `wallbox`: `MQTT_PASSWORD_FILE`, `MQTT_PASSWORD_HOST_FILE` | Geschützt | Secretpfade/Mounts müssen separat eingerichtet werden; keine Browser-Pfadfreigabe. |
+| `storage`: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_MIGRATION_USERNAME`, `DB_TIMEOUT_SECONDS` | Bearbeitbar | Beide Storage-/Migrationscontainer beziehen gemeinsame DB-Parameter aus derselben Datei; Migration bleibt ausdrücklich separat auszulösen. Compose-Neuerstellung übernimmt Laufzeitwerte, nicht Schemaänderungen. |
+| `storage`: `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_CLIENT_ID`, `MQTT_TOPIC_PREFIX` | Bearbeitbar | Compose-Neuerstellung übernimmt Broker-/Consumerkonfiguration. |
+| `storage`: `STORAGE_QUEUE_SIZE`, `STORAGE_RECORDING_MODE`, `STORAGE_RETENTION_MINUTE_DAYS`, `STORAGE_RETENTION_HOUR_DAYS`, `STORAGE_RETENTION_DAY_DAYS` | Bearbeitbar | Neuerstellung nötig. Aufnahmeart braucht dokumentierte Migration; endliche/verkürzte Retention kann Datenbereinigung bewirken. Validierung erzwingt Aufbewahrungshierarchie. |
+| `storage`: `SMARTMETER_URL` | Write-only | URL nicht an Browser zurückgegeben; nach Neuerstellung aktiv. |
+| `storage`: `SMARTMETER_POLL_SECONDS`, `SMARTMETER_TIMEOUT_SECONDS`, `HOUSE_HISTORY_SOURCE`, `HOUSE_MQTT_TOPIC_PREFIX` | Bearbeitbar | Neuerstellung nötig; Polling-/Zuordnungsparameter. `HOUSE_MQTT_TOPIC_PREFIX` ist nur der Fallback zur Legacy-Quellenkennung; keine automatische Archivmigration. |
+| `storage`: `DB_PASSWORD`, `DB_PASSWORD_FILE`, `MQTT_PASSWORD`, `MQTT_PASSWORD_FILE`, `MQTT_PASSWORD_HOST_FILE` | Geschützt | Storage-Compose verwendet DB-Dateimount statt Inline-`DB_PASSWORD`; `MQTT_PASSWORD` wird nicht weitergereicht. Keine Passwortdatei lesen/schreiben. |
+| `storage`: `DB_NETWORK` | Bearbeitbar | Name des bereits vorhandenen externen DB-Netzes; nach Neuerstellung (Web: mit History-Overlay). Speichern legt kein Netz an. |
+| `storage`: `COMPOSE_PROFILES` | Geschützt | Profilwahl ändert den Dienstumfang; expliziter Betreiberschritt. |
+| `weboverlay`: `MQTT_HOST`, `MQTT_PORT`, `MQTT_TOPIC_PREFIX`, `ESP32_MQTT_TOPIC_PREFIX`, `MQTT_CLIENT_ID`, `MQTT_USERNAME`, `WEB_STALE_SECONDS`, `WEB_HISTORY_ENABLED`, `WEB_HOUSE_HISTORY_ENABLED`, `HOUSE_HISTORY_SOURCE`, `HOUSE_MQTT_TOPIC_PREFIX`, `SMARTMETER_POLL_SECONDS`, `SMARTMETER_TIMEOUT_SECONDS`, `SMARTMETER_STALE_SECONDS` | Bearbeitbar | Datei speichern, Compose-Neuerstellung des Webdienstes übernimmt Werte. Archivschalter bleiben rein lesende Funktionen; kein Cache-/Archivschreibrecht. `HOUSE_MQTT_TOPIC_PREFIX` ist nur der Fallback zur Legacy-Quellenkennung. |
+| `weboverlay`: `MQTT_PASSWORD`, `SMARTMETER_URL` | Write-only | Geheimnis/URL wird nicht an Browser zurückgegeben; Neuerstellung nötig. |
+| `weboverlay`: `WEB_PORT`, `WEB_BIND_ADDRESS`, `WEB_HTTPS_PORT`, `WEB_TLS_HOST` | Bearbeitbar | Werte wirken auf Portbindung/Zertifikatsnamen; Compose-Neuerstellung nötig. Nur vorhandenes HTTPS-Profil konfigurieren, keine Firewall-/TLS-Freigabe impliziert. |
+| `weboverlay`: `HISTORY_DB_HOST`, `HISTORY_DB_PORT`, `HISTORY_DB_NAME`, `HISTORY_DB_USERNAME` | Bearbeitbar | History-Overlay/Serviceumgebung wird erst nach Compose-Neuerstellung aktualisiert; SQL-HTTP bleibt lesend. |
+| `weboverlay`: `HISTORY_DB_PASSWORD_FILE`, `HISTORY_DB_PASSWORD_HOST_FILE`, `MQTT_PASSWORD_FILE`, `MQTT_PASSWORD_HOST_FILE` | Geschützt | Geheimnisdateien/Mountpfade werden separat provisioniert; bleiben außerhalb des Editors. |
+| `weboverlay`: `DB_NETWORK` | Bearbeitbar | Name des bereits vorhandenen externen DB-Netzes; nach Neuerstellung (Web: mit History-Overlay). Speichern legt kein Netz an. |
+| `weboverlay`: `COMPOSE_PROFILES` | Geschützt | Profilwahl ändert den Dienstumfang; expliziter Betreiberschritt. |
+| `weboverlay`: `SETTINGS_EDITOR_ENABLED`, `SETTINGS_EDITOR_ORIGIN`, `WEB_CONTROL_ORIGIN` | Geschützt / nicht katalogisiert | Sicherheitsbootstrap-/Originwerte aus Compose-Interpolation; nicht über den Editor selbst änderbar. Änderung muss über Betreiberdatei erfolgen und verlangt Website-Neuerstellung. Origin-/CSRF-Schutz ist keine Authentifizierung. |
+| `weboverlay`: `EVSE_TLS_HOST` (aus `WEB_TLS_HOST` bzw. `WEB_BIND_ADDRESS`) | Durch `WEB_TLS_HOST` abgedeckt | Interne HTTPS-Containerumgebung, kein separater `.env`-Schlüssel; Profil-/Zertifikatsbetrieb erfordert Betreiberprüfung und Neuerstellung. |
+
+### Nicht-Env-Einstellungen
+
+Diese Felder gehören nicht zu einer Dienst-`.env`; ihre Ziele und Wirkungen
+sind deshalb separat ausgewiesen. Leere/NULL-Werte bleiben bewusst unbekannt.
+Speichern von Regelprofilen ist keine Moduswahl und aktiviert keine Automatik.
+
+| Bereich / Feld | Eingabe / Ziel | Wirkung und Grenze |
+|---|---|---|
+| Regelgrundlage `installation.phases` | Geprüfte Ladephasen (1–3 oder nicht festgelegt); `weboverlay/charging.json` im Settings-only-Mount | Stammdatum für spätere Regelung, keine automatische Erkennung oder Freigabe. |
+| Regelgrundlage `installation.meter_includes_wallbox` | Hauszähler enthält Wallbox (Ja/Nein/nicht festgelegt); gleicher Speicher | Quellenzuordnung, keine Messung oder Topologieannahme. |
+| Profil Manuell `manual.current_ma` | Vorlage 6–32 A, gespeichert als Integer mA | Nur Regelvorlage; startet/ändert keinen Ladevorgang. |
+| Profil PV `pv.max_import_w` | Netzbezugsgrenze 0–100000 W | Entwurf; kein Messwert oder aktivierter Regler. |
+| Profil PV `pv.max_current_ma` | Profilmaximum 6–32 A, Integer mA | Zusätzlich zu Geräte-/Installationsgrenzen; keine Freigabe. |
+| Profil PV `pv.adjust_seconds` | Verzögerung 0–3600 s | Nicht angewendet, solange kein Regler ausdrücklich aktiviert ist. |
+| Profil PV `pv.pause_seconds` | Pausenverzögerung 0–3600 s | Nicht angewendet; kein Laufzeitbefehl. |
+| Profil PV `pv.resume_seconds` | Wiederaufnahmeverzögerung 0–3600 s | Nicht angewendet; kein Laufzeitbefehl. |
+| Profil Benutzerdefiniert `custom.max_import_w` | Netzbezugsgrenze 0–100000 W | Eigenständige Entwurfsvorlage. |
+| Profil Benutzerdefiniert `custom.max_current_ma` | Profilmaximum 6–32 A, Integer mA | Keine Installation-/Gerätegrenze und keine Freigabe. |
+| Profil Benutzerdefiniert `custom.adjust_seconds` | Verzögerung 0–3600 s | Entwurf, nicht ausgeführte Regel. |
+| Profil Benutzerdefiniert `custom.pause_seconds` | Pausenverzögerung 0–3600 s | Entwurf, nicht ausgeführte Regel. |
+| Profil Benutzerdefiniert `custom.resume_seconds` | Wiederaufnahmeverzögerung 0–3600 s | Entwurf, nicht ausgeführte Regel. |
+| Profil Benutzerdefiniert `custom.pv_enabled` | PV-Grenze berücksichtigen: Ja/Nein/nicht festgelegt | Boolean-Vorlage; allein kein Aktivierungsauftrag. |
+| Profil Benutzerdefiniert `custom.use_schedule` | Zeitfenster anwenden: Ja/Nein/nicht festgelegt | Boolean-Vorlage; es läuft keine Zeitsteuerung. |
+| Profil Benutzerdefiniert `custom.weekdays[]` | Bis 7 eindeutige ISO-Wochentage 1–7 | Array der Tage, an denen Fenster beginnen. |
+| Profil Benutzerdefiniert `custom.windows[]` | Bis 16 eindeutige `{from,to}`-Paare HH:MM | Im selben JSON-Objekt; Ende vor Beginn bedeutet Folgetag. Keine Uhrzeitregelung in der Settings-Stufe. |
+| Profil Benutzerdefiniert `custom.outside_window` | `pause`, `manual` oder nicht festgelegt | Verhalten außerhalb der Fenster als Entwurf, keine Startfreigabe. |
+| Regelprofile `schema_version`, `timezone` | Fest `1` und `Europe/Vienna`; nicht editierbare Vertragsfelder | Mit den Profilen gespeichert; Versions-/Zeitbasis, keine eigenen Eingabefelder. |
+| Darstellung `evse-theme-v1` | Auswahl Hell/Dunkel; `localStorage` dieses Browsers | Browserlokal, kein Server-/`.env`-Speicher. Systemdarstellung entfernt den gespeicherten Override. Bleibt nach Reload im selben Browser erhalten. |
+| RFID-Karten: UID-Widerruf | UID nur temporär im Passwortfeld; expliziter POST `/api/esp32-control` als `revoke` | Firmware/NVS des ESP32 als Ziel; write-only, nicht in HTML/URL/Storage/Logs ausgeben. Kein `.env`- oder Profilfeld. Anlernen/Abbrechen sind ebenfalls explizite ESP32-Kommandos; Status/Kartenanzahl kommen aus frischer Inspektion. Hardwarewirkung ist nicht durch den PHP-Settings-Test belegt. |
+
+**Prüfzuordnung:** Regelprofile und Theme werden im echten Browsertest
+`tests/stack/settings-input-browser.cjs` am isolierten PHP-Testserver gespeichert
+und erneut geladen; der Theme-Override wird zusätzlich browserlokal nach Page
+Reload geprüft. RFID ist kein Teil dieses PHP-Fixtures. Den bestehenden
+synthetischen UI-/Transportnachweis ohne ESP32-/Hardwarezugriff enthält
+`rasppi/weboverlay/tests/esp32-browser.cjs` (insbesondere UID-Redaktion,
+Widerruf, Anlernen und explizite Kommandogrenzen); dies ist kein realer
+Firmware-/NVS-Nachweis.
+
+### Quellen und Audit
+
+- Compose-Quelle: `rasppi/compose.yaml`, `rasppi/wallbox/compose.yaml` und
+  `compose.auth.yaml`, `rasppi/storage/compose.yaml` samt `compose.auth.yaml`,
+  `rasppi/weboverlay/compose.yaml`, `compose.auth.yaml` und
+  `compose.history.yaml`. `compose.*-test.yaml`/Fixture-Dateien sind
+  Testdienste, keine freizugebenden Betriebsdienste.
+- Schema und Einstufung: `rasppi/weboverlay/php/EnvSettingsCatalog.php`;
+  Eingaben/Labels/Beispiele und secret-/readonly-Verhalten:
+  `rasppi/weboverlay/static/env-settings.js`;
+  HTTP-/Origin-/CSRF-Grenzen: `EnvSettingsHttp.php`;
+  Speichern, Revision, Secretredaktion, atomarer Austausch und fehlende
+  Laufzeitanwendung: `EnvSettingsStore.php` sowie `SETUP.md`,
+  Abschnitt „Settings: echte Env-Dateibearbeitung …“.
+- Automatisierte Prüfnachweise im Checkout: `rasppi/weboverlay/tests/env-settings.php`
+  prüft Katalog/Dienstgrenzen, Schema- und Related-Validierung, Secretredaktion,
+  Schreibschutz, Konflikte/Locks, atomare Dateien, Fehler-/Symlinkfälle und
+  Wegwerfdateien. `tests/settings-provision.php` prüft die isolierte
+  Einrichtung. `tests/env-settings.php` selbst ist ausdrücklich Docker-only.
+  Diese Quellen belegen Testabdeckung, nicht dass diese Prüfung in dieser
+  Arbeitsphase ausgeführt wurde.
+
+#### Ausgeführte Modellprüfung und Grenzen
+
+Der Lauf `bash tests/stack/settings-model.sh <Webruntime-Image> <Browser-Image>`
+prüft die Matrix anhand des tatsächlichen PHP-Katalogs und der Interpolationen
+in acht produktiven Compose-Dateien. Ergebnis: 94 Einstufungen, darunter 71
+bearbeitbare Felder (UART 9, Wallbox 15, Storage 22, Web 25). Ein Chromium-Browser
+auf einer internen Docker-Bridge ohne Hostport füllte jedes dieser Felder mit
+synthetischen Werten und speicherte über das echte PHP-Formular. Die echte
+HTTP-Antwort und der erneute GET hatten dieselbe Revision; geheime Werte erschienen
+in keiner Antwort und nach dem Laden auch nicht im Eingabefeld.
+
+Geprüft wurde danach für **jeden Schlüssel** der erwartete Wert im aufgelösten
+Compose-Modell aus derselben gespeicherten Dienstdatei. Dazu gehören z. B.
+Hostport, Gerätezuordnung, TLS-Hostname und DB-Netzname statt nur der gleichnamigen
+Umgebungsvariable. Für History-DB-Felder gilt das History-Overlay, für die alte
+HOUSE-Quellkennung muss der vorrangige neue Schlüssel leer sein. Die benannte
+Fixture prüft keine produktive Neuerstellung oder Hardwarewirkung. Insbesondere setzt das Web-History-
+Overlay `WEB_HISTORY_ENABLED=1` unabhängig vom Wert der Dienstdatei; Schalter
+allein richten weder externe Netze, Secretmounts noch Datenbankschemas ein.
