@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 04:49 (Europe/Vienna)
+
+- Unabhängige Gesamtprüfung nach der Textkorrektur auf `fc9c6bd` bestanden.
+  Anforderungsmatrix, überprüfte Logik und Grenzen in
+  `docs/abschlusspruefung.md`. Die Bereitstellung und getrennte Verifikation
+  des Gesamt-PR sind der nachgelagerte Übergabeschritt.
+
 ## 2026-12-01 04:45 (Europe/Vienna)
 
 - Gesamttest auf `1314cf2`: alle 13 Jobs der sechs Workflows bestanden,
