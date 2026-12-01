@@ -94,11 +94,7 @@
     return result;
   }
   function presentFreshness(view) {
-    const v = view.values, e = view.envelope;
-    return {
-      freshness: v ? `${number(view.remaining / 1000, 1)} s` : '—',
-      age: v && finite(e.age_seconds) ? `${number(e.age_seconds + Math.max(0, e.fresh_for_seconds - view.remaining / 1000))} s` : '—'
-    };
+    return { freshness: view.values ? `${number(view.remaining / 1000, 1)} s` : '—' };
   }
   function present(view) { return { ...presentStatic(view), ...presentFreshness(view) }; }
   function createRenderer({ document, charts, formatStatic = presentStatic }) {
@@ -106,7 +102,7 @@
     // Page routes load separate static documents. Diagramme owns the warning
     // and plots, but no wallbox reading panel; only Diagnose owns timing fields.
     const readings = !!document.getElementById('status');
-    const timing = !!document.getElementById('freshness') || !!document.getElementById('age');
+    const timing = !!document.getElementById('freshness');
     const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
     const warning = document.getElementById('wallbox-warning');
     const write = values => {

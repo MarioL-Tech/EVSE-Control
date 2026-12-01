@@ -74,6 +74,13 @@ try {
     check($cache->snapshot()['fetched_at'] !== $s['fetched_at']);
     $cache->failure(); check($cache->snapshot()['status'] === 'read_error' && $cache->snapshot()['power_w'] === null);
     $cache->success(0); check($cache->snapshot()['power_w'] === 0.0);
+    // Both reads are later than the sample/worker heartbeat. Only the first
+    // reader's persisted observation exposes the intervening backwards jump.
+    $wall += 1; $mono += 1;
+    check($make()->snapshot()['status'] === 'live');
+    $wall -= 0.5;
+    check($make()->snapshot()['status'] === 'clock_error');
+    $cache->success(0);
     $wall -= 1; check($make()->snapshot()['status'] === 'clock_error');
     $wall += 2; $mono += 1; check($make()->snapshot()['status'] === 'clock_error');
     $cache->success(-9); check($cache->snapshot()['power_w'] === -9.0);

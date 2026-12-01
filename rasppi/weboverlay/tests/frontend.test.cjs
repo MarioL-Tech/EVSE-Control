@@ -151,7 +151,8 @@ test('Others may have independently known socket connection without invented cha
 test('all nonlive statuses mask telemetry, even if a payload contains old values', () => {
   for (const status of ['waiting', 'offline', 'stale', 'clock_error', 'invalid', 'read_error']) {
     const { state } = setup(); state.receive(state.begin(), live({ status })); const p = present(state.snapshot());
-    for (const key of ['power', 'energy', 'limit', 'current-0', 'voltage-2', 'lock', 'wallbox-error', 'charging-state', 'charging-raw', 'age']) assert.equal(p[key], '—');
+    for (const key of ['power', 'energy', 'limit', 'current-0', 'voltage-2', 'lock', 'wallbox-error', 'charging-state', 'charging-raw', 'freshness']) assert.equal(p[key], '—');
+    assert(!Object.hasOwn(p, 'age'), 'No numeric age presentation');
     for (const key of ['plugged', 'charging', 'below']) assert.equal(p[key], 'Unbekannt');
   }
 });
@@ -219,7 +220,7 @@ test('unchanged freshness ticks cache static presentation but keep every chart/l
   assert.equal(r.staticCalls, 1);
   assert.equal(r.chartViews.length, 101);
   assert.ok(r.writes.length > 0, 'countdown remains active');
-  assert.ok(r.writes.every(([id, type]) => ['freshness', 'age'].includes(id) && type === 'text'));
+  assert.ok(r.writes.every(([id, type]) => id === 'freshness' && type === 'text'));
   assert.equal(r.elements.get('freshness').textContent, present(r.state.snapshot()).freshness);
   r.writes.length = 0; r.draw();
   assert.deepEqual(r.writes, [], 'identical tick writes neither text nor attributes');

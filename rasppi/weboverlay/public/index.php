@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/vendor/autoload.php';
-
 use EvseOverlay\SharedState;
 use EvseOverlay\StateStore;
 use EvseOverlay\SmartmeterCache;
@@ -49,6 +47,11 @@ $known = isset($pages[$path ?? '']) || in_array($path, ['/api/state', '/api/smar
     || isset($rootAssets[$path ?? ''])
     || ($asset !== null && isset($assets[$asset]));
 
+// Only API handlers use application classes. Keep the loader off the page,
+// shell-asset and liveness paths; neither HTTP policy nor routing changes.
+if (is_string($path) && str_starts_with($path, '/api/')) {
+    require dirname(__DIR__) . '/vendor/autoload.php';
+}
 if ($path === '/api/settings-env') {
     \EvseOverlay\EnvSettingsHttp::handle();
 }

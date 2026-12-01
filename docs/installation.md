@@ -1517,8 +1517,8 @@ werden nach Backend-Reconnect erst mit beiden Topics und gültiger Frische gezei
 Die **Checkboxen direkt am jeweiligen Diagramm** schalten dessen Kurven ein/aus.
 Die 16 Wallbox-Präferenzen gelten für die Kurven auf Diagramme und Diagnose,
 nicht für aktuelle Messwerte. Auch bei vollständig abgewählten Kurven bleiben
-Karte und Checkboxen zum Wiedereinschalten sichtbar. Der Datenstatus mit Verbindung,
-Frische und Messzeit steht auf Übersicht und Diagramme unten, auf Diagnose oben.
+Karte und Checkboxen zum Wiedereinschalten sichtbar. Die Diagnose zeigt oben
+Verbindung, Restgültigkeit und Messzeit; ein zusätzlicher Alterszähler entfällt.
 Aktive Fehlerwarnungen bleiben sichtbar. Periodentasten wählen Live/Stunde/Tag/Woche/Monat/Jahr/
 Zeitraum, der Datumswähler passt sich an. Die große Verlaufshinweiskarte entfällt;
 kurze Lade-/Fehler-/Unvollständigkeitsmeldungen bleiben erhalten.

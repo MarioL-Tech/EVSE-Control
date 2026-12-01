@@ -1,1 +1,1 @@
-Gesamtprüfung: eindeutiger Archivzeitraum und PWA v33; beide GUI-Durchgänge und die erweiterte Steuerungs-/PTY-Kette.
+Gesamtprüfung: API-spezifischer PHP-Bootstrap, Diagnose ohne Alterszähler, vollständige PHP-Pfadprüfung und PWA v34.

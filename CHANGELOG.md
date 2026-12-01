@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-01 03:24 (Europe/Vienna)
+
+- PHP-Router lädt Composer nicht mehr für statische Dokumente, Assets und
+  Liveness; APIs behalten den Loader. Vier frische PHP-Aufrufe und ein
+  netzloser HTTP-Test prüfen Antwortbytes, Typen, Header und Weiterleitung.
+- PHP-Quellprüfung in drei Bereichen dokumentiert. Die vermutete Einsparung
+  im Smartmeter-Cache wurde **nicht** übernommen: Ein gezielter Gegenversuch
+  verlor sonst den Zeitrücksprung zwischen zwei Lesern (82 Prüffälle mit
+  Originalcode bestanden).
+- Diagnose zeigt keine doppelte Altersangabe mehr; Messzeit, Restgültigkeit
+  und Frischeprüfung bleiben. 58 Kalender-/Frontendfälle und separater
+  PWA-Generationswechsel auf Shell v34 im Testcontainer bestanden.
+
 ## 2026-12-01 03:16 (Europe/Vienna)
 
 - Unabhängige Sichtprüfung fand im Stundenarchiv zwei mehrdeutige numerische

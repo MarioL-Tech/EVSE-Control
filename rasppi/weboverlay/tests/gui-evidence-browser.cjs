@@ -146,7 +146,11 @@ async function layout(page) {
   // Check visible UI, not source strings: late polling, error and restored
   // states used to reintroduce deleted text after the initial render.
   const main = await page.locator('main').innerText();
-  assert.doesNotMatch(main, /Auftragsdetails und Grenzen|Abruf(?:s)?alter\s*[:\d]/i);
+  assert.doesNotMatch(main, /Auftragsdetails und Grenzen|Messwertalter|Abruf(?:s)?alter\s*[:\d]/i);
+  if (new URL(page.url()).pathname === '/diagnose') {
+    assert.equal(await page.locator('#age').count(), 0);
+    assert.equal(await page.locator('#timestamp, #freshness').count(), 2);
+  }
   if (new URL(page.url()).pathname === '/diagramme') {
     assert.doesNotMatch(main, /Aktuelle Wallbox-Messdaten|Aktueller HTTP-Abruf|Aktuelle Netzaustauschleistung|\b[\d.,]+\s+(?:Messwerte|Messpunkte)\b/i);
   }
