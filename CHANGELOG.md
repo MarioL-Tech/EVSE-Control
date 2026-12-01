@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 05:14 (Europe/Vienna)
+
+- G5 unabhängig bestätigt: genau ein offener, nicht als Draft markierter
+  Gesamt-PR #75 nach G4. 77 erwartete Dateien und 13 erfolgreiche PR-Checks
+  auf `80dae36`. Die Checkliste dokumentiert damit alle 28 Abnahmen im
+  hardwarefreien Umfang. Kein Merge, Flash oder Deployment.
+
 ## 2026-12-01 04:49 (Europe/Vienna)
 
 - Unabhängige Gesamtprüfung nach der Textkorrektur auf `fc9c6bd` bestanden.
