@@ -749,6 +749,64 @@ Feste Enginestatuscodes: `awaiting_activation`, `manual`, `manual_override`,
 - Der Owner meldet die ausgewertete Plan-ID mit dem zugehörigen Reglerstatus,
   nicht eine zwischenzeitlich eingetroffene, noch nicht verarbeitete HTTP-Absicht.
 
+### Weboverlay: Entwurfsentscheidung
+
+[Die beiden statischen Entwürfe](docs/web-entwuerfe.html) zeigen dieselben
+Beispieldaten, keine Livewerte. A priorisiert Ladeleistung und Flussrichtung,
+B erleichtert den Vergleich vieler Zahlen. **A für Orientierung und Bedienung,
+B für Messwertlisten.** Im bisherigen Dashboard lagen bei 390 px die Aktionen
+unter vier Messkarten und drei großen Modusschaltern. Das neue Layout soll
+den Weg zu Status und Stop verkürzen, ohne zusätzliche Steuerwege einzubauen.
+
+| Situation | Was erkennbar sein muss | Sichere nächste Aktion |
+| --- | --- | --- |
+| Laden | Modus, gemessene Leistung und Limit getrennt | Weiter beobachten oder gezielt stoppen |
+| Pause | Pausengrund, keine Energie zum Fahrzeug vortäuschen | Frist bzw. ausreichendes Budget abwarten |
+| Daten fehlen | Betroffenen Messpfad markieren, keine Nullwerte erfinden | Zu Diagnose wechseln |
+| Unklarer Ausgang | Letzter Auftrag und unabhängige Messung, keine Erfolgsmeldung | Rücklesung prüfen, nicht automatisch erneut senden |
+
+**Gestaltungsregeln:** Petrol als Akzent, kontrastreiche Texte auf ruhigen
+Flächen, tabellarische Ziffern mit Einheit, eindeutige Titel und wiederkehrende
+Abstände. Touchziele mindestens 44 px hoch. Der erreichbare Stop bleibt die
+bestehende Aktion der Übersicht, kein Fernbefehl aus den Leseseiten. Nur
+frisch belegte Flussrichtungen animieren; bei reduzierter Bewegung statisch
+und bei Messlücken keine Richtung. Netzeinspeisung ist kein PV-Ertragswert.
+Die untere Mobilnavigation darf weder Tastaturfokus noch das Seitenende verdecken.
+
+Die Docker-Prüfung in `docs/web-entwuerfe.cjs` vergleicht Seiten, Zustände
+und Scrollpositionen. `docs/web-entwuerfe-vergleich.cjs` zeigt die jeweilige
+Produktübersicht im selben Testaufbau. Es werden ausschließlich synthetische
+HTTP-Antworten geliefert. Die statischen Entwürfe sind keine Bedienfreigabe.
+
+### Vorschau und Reglerbeobachtung
+
+**Vorschau:** `static/preview.js` arbeitet im Browser außerhalb des
+Speicherformulars. Es gibt keine MQTT-Verbindung, Lease, Aktivierung oder
+Schreibschnittstelle. Die Eingaben sind Kopien des lokalen Profilentwurfs und
+explizite Testgrenzen. Nur der Live-Eingang liest `/api/state` sowie bei
+PV-Bezug `/api/smartmeter`. Die simulierte Aufnahme verändert weder Quelle
+noch Budget. Frische, Uhr und eindeutige Beobachtungen begrenzen die Laufzeit
+der Daten. Bei einer Messlücke verfällt der simulierte Zustand.
+
+Die Vorschau bildet die Zielberechnung, Wiener Zeitfenster und Kandidatenfristen
+des Readers für ein hypothetisches, sofort folgendes Fahrzeug nach. Sie ist
+keine Simulation von Busbestätigung, Fehlerverriegelung oder Fahrzeugladeende.
+`tests/preview_vectors.cpp` im Reader erzeugt mit dem produktiven Engine-Code
+Eingaben und Erwartungen für `tests/preview-parity.cjs` im Weboverlay. Dazu
+kommen unabhängige Tagesverläufe im Engine-Test und Browserprüfungen mit
+abgefangenen Anfragen. Ein rechnerischer Zielstrom ist weder ein gesendeter
+Auftrag noch eine Messung.
+
+**Aktiver Regler:** Nur bei `inspect` ist in `automation` ein zusätzliches
+`decision` zulässig. Fehlend oder null bedeutet: keine aktuelle Berechnung
+verfügbar. Felder: `budget_w` (abgerundet) und `max_import_w` (beide null
+ohne PV-Grenze), `target_ma` (0 bedeutet Pause), `remaining_ms` (nur während
+einer laufenden Frist) und `valid_for_ms`. Gültigkeit höchstens bis zur
+nächsten Reglerauswertung, Quellgrenze oder Frist. Die Momentaufnahme ist
+an die vorhandene Bedienprüfung gekoppelt, nicht an einen neuen Abfragetakt.
+Der Browser zieht die Anfragedauer ab. Weder ein abgelaufener Countdown noch
+ein ACK hebt eine Sperre auf. Der Schreibkern bleibt unverändert.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien
@@ -839,7 +897,10 @@ Kein zweiter Besitzer dieser Radios; keine zusätzliche Freischalttaste.
 
 ### Ereignisse auf `window`
 
-* Eingang `evse:automation-observation`, Detail `{automation: object|null}`:
+* Eingang `evse:automation-observation`, Detail `{automation: object|null, started, limitIssue}`:
+  `started` enthält nur bei einer erfolgreichen Leseprüfung den lokalen
+  Anfragestart (Systemzeit und monotone Zeit); `limitIssue` trennt fehlende
+  Installations- und Hardwaregrenzen.
   Wallboxclient liefert bevorzugt `command.automation`, sonst
   `inspection.automation`. Exakt validierte Readerdaten; nicht das PHP-Flag
   `automation_available`. Fehlende/ungültige Erweiterung bedeutet Legacyreader:

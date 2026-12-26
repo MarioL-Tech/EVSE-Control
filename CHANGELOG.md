@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 06:10 (Europe/Vienna)
+
+- Die Vergleichsserie prüft den manuellen 10-A-Entwurf sowie Netzleistung
+  und Richtung vor der Aufnahme. Vorschau, Datenquellen und Gestaltungsentscheidung dokumentiert.
+
 ## 2026-12-26 06:08 (Europe/Vienna)
 
 - Im Designvergleich vor jeder Aufnahme auch auf die unabhängige

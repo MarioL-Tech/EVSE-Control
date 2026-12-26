@@ -168,6 +168,31 @@ Regelung. Die spätere bewusste Moduswahl erfasst diesen Entwurf als unveränder
 Snapshot. Gesamt-Codeheadd4d60ef besteht Web/Reader-/UART-/Firmware-Docker-CI;
 keine reale Schreibabnahme. Einzelheiten: [Modusvertrag](documentation.md#charging-profiles).
 
+#### Ladeprofil ohne Steuerung ausprobieren
+
+1. Unter **Settings → Ladeprofile** die Grundlage und die gewünschten Grenzen
+   und Wartezeiten eintragen. Platzhalter zählen nicht. Für die Vorschau ist
+   weder Speichern noch eine Reader-URL für die Automatik erforderlich.
+2. Unter **Vorschau des Entwurfs** PV oder Benutzerdefiniert wählen. Als Eingang
+   **Eigene Testwerte** auswählen. Geräte- und Installationsstrom sind hier
+   lokale Annahmen, keine ermittelten Freigaben. Spannung und gegebenenfalls
+   Netzleistung (Bezug positiv, Einspeisung negativ) sowie den tatsächlich darin
+   enthaltenen Wallboxanteil angeben.
+3. **Rechenbeispiel, keine Standortvorgabe:** Drei Phasen à 230 V,
+   500 W erlaubter Bezug, 6.400 W Einspeisung, Wallboxanteil 0 W und alle
+   Stromgrenzen mindestens 10 A ergeben 6.900 W Budget und 10 A Ziel.
+   Die simulierte Wiederaufnahme wartet die eingestellte Frist ab.
+4. **Livewerte lesen** verwendet stattdessen die vorhandenen Messungen, bei
+   Bedarf auch den Hauszähler. Das geht ohne Fahrzeug, wenn z. B. die nötigen
+   Spannungen vorliegen. Die Vorschau unterstellt ein ladebereites Fahrzeug,
+   keine real beobachtete Aufnahme. Mit **Aus** beenden.
+
+Die Vorschau steuert nichts und hält auch keine schon laufende Regelung an.
+Tabwechsel in den Hintergrund oder Neuladen beendet die Vorschau. Die echte
+Moduswahl erfolgt ausschließlich auf der Übersicht. Bei einem Update zuerst
+das Weboverlay und dann den Reader aktualisieren: ältere Webversionen kennen
+die erweiterte Antwort auf die Bedienprüfung nicht.
+
 #### Optionalen Hintergrundregler vorbereiten
 
 **Erst nach erfolgreicher Softwareprüfung und eigener Schreibfreigabe aktivieren.**
@@ -183,8 +208,8 @@ bisherigen Compose-Auswahl neu erstellen; ein bloßer Restart übernimmt keine
 neue Umgebung. Für ein Softwareupdate die passenden Images bauen und bisherige
 Auth-/History-/HTTPS-Auswahl beibehalten. Website und Reader bleiben getrennt.
 Unter **Settings → Ladeprofile** die tatsächliche Ladephasenzahl und, bei PV,
-den Hauszähler-Wallbox-Einschluss angeben. Beides ist noch beim Betreiber angefragt:
-nichts raten. W/A-Grenzen und Anpassungs-/Pause-/Wiederaufnahmeverzögerungen
+den Hauszähler-Wallbox-Einschluss angeben. Die eingestellte Phasenzahl anhand
+der Phasenströme bestätigen. W/A-Grenzen und Anpassungs-/Pause-/Wiederaufnahmeverzögerungen
 bewusst eintragen. Fehlende Pflichtwerte verhindern die jeweilige Aktivierung.
 Custom benötigt zusätzlich explizite Zeit-/PV-Schalter und bei Zeitsteuerung
 Wochentage, Zeitfenster und Verhalten außerhalb. Erst danach bewusst die

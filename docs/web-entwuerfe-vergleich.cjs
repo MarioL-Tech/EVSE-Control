@@ -36,6 +36,7 @@ const origin = 'http://127.0.0.1:8080';
         if (path === '/api/smartmeter') return send({...api,power_w:live?(paused?-1380:-140):null,fetched_at:now});
         const id='a'.repeat(32), revision='c'.repeat(64), guard='b'.repeat(32);
         const activation={id,guard,mode:failed?'manual':'pv'};
+        if (path === '/api/charging-settings') return send({schema_version:1,status:'ok',config:{manual:{current_ma:10000}}});
         if (path === '/api/charging-mode') return send({schema_version:1,status:'ok',csrf:revision,mode_revision:null,
           config_revision:revision,activation,required:[],automation_available:true,semantics:'activation_requested'});
         if (path === '/api/wallbox-control') return send({status:'ok',csrf:revision,command_sent:false,command:null,
@@ -60,6 +61,10 @@ const origin = 'http://127.0.0.1:8080';
           state==='fehlt'?'Unbekannt':state==='pause'?'Nein':'Ja');
         await page.waitForFunction(expected => document.querySelector('#grid-status').textContent === expected,
           state==='fehlt'?'Veraltet':'Live');
+        await page.waitForFunction(() => document.getElementById('control-draft').textContent === '10 A');
+        assert.equal(await page.locator('#grid-power').innerText(),
+          state==='fehlt'?'—':state==='pause'?'-1,38 kW':'-0,14 kW');
+        assert.equal(await page.locator('#grid-direction').innerText(), state==='fehlt'?'Unbekannt':'Einspeisung');
         await page.waitForFunction(expected => document.querySelector('#control-mode-'+expected).checked,
           state==='fehler'?'manual':'pv');
         if (state==='laden' || state==='pause') await page.locator('#regulation').waitFor();

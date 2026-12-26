@@ -51,6 +51,11 @@ steht die Diebstahlsicherung mobil unter den Wallbox-Aktionen, auf breiten
 Bildschirmen daneben. Aktivieren/Deaktivieren setzt das **Servoziel**; es gibt
 keinen Sensor für die mechanische Position. Der mobile Themeschalter sitzt im Kopf.
 
+**Ohne Schalten ausprobieren:** Unter Settings → Ladeprofile lässt sich der
+[aktuelle Entwurf simulieren](SETUP.md#ladeprofil-ohne-steuerung-ausprobieren).
+Eigene Testwerte oder frische Messungen zeigen das rechnerische Potenzial
+auch ohne Fahrzeug. Die Vorschau verändert keinen bereits laufenden Modus.
+
 **PV-Regelung** nutzt die frische Haus-Netzleistung und die erlaubte Bezugsgrenze;
 **Benutzerdefiniert** verwendet das konfigurierte Profil, optional Zeitfenster und PV.
 [Ladeprofile und technische Voraussetzungen](SETUP.md#optionalen-hintergrundregler-vorbereiten)
