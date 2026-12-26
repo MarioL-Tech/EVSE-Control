@@ -681,8 +681,8 @@ nur über bewussten read-only-Einzelmount aus
 [UART-Anleitung](rasppi/README.uart.md) einbinden. Keine vorhandenen Secrets
 kopieren/anzeigen, keinen anonymen zweiten Broker oder öffentlichen Zugriff.
 
-Übersicht → Manuell → **Diebstahlsicherung**: mobil unter den Wallbox-Aktionen,
-bei breitem Layout daneben. Der **Schlossknopf** fordert das entgegengesetzte
+Übersicht → Manuell → **Diebstahlsicherung** unter den Wallbox-Aktionen:
+Der **Schlossknopf** fordert das entgegengesetzte
 Servoziel an; ohne frisches bekanntes Ziel ist er gesperrt.
 Die Zustandsanzeige stammt von der frischen Gateway-Rückmeldung, nicht vom Antippen.
 Settings: 30-s-Anlernfenster/eine frische Karte, Abbrechen, Kartenanzahl und
@@ -1457,13 +1457,17 @@ Die vier Navigationseinträge erscheinen in dieser Reihenfolge:
 
 1. **Übersicht `/`**: Wirkleistung, Fahrzeug, Sessionenergie, Limit, Moduswahl,
    Wallbox-Bedienung und in Manuell das ESP32-Servoziel. Anforderung, ACK und
-   tatsächliche Ladung unterscheiden: Das Auftragsergebnis steht bei der Bedienung,
-   der beobachtete Ladezustand auf der Fahrzeugkarte. Phasen und Haus-Netzleistung
+   tatsächliche Ladung unterscheiden: Stop-Rückmeldungen und unklare Ausgänge
+   stehen oben bei **Stop**, andere Ergebnisse bei der Bedienung. Die Fahrzeugkarte
+   zeigt den beobachteten Ladezustand. Phasen und Haus-Netzleistung
    folgen unter den Bedienelementen.
 2. **Diagramme `/diagramme`**: Zeitraum wählen, dann Haus-Netzleistung und
    elektrische Wallbox-Kurven (Leistung, Ströme/Limit, Spannungen, Sessionenergie).
-3. **Diagnose `/diagnose`**: zuerst Frische und Verbindung, dann **Wallbox-Diagnose**
-   mit Rohwerten und **Datenprotokoll**, darunter Zeitwahl und Zustandskurven.
+   Auf die Kurve tippen oder das Diagramm mit Tab fokussieren und mit ←/→
+   erkunden. Pos1/Ende springen an die Ränder, Esc schließt die Wertanzeige.
+3. **Diagnose `/diagnose`**: Frische, Verbindung, Zeitstempel und Lesefehler,
+   dann **Wallbox-Diagnose**, **Phasenmessung** und **Stromlimit prüfen**.
+   Darunter folgen Zeitwahl und Zustandskurven.
    Rein lesend: kein Start/Stop, RFID-Auftrag oder zusätzlicher Steuer-Inspect.
 4. **Settings `/einstellungen`**: Ladeprofile, RFID-Karten, Dienstkonfiguration
    und Darstellung. Die vier Dienste stehen einzeln in geschlossenen Listen.
@@ -1473,9 +1477,10 @@ Die vier Navigationseinträge erscheinen in dieser Reihenfolge:
    sichert den Profilentwurf; „.env speichern“ ändert nur die gewählte Dienstdatei.
    RFID-Anlernen und Widerrufen sind dagegen ausdrückliche Geräteaktionen.
 
-Mobil sitzen Navigation und Themeschalter im Kopf, ohne schwebenden Schalter vor
-den Aktionen. **Systemdarstellung verwenden** in Settings löscht nur die lokale
-Hell-/Dunkelwahl. Der alte GET-Link `/wallbox` führt auf die Übersicht.
+Auf schmalen Bildschirmen bis 740 CSS-Pixel sitzt die Navigation am unteren
+Bildrand, der Themeschalter bleibt oben. **Systemdarstellung verwenden** in
+Settings löscht nur die lokale Hell-/Dunkelwahl. Der alte GET-Link
+`/wallbox` führt auf die Übersicht.
 
 <details><summary>Historische Design- und Browserprüfungen (nicht das heutige Layout)</summary>
 

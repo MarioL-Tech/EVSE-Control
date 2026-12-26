@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 07:13 (Europe/Vienna)
+
+- Anleitungen für untere Navigation, Stop-Rückmeldung, Messwertauswahl,
+  Schloss und Diagnose an die tatsächlichen Ansichten angepasst. Prüfmatrix
+  um Bedienwege, durchgängigen Reglerpfad und Offlinegrenzen ergänzt.
+
 ## 2026-12-26 07:08 (Europe/Vienna)
 
 - Verspätetes ESP32-Skript im Test asynchron zulassen, simulierten
