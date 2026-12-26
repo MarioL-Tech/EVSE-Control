@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 06:33 (Europe/Vienna)
+
+- Fälligen Schutz-Stop bei Messausfall nicht durch Anzeige-Inspect
+  verdrängen lassen. PTY-Fall: Inspect während ausgefallener Spannungsmessung.
+
 ## 2026-12-26 06:30 (Europe/Vienna)
 
 - Stop-Rückmeldung direkt beim Knopf, Pausengründe aus dem Reader und

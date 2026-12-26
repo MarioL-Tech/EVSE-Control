@@ -814,6 +814,12 @@ Das optionale Feld `decision.reason` unterscheidet `current` (positives Ziel),
 `budget` (Budget unter 6 A) und `schedule` (Zeitfenster geschlossen, Vorrang
 auch bei gleichzeitig niedrigem Budget). Fehlt das Feld, keinen Grund ableiten.
 
+Bei fehlender Messgrundlage hat ein bereits fälliger Schutz-Stop auf
+verbundenem Bus außerhalb einer nötigen Transportwiederherstellung Vorrang
+vor passiver Bedienprüfung. Diese behält ihre ursprüngliche Frist. Die
+Prüfung darf weder ein Schreibticket erzeugen noch dessen Gültigkeit
+verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

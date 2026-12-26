@@ -60,6 +60,7 @@ class Fixture:
         self.hold_cap = False
         self.timeout_s = 65535
         self.gate_poll = threading.Event()
+        self.voltage_gap = False
         self.gate_after_effective = False
         self.at_frame = threading.Event()
         self.published = threading.Event()
@@ -141,7 +142,7 @@ class Fixture:
                             if address == 0x4008:
                                 words = [0] * 24
                                 state = 4 if self.running else 1
-                                decivolts = 2300
+                                decivolts = 0 if self.voltage_gap else 2300
                                 if self.preflight_state is not None:
                                     check(self.reads[-2][1] == 0x4006, "changed ordinary poll instead of Start preflight")
                                     state, decivolts = self.preflight_state
@@ -558,6 +559,22 @@ def run(binary, directory):
         check(f.command("stop")["status"] == "acknowledged", "manual recovery failed")
         f.arm()
         wait(lambda: f.running and f.effective == 6000, "fresh activation after manual Stop failed")
+        # A queued display Inspect on the first invalid voltage sample must
+        # neither take the protection slot nor trigger a second Stop.
+        before_gap = len(f.writes)
+        def lose_voltage():
+            with f.lock:
+                f.voltage_gap = True
+                f.gate_poll.set()
+        reply = f.command(queue_at=lose_voltage)
+        check(reply["status"] == "ok" and reply["automation"]["decision"] is None,
+              "Inspect lost or decision invented during voltage gap")
+        with f.lock:
+            check([frame for _, frame in f.writes[before_gap:]] == [bytes.fromhex("090641050001")],
+                  "Inspect overtook protective Stop on missing voltage")
+            check(not f.running, "protection did not stop the fixture")
+            f.voltage_gap = False
+        wait(lambda: f.running and f.effective == 6000, "no release after voltage recovery")
         f.broker.stop()
         with f.lock:
             before_protection = len(f.writes)

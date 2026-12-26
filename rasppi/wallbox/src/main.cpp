@@ -373,10 +373,12 @@ int run(const Options &o) {
             // Accepted manual intent must win even when a blocking automatic
             // operation lets its transport deadline expire before take().
             if (control.consume_manual_override()) { engine.manual_override(); rotate_guard(); }
-            // A passive Inspect may wait one poll, but must not consume a
-            // one-shot protection ticket. An accepted manual write still
-            // wins, including when it arrives during autonomous preflight.
-            const bool protection = action && (action->clock_protection || action->limit_protection);
+            // A passive Inspect may wait one poll. It must neither consume a
+            // one-shot ticket nor postpone a due Stop on measurement loss.
+            // Manual intent still wins, including during autonomous preflight.
+            const bool protection = action && (action->clock_protection || action->limit_protection ||
+                (action->operation == Operation::Stop && engine.status() == Status::SourceUnavailable &&
+                 connected && !recovery_required));
             // Idle work only: leave the first dispatch to the due cap refresh
             // and never take an automation ticket. Reserve enough time to begin
             // the exchange; every response is bounded by the next poll below.
