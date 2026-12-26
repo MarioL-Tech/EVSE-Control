@@ -145,6 +145,58 @@ private:
     int flags_;
 };
 
+// Owner thread only. A cancelled diagnostic must not revoke the lease of a
+// queued Stop. Return false only for an actual bus failure, as for Inspect.
+bool diagnose(modbus_t *ctx, int timeout_ms, const wallbox::ControlChannel &control,
+              const wallbox::ControlRequest &command, wallbox::WriteClock::time_point next_poll,
+              const std::optional<wallbox::CurrentAttempt> &last, wallbox::ControlReply &reply) {
+    using namespace wallbox;
+    const auto deadline = std::min(command.deadline, next_poll);
+    const auto cancelled = [&] {
+        return stopped || !control.matches_session(command.session) || control.manual_pending();
+    };
+    const auto interrupted = [&] {
+        reply.status = "busy";
+        reply.reason = "busy";
+        return true;
+    };
+    Diagnostics data;
+    std::optional<std::uint32_t> firmware, maximum;
+    std::array<std::uint16_t, 4> words{};
+    const auto pair = [&](int offset) {
+        return (static_cast<std::uint32_t>(words[offset]) << 16) | words[offset + 1];
+    };
+    // ABB Terra AC v1.7: 4020 is the readback; never access write-only 4106/4100.
+    struct Block { int address, count; };
+    for (const auto block : {Block{0x4004, 4}, Block{0x400E, 2}, Block{0x4020, 1}}) {
+        if (cancelled()) return interrupted();
+        // Never shorten the configured response timeout: even a valid slow
+        // reply would then look like a bus loss and revoke a queued Stop.
+        if (WriteClock::now() + std::chrono::milliseconds(timeout_ms) > deadline) return interrupted();
+        if (modbus_set_response_timeout(ctx, timeout_ms / 1000, (timeout_ms % 1000) * 1000) != 0) return false;
+        const int count = modbus_read_registers(ctx, block.address, block.count, words.data());
+        if (count != block.count) {
+            // A valid illegal-address exception for optional data means
+            // unsupported, not zero. Never continue after a transport error.
+            if (count == -1 && errno == EMBXILADD && block.address != 0x4004) continue;
+            return false;
+        }
+        if (block.address == 0x4004) {
+            firmware = pair(0);
+            maximum = pair(2);
+        } else if (block.address == 0x400E) data.effective_ma = pair(0);
+        else data.timeout_s = words[0];
+    }
+    if (cancelled() || WriteClock::now() >= deadline) return interrupted();
+    data.last = last;
+    reply.firmware_raw = firmware;
+    reply.hardware_max_ma = maximum;
+    reply.diagnostics = data;
+    reply.status = "ok";
+    reply.reason = "read_only_inspection";
+    return true;
+}
+
 int run(const Options &o) {
     using namespace wallbox::automation;
     const auto monotonic = [] { return std::chrono::duration<double>(wallbox::WriteClock::now().time_since_epoch()).count(); };
@@ -192,6 +244,13 @@ int run(const Options &o) {
     std::optional<std::string> last_success;
     int result = 0;
     bool recovery_required = false;
+    // Keep only actual FC16 send attempts, across core/session replacement.
+    // FC06 and unsent preflights cannot replace the last requested limit.
+    std::optional<wallbox::CurrentAttempt> last_current;
+    const auto remember = [&](const wallbox::WriteResult &r, std::uint32_t ma, wallbox::CurrentSource source) {
+        if (r.current_attempt_at)
+            last_current = wallbox::CurrentAttempt{ma, source, r.acknowledged, *r.current_attempt_at};
+    };
     std::optional<int> hardware_max_ma;
     double hardware_at = -1;
     while (!stopped) {
@@ -302,9 +361,9 @@ int run(const Options &o) {
             }
             return a;
         };
-        // One control action per poll interval, never an unbounded drain that
-        // starves telemetry. Network callbacks only enqueue; all serial I/O here.
-        bool handled = false, first_slot = true;
+        // At most one normal action and one optional diagnostic per interval.
+        // A completed diagnostic never occupies the dispatch slot for Inspect/Stop.
+        bool handled = false, diagnosed = false, first_slot = true;
         // Even a delayed telemetry poll gets one dispatch opportunity. Actual
         // writes/Inspect retain their own absolute deadlines; optional I/O
         // gets no such extension. No action drains the queue across polls.
@@ -317,8 +376,13 @@ int run(const Options &o) {
             // one-shot protection ticket. An accepted manual write still
             // wins, including when it arrives during autonomous preflight.
             const bool protection = action && (action->clock_protection || action->limit_protection);
+            // Idle work only: leave the first dispatch to the due cap refresh
+            // and never take an automation ticket. Reserve enough time to begin
+            // the exchange; every response is bounded by the next poll below.
+            const bool idle = !diagnosed && !action && !(allow_refresh && source && connected && !recovery_required) &&
+                wallbox::WriteClock::now() + std::chrono::milliseconds(o.timeout_ms) <= next_poll;
             const auto command = handled || (protection && !control.manual_pending()) ?
-                std::optional<wallbox::ControlRequest>{} : control.take();
+                std::optional<wallbox::ControlRequest>{} : control.take(idle);
             if (!command) {
                 if (!handled && source && connected && !recovery_required) {
                     // Autonomous decisions use the current HTTP plan/causal
@@ -346,6 +410,8 @@ int run(const Options &o) {
                                 result = core.execute({op, static_cast<std::uint32_t>(action->target_ma), deadline},
                                     [&](const wallbox::Telemetry &v) { start_sample = v; });
                         } else result = core.execute({op, static_cast<std::uint32_t>(action->target_ma), deadline});
+                        remember(preparation ? *preparation : result, static_cast<std::uint32_t>(action->target_ma),
+                                 wallbox::CurrentSource::Automation);
                         const bool attempted = result.attempted || (preparation && preparation->attempted);
                         // Engine completion is aggregate evidence; a missing
                         // 0x400E observation does not erase the FC16 wire ACK.
@@ -374,9 +440,10 @@ int run(const Options &o) {
                 std::this_thread::sleep_until(std::min(next_poll, wallbox::WriteClock::now() + std::chrono::milliseconds(20)));
                 continue;
             }
-            handled = true;
+            if (command->operation == wallbox::ControlOperation::Diagnose) diagnosed = true;
+            else handled = true;
             if (action) { engine.complete(*action, {}); action.reset(); }
-            if (command->operation != wallbox::ControlOperation::Inspect) {
+            if (!wallbox::read_only(command->operation)) {
                 // Even an expired/recovery-blocked manual request cancels the
                 // causal epoch before eligibility and before any serial IO.
                 engine.manual_override(); rotate_guard();
@@ -421,6 +488,16 @@ int run(const Options &o) {
                     observe_disconnect();
                 }
                 (void)modbus_set_response_timeout(ctx.get(), o.timeout_ms / 1000, (o.timeout_ms % 1000) * 1000);
+            } else if (command->operation == wallbox::ControlOperation::Diagnose) {
+                if (recovery_required) {
+                    reply.reason = "fresh_inspection_required";
+                } else if (!diagnose(ctx.get(), o.timeout_ms, control, *command, next_poll, last_current, reply)) {
+                    reply.reason = "inspection_read_failed";
+                    control.invalidate_session();
+                    rotate_guard(); hardware_max_ma.reset();
+                    modbus_close(ctx.get()); connected = false;
+                    observe_disconnect();
+                }
             } else if (recovery_required) {
                 reply.status = "recovery_required"; reply.reason = "fresh_inspection_required";
             } else {
@@ -439,6 +516,8 @@ int run(const Options &o) {
                     reply.write = core.execute({operation, command->current_ma, command->deadline});
                 }
                 const auto &outcome = reply.write ? *reply.write : *reply.preparation;
+                remember(reply.preparation ? *reply.preparation : outcome, command->current_ma,
+                         wallbox::CurrentSource::Manual);
                 reply.status = wallbox::write_status_name(outcome.status);
                 reply.reason = outcome.reason;
                 reply.hardware_max_ma = outcome.hardware_max_ma;

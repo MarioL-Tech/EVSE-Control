@@ -39,6 +39,13 @@ void parser_tests() {
     check(inspect->id == id && inspect->session == "-" && inspect->lease == "-", "inspect identity");
     check(inspect->operation == ControlOperation::Inspect && inspect->current_ma == 0, "inspect fields");
     check(inspect->deadline == WriteClock::time_point{}, "parser does not assign deadline");
+    const auto diagnostic = parse_control_payload(payload("diagnose", "0", "-", "-"));
+    check(diagnostic && diagnostic->operation == ControlOperation::Diagnose && read_only(diagnostic->operation)
+          && diagnostic->session == "-" && diagnostic->lease == "-" && diagnostic->current_ma == 0,
+          "diagnose requires no lease and is passive");
+    rejected(payload("diagnose", "0", session, "-"));
+    rejected(payload("diagnose", "0", "-", lease));
+    rejected(payload("diagnose", "0"));
     for (const auto *operation : {"start", "set_current"}) {
         for (const auto current : {6000U, 6001U, 16000U, 31999U, 32000U}) {
             const auto request = parse_control_payload(payload(operation, std::to_string(current)));
@@ -60,6 +67,7 @@ void parser_tests() {
     for (const auto *current : {"1", "6000", "32000", "00", "000", "+0", "-0", "0\n", ""}) {
         rejected(payload("stop", current));
         rejected(payload("inspect", current, "-", "-"));
+        rejected(payload("diagnose", current, "-", "-"));
     }
     rejected(payload("inspect", "0", session, "-"));
     rejected(payload("inspect", "0", "-", lease));
@@ -95,6 +103,41 @@ void parser_tests() {
     check(std::string(control_operation_name(ControlOperation::Start)) == "start", "start name");
     check(std::string(control_operation_name(ControlOperation::Stop)) == "stop", "stop name");
     check(std::string(control_operation_name(static_cast<ControlOperation>(99))) == "invalid", "unknown enum name");
+}
+void diagnostics_tests() {
+    using namespace wallbox;
+    const auto request = *parse_control_payload(payload("diagnose", "0", "-", "-"));
+    ControlReply reply;
+    contains(serialize(request, reply, session, {}), "\"diagnostics\":null");
+    reply.status = "ok";
+    reply.reason = "read_only_inspection";
+    reply.diagnostics.emplace();
+    auto body = serialize(request, reply, session, {});
+    contains(body, "\"operation\":\"diagnose\",\"status\":\"ok\",\"reason\":\"read_only_inspection\"");
+    contains(body, "\"lease\":null,\"fresh_for_seconds\":0,\"read_only\":true");
+    contains(body, "\"write\":null,\"preparation\":null");
+    contains(body, "\"diagnostics\":{\"timeout_s\":null,\"effective_ma\":null,\"requested_ma\":null,"
+                   "\"source\":null,\"acknowledged\":null,\"age_s\":null}");
+    const auto start = WriteClock::time_point{};
+    auto &data = *reply.diagnostics;
+    data.timeout_s = UINT16_MAX;
+    data.effective_ma = UINT32_MAX;
+    data.last = CurrentAttempt{6000, CurrentSource::Automation, false, start};
+    check(diagnostics_json(data, start + std::chrono::milliseconds(2999)) ==
+        "{\"timeout_s\":65535,\"effective_ma\":4294967295,\"requested_ma\":6000,"
+        "\"source\":\"automation\",\"acknowledged\":false,\"age_s\":2}", "raw values and monotonic age");
+    data.timeout_s = 0;
+    data.effective_ma = 0;
+    data.last = CurrentAttempt{32000, CurrentSource::Manual, true, start};
+    contains(diagnostics_json(data, start), "\"timeout_s\":0,\"effective_ma\":0,\"requested_ma\":32000,"
+             "\"source\":\"manual\",\"acknowledged\":true,\"age_s\":0");
+    for (const auto op : {ControlOperation::Inspect, ControlOperation::SetCurrent, ControlOperation::Start, ControlOperation::Stop}) {
+        auto other = request;
+        other.operation = op;
+        check(serialize(other, reply, session, {}).find("diagnostics") == std::string::npos, "existing schema unchanged");
+    }
+    reply.status = "busy";
+    contains(serialize(request, reply, session, {}), "\"diagnostics\":null");
 }
 void json_tests() {
     using namespace wallbox;
@@ -196,6 +239,7 @@ void json_tests() {
 
 int main() {
     parser_tests();
+    diagnostics_tests();
     json_tests();
     std::cout << "control_channel_test: " << checks << " checks passed\n";
     return EXIT_SUCCESS;

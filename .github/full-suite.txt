@@ -1,1 +1,1 @@
-Gesamtprüfung: PWA v37, manuelle Bedienung, Rücklesung und fehlerhafte PTY-Bestätigungen.
+Gesamtprüfung: PWA v38 und rein lesende Stromlimit-Diagnose bis zum simulierten Modbus-Gerät.

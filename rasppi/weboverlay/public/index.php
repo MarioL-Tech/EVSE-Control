@@ -67,6 +67,9 @@ if ($path === '/api/charging-plan') {
 if ($path === '/api/wallbox-control') {
     \EvseOverlay\ControlHttp::handle();
 }
+if ($path === '/api/wallbox-diagnostics') {
+    \EvseOverlay\ControlHttp::handleDiagnostics();
+}
 if ($path === '/api/esp32-control') {
     \EvseOverlay\Esp32Http::handle();
 }

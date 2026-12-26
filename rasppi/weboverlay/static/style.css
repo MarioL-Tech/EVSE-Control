@@ -219,6 +219,12 @@ dd { margin: 0; text-align: right; font-weight: 550; font-variant-numeric: tabul
 .text-link:hover { text-decoration: underline; }
 .details-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
 .measurements { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); margin-top: 18px; }
+#limit-check { margin-top: 16px; }
+#limit-check .section-heading { margin: 0 0 12px; }
+#limit-status { color: var(--muted); font-size: .82rem; }
+#limit-check dt, #limit-check button { overflow-wrap: anywhere; min-width: 0; }
+#limit-check dd { flex-shrink: 0; max-width: 50%; }
+#diag-effective { color: var(--accent); }
 .facts { margin: 12px 0 0; }
 .facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .facts > div:last-child { border-bottom: 0; }

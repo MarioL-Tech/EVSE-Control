@@ -19,6 +19,7 @@ void unsent(const WriteResult &result, WriteStatus status, const char *reason) {
     check(result.status == status, "unexpected denial status");
     check(result.reason && std::strcmp(result.reason, reason) == 0, "unexpected denial reason");
     check(!result.attempted && !result.acknowledged, "denied request entered write call");
+    check(!result.current_attempt_at, "denied request invented an FC16 timestamp");
     check(result.transport_errno == 0, "validation denial has transport error");
     check(!result.hardware_max_ma && !result.effective_current_ma &&
           !result.charging_state_raw && !result.charging_observed,

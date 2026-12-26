@@ -49,6 +49,28 @@
         </article>
         <article class="card"><h2>Datenprotokoll</h2><dl class="facts timestamps"><div><dt>Letzte gültige Abfrage</dt><dd id="last-success">—</dd></div><div><dt>Lesefehler</dt><dd id="read-error">—</dd></div></dl></article>
       </section>
+      <section id="limit-check" class="card" aria-labelledby="limit-heading">
+        <div class="section-heading">
+          <h2 id="limit-heading">Stromlimit prüfen</h2>
+          <button type="button" id="read-limits">Werte auslesen</button>
+        </div>
+        <p id="limit-status" role="status">Einmalige Abfrage ohne Änderung der Stromvorgabe.</p>
+        <div id="limit-values" hidden>
+          <div class="details-grid">
+            <dl class="facts">
+              <div><dt>Zuletzt angefordert</dt><dd id="diag-request"></dd></div>
+              <div><dt>Wirksames Limit</dt><dd id="diag-effective"></dd></div>
+              <div><dt>Differenz zur Vorgabe</dt><dd id="diag-difference"></dd></div>
+            </dl>
+            <dl class="facts">
+              <div><dt>Geräteobergrenze</dt><dd id="diag-max"></dd></div>
+              <div><dt>Firmware (Rohwert)</dt><dd id="diag-firmware"></dd></div>
+              <div><dt>Kommunikations-Timeout</dt><dd id="diag-timeout"></dd></div>
+            </dl>
+          </div>
+          <p id="diag-source" class="notice"></p>
+        </div>
+      </section>
       <section class="history-section" aria-labelledby="history-heading">
         <div class="section-heading history-heading"><h2 id="history-heading">Zustandsverlauf</h2><button id="reset-display" type="button">Alle Diagnosekurven anzeigen</button></div>
         <div class="calendar-toolbar" role="group" aria-label="Kalenderhistorie">

@@ -98,6 +98,8 @@ class Simulator:
                     if function == 3:
                         if (address, count) == (0x4004, 4):
                             words = [0, 0x0107, 0, 16000]
+                        elif (address, count) == (0x4020, 1):
+                            words = [60]
                         elif (address, count) == (0x4006, 2):
                             words = [0, 16000]
                         elif (address, count) == (0x400E, 2):

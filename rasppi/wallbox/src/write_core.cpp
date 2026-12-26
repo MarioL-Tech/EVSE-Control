@@ -205,6 +205,7 @@ WriteResult WriteCore::execute(const WriteRequest &request,
         4, static_cast<std::uint8_t>(words[0] >> 8), static_cast<std::uint8_t>(words[0]),
         static_cast<std::uint8_t>(words[1] >> 8), static_cast<std::uint8_t>(words[1])};
     const int request_size = current ? 11 : 6;
+    if (current) result.current_attempt_at = now_();
     result.attempted = true;
     const int sent = modbus_send_raw_request(context_, frame.data(), request_size);
     int io_error = sent == -1 ? errno : EMBBADDATA;

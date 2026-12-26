@@ -43,6 +43,7 @@ struct WriteResult {
     WriteStatus status = WriteStatus::InvalidRequest;
     const char *reason = "invalid_request"; // Fixed labels, never raw input/errors.
     bool attempted = false; // Entered write call; transmission/effect may be unknown.
+    std::optional<WriteClock::time_point> current_attempt_at; // FC16 send only; process-local.
     bool acknowledged = false; // Valid protocol ACK, NOT proof of physical charging.
     // FC16 only: strict ACK plus timely effective-limit observation <= requested.
     // A failed/missing readback leaves this false without erasing the wire ACK.

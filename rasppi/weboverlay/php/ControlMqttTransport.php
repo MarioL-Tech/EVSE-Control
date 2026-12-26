@@ -69,21 +69,42 @@ final class ControlMqttTransport
             in_array($a->house, ['waiting', 'ok', 'transport_unavailable', 'invalid_response', 'disabled', 'clock_error', 'invalid_base'], true);
     }
 
+    private static function validDiagnostics(\stdClass $reply): bool
+    {
+        $d = $reply->diagnostics;
+        if ($reply->status !== 'ok') {
+            return $d === null && $reply->reason !== 'read_only_inspection' &&
+                in_array($reply->status, ['busy', 'rejected', 'unavailable', 'expired_not_sent', 'cancelled_not_sent'], true);
+        }
+        if ($reply->reason !== 'read_only_inspection' || !$d instanceof \stdClass ||
+            !self::keys($d, ['timeout_s', 'effective_ma', 'requested_ma', 'source', 'acknowledged', 'age_s']) ||
+            !self::uint($d->timeout_s) || $d->timeout_s > 65535 || !self::uint($d->effective_ma)) { return false; }
+        if ($d->requested_ma === null) {
+            return $d->source === null && $d->acknowledged === null && $d->age_s === null;
+        }
+        return is_int($d->requested_ma) && $d->requested_ma >= 6000 && $d->requested_ma <= 32000 &&
+            in_array($d->source, ['manual', 'automation'], true) && is_bool($d->acknowledged) &&
+            $d->age_s !== null && self::uint($d->age_s);
+    }
+
     /** Pure strict wire validator. Never returns raw/unrecognised result fields. */
     public static function validateResult(string $json, string $id, string $operation): ?\stdClass
     {
         try {
             if (strlen($json) > 4096 || !self::validId($id) ||
-                !in_array($operation, ['inspect', 'start', 'stop', 'set_current'], true)) { return null; }
+                !in_array($operation, ['inspect', 'diagnose', 'start', 'stop', 'set_current'], true)) { return null; }
+            $readOnly = $operation === 'inspect' || $operation === 'diagnose';
             $r = StrictJson::decode($json);
             if (!$r instanceof \stdClass || !self::keys($r, ['schema_version', 'id', 'operation', 'status',
                 'reason', 'session', 'lease', 'fresh_for_seconds', 'read_only', 'minimum_ma', 'software_max_ma',
                 'hardware_max_ma', 'installation_max_ma', 'effective_max_ma', 'firmware_raw', 'write', 'preparation',
-                ...(property_exists($r, 'automation') ? ['automation'] : [])]) ||
+                ...(property_exists($r, 'automation') ? ['automation'] : []),
+                ...($operation === 'diagnose' ? ['diagnostics'] : [])]) ||
                 !self::validAutomation($r->automation ?? null) ||
                 $r->schema_version !== 1 || $r->id !== $id || $r->operation !== $operation ||
                 !self::labels($r) || !self::validId($r->session) ||
-                $r->read_only !== ($operation === 'inspect') || $r->minimum_ma !== 6000 || $r->software_max_ma !== 32000) {
+                $r->read_only !== $readOnly || $r->minimum_ma !== 6000 || $r->software_max_ma !== 32000 ||
+                ($operation === 'diagnose' && !self::validDiagnostics($r))) {
                 return null;
             }
             if ($r->lease !== null) {
@@ -96,7 +117,7 @@ final class ControlMqttTransport
             foreach (['write', 'preparation'] as $field) {
                 $w = $r->$field;
                 if ($w === null) { continue; }
-                if ($operation === 'inspect' || !$w instanceof \stdClass ||
+                if ($readOnly || !$w instanceof \stdClass ||
                     !self::keys($w, ['status', 'reason', 'attempted', 'acknowledged', 'hardware_max_ma',
                         'effective_current_ma', 'charging_state_raw', 'charging_observed']) ||
                     !self::labels($w) || !is_bool($w->attempted) || !is_bool($w->acknowledged) ||
@@ -115,6 +136,18 @@ final class ControlMqttTransport
     /** command=null is inspection only; command shape is revalidated at this boundary. */
     public function exchange(?array $command = null): array
     {
+        return $this->run('inspect', $command);
+    }
+
+    public function diagnose(): ?\stdClass
+    {
+        $result = $this->run('diagnose', null);
+        $reply = $result['inspection'];
+        return $result['status'] === 'ok' && $reply?->status === 'ok' ? $reply : null;
+    }
+
+    private function run(string $operation, ?array $command): array
+    {
         $result = ['status' => 'unavailable', 'inspection' => null, 'command' => null, 'command_sent' => false];
         $client = null;
         try {
@@ -123,7 +156,6 @@ final class ControlMqttTransport
             // Reserve two seconds for the adapter's longest blocking socket read.
             $deadline = $started + 10;
             $id = bin2hex(random_bytes(16));
-            $operation = 'inspect';
             $topic = $this->config->prefix . '/control/result/' . $id;
             $acked = false; $reply = null; $published = false;
             $config = new Config($this->config->host, $this->config->port, $this->config->prefix,
@@ -156,11 +188,12 @@ final class ControlMqttTransport
                 $client->subscribe($topic, null, 0);
                 $wait(static function () use (&$acked): bool { return $acked; }, hrtime(true) / 1e9 + 3);
                 // Set before the publish call: partial/failed writes cannot prove non-delivery.
-                if ($operation !== 'inspect') { $result['command_sent'] = true; }
+                $readOnly = $operation === 'inspect' || $operation === 'diagnose';
+                if (!$readOnly) { $result['command_sent'] = true; }
                 $published = true;
                 $client->publish($this->config->prefix . '/control/request',
                     "v1|$id|$session|$lease|$operation|$ma", 0, false);
-                $wait(static function () use (&$reply): bool { return $reply !== null; }, hrtime(true) / 1e9 + ($operation === 'inspect' ? 3 : 8));
+                $wait(static function () use (&$reply): bool { return $reply !== null; }, hrtime(true) / 1e9 + ($readOnly ? 3 : 8));
             };
             $send('-', '-', 0);
             $result['inspection'] = $reply;

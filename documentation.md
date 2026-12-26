@@ -331,7 +331,7 @@ Exakter ASCII-Payload, maximal 160 Bytes:
 `v1|id|session|lease|operation|milliamps`
 
 - id/session/lease: genau 32 kleine Hexzeichen, id zufällig; Session/Lease bei
-  `inspect` genau `-|-`, Strom 0. Operation exakt `inspect|set_current|start|stop`.
+  `inspect` und `diagnose` genau `-|-`, Strom 0. Operation exakt `inspect|diagnose|set_current|start|stop`.
 - Start/SetCurrent: UInt32-Dezimal ohne Vorzeichen, 6000–32000 mA; Stop 0.
 - `inspect` liest Hardwaremaximum/Firmware im Portbesitzerthread und liefert eine
   zufällige, an die Reader-/Bus-/Broker-Sitzung gebundene Lease. Frist acht Sekunden
@@ -352,6 +352,29 @@ Core/Ownerthread und innerhalb derselben Lease. Kein Start nach fehlender/unklar
 Vorbereitungsbestätigung. Ergebnis hält beide Schritte getrennt fest; eine bereits
 übernommene Stromvorgabe wird bei später fehlendem Start nicht verheimlicht.
 Kein impliziter Core-Write und kein aufgehobener Auftrag für Reconnect.
+
+### Stromlimit-Diagnose
+
+„Diagnose → Stromlimit prüfen → Werte auslesen“ ruft einmalig
+`GET /api/wallbox-diagnostics` ohne Parameter auf, kein POST oder Steuer-Inspect.
+Der Reader bedient `diagnose` nachrangig ohne Lease mit FC03 (ABB v1.7):
+Firmware und Geräteobergrenze ab 0x4004, wirksames Limit ab 0x400E und
+Kommunikations-Timeout 0x4020. Nicht unterstützte optionale Adressen
+(Illegal Data Address) bleiben unbekannt. Die Abfrage hebt keine Schreibsperre auf.
+Vor jedem Block muss der volle Reader-Antworttimeout bis zum nächsten Poll
+und innerhalb der dreisekündigen Auftragsfrist verbleiben. Andernfalls entfällt
+die Momentaufnahme zugunsten der regulären Bedienung und Telemetrie.
+Die Werte werden nacheinander gelesen und sind kein atomarer Live-Datensatz.
+
+Nur bei dieser Operation enthält die MQTT-Antwort zusätzlich `diagnostics`:
+`timeout_s`, `effective_ma` sowie `requested_ma`, `source` (manual/automation),
+`acknowledged` und `age_s` (monoton). Die letzten vier Felder sind bis zum
+ersten FC16-Versuch im laufenden Reader null. Auch Startvorbereitungen
+und unbestätigte Versuche zählen. 0x4100 ist nicht lesbar. Die Differenz ist
+wirksames Limit minus letzter Versuch, kein Beweis für eine bestimmte Ursache.
+HTTP gibt bei Erfolg diese Felder mit status, firmware_raw und hardware_max_ma
+aus, ohne Sitzungsdaten. Bei Fehler keine alten Werte zeigen.
+
 
 ### JSON-Ergebnis
 

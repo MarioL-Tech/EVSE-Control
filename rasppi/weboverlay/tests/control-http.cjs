@@ -1,13 +1,14 @@
 'use strict';
 // Disposable Docker stage only. No production endpoint, secrets, or serial device.
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
 const http = require('node:http');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const session = 'b'.repeat(32), lease = 'c'.repeat(32);
+const diagnostics = { timeout_s: 65535, effective_ma: 7100, requested_ma: 8200,
+  source: 'automation', acknowledged: false, age_s: 0 };
 const string = text => { const b = Buffer.from(text); const n = Buffer.alloc(2); n.writeUInt16BE(b.length); return Buffer.concat([n, b]); };
 function frame(type, body) {
   let n = body.length; const length = [];
@@ -50,10 +51,14 @@ function result(id, operation) {
           const replyTopic = `fixture/control/result/${id}`;
           assert(acked.has(replyTopic), 'matching SUBACK precedes publish');
           assert.equal(topic, 'fixture/control/request');
-          if (operation === 'inspect') { assert.equal(s, '-'); assert.equal(l, '-'); assert.equal(ma, '0'); }
+          if (operation === 'inspect' || operation === 'diagnose') { assert.equal(s, '-'); assert.equal(l, '-'); assert.equal(ma, '0'); }
           else { assert.equal(s, session); assert.equal(l, lease); }
           if (mode === 'disconnect-command' && operation !== 'inspect') { socket.destroy(); continue; }
           const r = result(id, operation);
+          if (operation === 'diagnose') {
+            Object.assign(r, { status: 'ok', reason: 'read_only_inspection', read_only: true, diagnostics });
+            if (mode === 'diagnosis-failed') Object.assign(r, { status: 'unavailable', reason: 'inspection_read_failed', diagnostics: null });
+          }
           if (mode === 'invalid-result') r.firmware_raw = 'secret-marker';
           const response = frame(mode === 'retained' ? 0x31 : 0x30, Buffer.concat([string(replyTopic), Buffer.from(JSON.stringify(r))]));
           socket.write(response);
@@ -66,13 +71,8 @@ function result(id, operation) {
   const probe = net.createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   const origin = `http://127.0.0.1:${port}`, endpoint = `${origin}/api/wallbox-control`;
-  const dir = await fs.mkdtemp('/tmp/evse-control-http-');
-  const router = `${dir}/router.php`;
-  await fs.writeFile(router, `<?php
-require '/app/vendor/autoload.php';
-require '/app/php/ControlHttp.php';
-EvseOverlay\\ControlHttp::handle();
-`);
+  const diagnosticEndpoint = `${origin}/api/wallbox-diagnostics`;
+  const router = '/app/public/index.php';
   const child = spawn('php', ['-d', 'display_errors=0', '-S', `127.0.0.1:${port}`, router], {
     cwd: '/app', stdio: 'ignore', env: { ...process.env, WEB_CONTROL_ORIGIN: origin,
       SETTINGS_EDITOR_ORIGIN: 'http://wrong.invalid', MQTT_HOST: '127.0.0.1', MQTT_PORT: String(broker.address().port),
@@ -99,6 +99,27 @@ EvseOverlay\\ControlHttp::handle();
     const body = JSON.stringify({ operation: 'start', current_ma: 6000 });
     const post = (h = headers, b = body) => request({ method: 'POST', headers: h, body: b });
     let before = commands.length;
+    const snapshot = await fetch(diagnosticEndpoint, { headers: { Origin: origin } });
+    assert.equal(snapshot.status, 200); assert.equal(snapshot.headers.get('set-cookie'), null);
+    assert.match(snapshot.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(await snapshot.json(), { status: 'ok', firmware_raw: 1, hardware_max_ma: 32000, ...diagnostics });
+    assert.equal(commands.length, before + 1);
+    assert.match(commands.at(-1).payload, /^v1\|[a-f0-9]{32}\|-\|-\|diagnose\|0$/);
+    before = commands.length;
+    for (const [options, code] of [[{ method: 'POST', headers, body }, 405], [{ method: 'HEAD' }, 405],
+      [{ headers: { Origin: 'http://foreign.invalid' } }, 403], [{ headers: { 'Sec-Fetch-Site': 'cross-site' } }, 403]]) {
+      const denied = await fetch(diagnosticEndpoint, options);
+      assert.equal(denied.status, code); assert.equal(denied.headers.get('set-cookie'), null);
+      if (code === 405) assert.equal(denied.headers.get('allow'), 'GET');
+      if (options.method !== 'HEAD') assert.deepEqual(await denied.json(), { status: code === 405 ? 'invalid' : 'forbidden' });
+    }
+    assert.equal((await fetch(`${diagnosticEndpoint}?operation=inspect`)).status, 400);
+    assert.equal(commands.length, before);
+    mode = 'diagnosis-failed';
+    const unavailable = await fetch(diagnosticEndpoint);
+    assert.equal(unavailable.status, 503); assert.deepEqual(await unavailable.json(), { status: 'unavailable' });
+    assert.equal(commands.length, before + 1);
+    mode = 'normal'; before = commands.length;
     const response = await post(); assert.equal(response.status, 200);
     const sent = await response.json(); assert.equal(sent.status, 'ok'); assert.equal(sent.command_sent, true);
     assert.equal(commands.length, before + 2); assert.equal(commands.at(-1).socket, commands.at(-2).socket);
@@ -148,6 +169,5 @@ EvseOverlay\\ControlHttp::handle();
     await Promise.race([done, delay(2000)]); if (child.exitCode === null) child.kill('SIGKILL');
     for (const socket of sockets) socket.destroy();
     if (broker.listening) await new Promise(resolve => broker.close(resolve));
-    await fs.rm(dir, { recursive: true, force: true });
   }
 })().catch(() => { console.error('Control HTTP fixture failed'); process.exitCode = 1; });

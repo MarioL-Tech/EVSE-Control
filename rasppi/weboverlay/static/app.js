@@ -142,6 +142,69 @@
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { createViewState, present, presentStatic, createRenderer, flag, TIMEOUT_MS };
   if (typeof document === 'undefined') return;
+  // A point-in-time read, not another telemetry clock or a control inspection.
+  const readLimits = document.getElementById('read-limits');
+  if (readLimits) {
+    const values = document.getElementById('limit-values');
+    const status = document.getElementById('limit-status');
+    const put = (id, value) => { document.getElementById('diag-' + id).textContent = value; };
+    const amps = ma => ma === null ? '—' : (ma / 1000).toLocaleString('de-DE', { maximumFractionDigits: 3 }) + ' A';
+    let pending = null;
+    function clearLimits() {
+      pending?.abort();
+      pending = null;
+      readLimits.disabled = false;
+      values.hidden = true;
+      status.textContent = 'Einmalige Abfrage ohne Änderung der Stromvorgabe.';
+    }
+    window.addEventListener('pagehide', clearLimits);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearLimits(); });
+    readLimits.addEventListener('click', async () => {
+      if (pending || document.hidden) return;
+      const controller = new AbortController();
+      pending = controller;
+      readLimits.disabled = true;
+      values.hidden = true;
+      status.textContent = 'Wallbox wird ausgelesen …';
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch('/api/wallbox-diagnostics', {
+          cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: controller.signal
+        });
+        if (!response.ok) throw new Error();
+        const d = await response.json();
+        if (pending !== controller) return;
+        const hasRequest = d.requested_ma !== null;
+        if (controller.signal.aborted || d.status !== 'ok' ||
+            ![d.firmware_raw, d.hardware_max_ma, d.timeout_s, d.effective_ma].every(v =>
+              v === null || (Number.isInteger(v) && v >= 0 && v <= 0xffffffff)) ||
+            (hasRequest && (!Number.isInteger(d.requested_ma) || d.requested_ma < 6000 || d.requested_ma > 32000 ||
+              !Number.isInteger(d.age_s) || d.age_s < 0 || !['manual', 'automation'].includes(d.source) ||
+              typeof d.acknowledged !== 'boolean'))) throw new Error();
+        put('request', amps(d.requested_ma));
+        put('effective', amps(d.effective_ma));
+        const diff = hasRequest && d.effective_ma !== null ? d.effective_ma - d.requested_ma : null;
+        put('difference', (diff > 0 ? '+' : '') + amps(diff));
+        put('max', amps(d.hardware_max_ma));
+        put('timeout', d.timeout_s === null ? '—' : d.timeout_s + ' s');
+        // ABB §5.2: 01 02 13 00 denotes v1.2.13; last byte reserved.
+        const raw = d.firmware_raw === null ? null : d.firmware_raw.toString(16).padStart(8, '0').toUpperCase();
+        const version = raw && /^[0-9]{6}/.test(raw) ? 'v' + raw.slice(0, 6).match(/../g).map(Number).join('.') + ' · ' : '';
+        put('firmware', raw ? version + '0x' + raw : '—');
+        put('source', hasRequest
+          ? (d.source === 'manual' ? 'Manuell' : 'Automatik') + ' · Sendeversuch ' + d.age_s + ' s vor der Abfrage · ' +
+            (d.acknowledged ? 'Protokoll-ACK erhalten. Das bestätigt nicht die Übernahme.' : 'Keine positive Bestätigung.')
+          : 'Kein Sendeversuch seit dem letzten Reader-Start.');
+        status.textContent = 'Momentaufnahme · empfangen am ' + dateFormat.format(new Date()) + ' · keine automatische Aktualisierung';
+        values.hidden = false;
+      } catch {
+        if (pending === controller) status.textContent = 'Abfrage nicht verfügbar. Bitte später erneut auslesen.';
+      } finally {
+        clearTimeout(timer);
+        if (pending === controller) { pending = null; readLimits.disabled = false; }
+      }
+    });
+  }
   const state = createViewState();
   const charts = window.OverlayCharts?.mount();
   const renderView = createRenderer({ document, charts });

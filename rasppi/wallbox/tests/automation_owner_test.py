@@ -53,6 +53,9 @@ class Fixture:
         self.lost_readback = threading.Event()
         self.slow_invalid_cap = False
         self.fail_next_cap = False
+        self.reject_current = False
+        self.hold_cap = False
+        self.timeout_s = 65535
         self.gate_poll = threading.Event()
         self.gate_after_effective = False
         self.at_frame = threading.Event()
@@ -148,13 +151,22 @@ class Fixture:
                                     words[index:index+2] = pair(decivolts)
                                 response = read_response(words)
                             elif address == 0x4004:
+                                check(request[4:6] == b"\x00\x04", "unexpected firmware/cap length")
+                                if self.hold_cap:
+                                    self.hold_cap = False
+                                    self.at_frame.set()
+                                    gated, delay = True, .04
                                 if self.fail_next_cap:
                                     self.fail_next_cap = False
                                     continue
                                 response = read_response(pair(1) + pair(0 if self.slow_invalid_cap else 32000))
                             elif address == 0x4006:
                                 response = read_response(pair(32000))
+                            elif address == 0x4020:
+                                check(request[4:6] == b"\x00\x01", "unexpected timeout length")
+                                response = read_response([self.timeout_s]) if self.timeout_s is not None else bytes([9, 0x83, 2])
                             elif address == 0x400E:
+                                check(request[4:6] == b"\x00\x02", "unexpected effective limit length")
                                 if self.omit_effective:
                                     self.omit_effective = False
                                     self.lost_readback.set()
@@ -181,6 +193,10 @@ class Fixture:
                             self.writes.append((time.monotonic(), request))
                             if function == 16:
                                 check(address == 0x4100, "arbitrary write")
+                                if self.reject_current:
+                                    self.reject_current = False
+                                    os.write(self.master, framed(bytes([9, 0x90, 3])))
+                                    continue
                                 target = struct.unpack(">I", request[7:11])[0]
                                 if self.ignore_reduction:
                                     check(target < self.effective, "fixture did not request a reduction")
@@ -219,8 +235,9 @@ class Fixture:
 
     def command(self, operation="inspect", current=0, queue_at=None):
         identity = uuid.uuid4().hex
-        session = self.reply["session"] if operation != "inspect" else "-"
-        lease = self.reply["lease"] if operation != "inspect" else "-"
+        passive = operation in ("inspect", "diagnose")
+        session = "-" if passive else self.reply["session"]
+        lease = "-" if passive else self.reply["lease"]
         sub = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-p", str(self.broker.port),
                                 "-t", "test/wallbox/control/result/" + identity, "-C", "1", "-W",
                                 "12" if queue_at else "4"],
@@ -239,8 +256,10 @@ class Fixture:
                 self.published.set()
             output, error = sub.communicate(timeout=5)
             check(sub.returncode == 0, "no correlated owner reply: " + error)
-            self.reply = json.loads(output)
-            return self.reply
+            reply = json.loads(output)
+            if operation != "diagnose":
+                self.reply = reply
+            return reply
         finally:
             if sub.poll() is None:
                 sub.kill()
@@ -275,6 +294,68 @@ class Fixture:
         check(self.process.returncode == 0, diagnostic)
 
 
+def diagnostics(binary, directory):
+    f = Fixture(binary, directory, interval_ms=700, timeout_ms=300)
+    try:
+        time.sleep(2.6)
+        lease = f.command()
+        before = len(f.reads)
+        reply = f.command("diagnose")
+        check(set(reply) == set(lease) | {"diagnostics"} and reply["status"] == "ok" and
+              reply["read_only"] and reply["lease"] is None and reply["fresh_for_seconds"] == 0 and
+              reply["write"] is None and reply["preparation"] is None and reply["hardware_max_ma"] == 32000 and
+              reply["firmware_raw"] == 1 and reply["automation"]["guard"] == lease["automation"]["guard"],
+              "diagnostic minted authority, overrode automation or changed reply schema")
+        check(reply["diagnostics"] == dict(timeout_s=65535, effective_ma=6000, requested_ma=None,
+              source=None, acknowledged=None, age_s=None), "invented initial attempt")
+        check(not f.writes and [a for _, a in f.reads[before:] if a != 0x4008] == [0x4004, 0x400E, 0x4020],
+              "diagnostic must only read fixed blocks")
+        check(f.command("set_current", 9000)["status"] == "acknowledged", "diagnostic consumed inspect lease")
+        # Inspect forced the diagnostic into a fresh interval. The next
+        # manual dispatch must still be possible in that very same interval.
+        addresses = [a for _, a in f.reads[before:]]
+        check(0x4008 not in addresses[addresses.index(0x4020)+1:addresses.index(0x4006)],
+              "completed diagnostic consumed the manual slot")
+        with f.lock:
+            f.timeout_s = None
+        d = f.command("diagnose")["diagnostics"]
+        check(d["requested_ma"] == 9000 and d["source"] == "manual" and d["acknowledged"] is True and
+              d["timeout_s"] is None, "manual FC16 or unsupported timeout")
+        f.command()
+        check(f.command("start", 11000)["status"] == "acknowledged", "manual Start")
+        f.command()
+        # Queue Stop during the first diagnostic read. It must still own its
+        # lease and no further diagnostic reads may precede the Stop.
+        before = len(f.reads)
+        replies = []
+        thread = threading.Thread(target=lambda: replies.append(f.command("diagnose")))
+        def held_diagnose():
+            with f.lock:
+                f.hold_cap = True
+            thread.start()
+        check(f.command("stop", queue_at=held_diagnose)["status"] == "acknowledged", "diagnostic blocked Stop")
+        thread.join(timeout=5)
+        check(replies and replies[0]["diagnostics"] is None and
+              [a for _, a in f.reads[before:] if a != 0x4008] == [0x4004, 0x400C], "Stop did not preempt reads")
+        d = f.command("diagnose")["diagnostics"]
+        check(d["requested_ma"] == 11000 and d["acknowledged"] is True and d["source"] == "manual",
+              "FC06 erased Start preparation")
+        f.command()
+        with f.lock:
+            f.reject_current = True
+        check(f.command("set_current", 12000)["status"] == "rejected_by_device", "rejection not exercised")
+        for _ in range(2):
+            blocked = f.command("diagnose")
+            check(blocked["reason"] == "fresh_inspection_required" and blocked["diagnostics"] is None,
+                  "diagnostic performed implicit recovery")
+        f.command()
+        d = f.command("diagnose")["diagnostics"]
+        check(d["requested_ma"] == 12000 and d["effective_ma"] == 11000 and d["acknowledged"] is False and
+              d["source"] == "manual", "rejected request confused with effective limit")
+    finally:
+        f.close()
+
+
 def run(binary, directory):
     f = Fixture(binary, directory)
     try:
@@ -301,6 +382,9 @@ def run(binary, directory):
              "no normal polls across capability TTL", seconds=15)
         check(any(a == 0x4004 and t > start_time for t, a in f.reads), "cap not reacquired")
         check(len(f.writes) == 2, "stable autonomous charging stopped/restarted on cap renewal")
+        d = f.command("diagnose")["diagnostics"]
+        check(d["requested_ma"] == 6000 and d["source"] == "automation" and d["acknowledged"] is True
+              and d["age_s"] >= 10, "automatic Start preparation missing or timestamp refreshed")
         # Source loss while known running allows ONE protective Stop, never a restart.
         with f.lock:
             f.house = "unavailable"
@@ -339,6 +423,9 @@ def run(binary, directory):
         check(unknown_count == count + 1, "lost ACK retried or started")
         reply = f.command()
         check(reply["status"] == "ok", "explicit transport recovery failed")
+        d = f.command("diagnose")["diagnostics"]
+        check(d["requested_ma"] == 6000 and d["source"] == "automation" and d["acknowledged"] is False,
+              "unknown automatic attempt not retained across Inspect")
         time.sleep(2.5)
         check(len(f.writes) == unknown_count, "Inspect unlatched automation freeze")
         check(f.command()["automation"]["state"] == "frozen", "unknown outcome not frozen")
@@ -415,6 +502,9 @@ def run(binary, directory):
         wait(lambda: any(a == 0x4008 and t > f.writes[before_reduction][0] + .5 for t, a in f.reads),
              "no subsequent telemetry after readback timeout")
         check(f.command()["automation"]["state"] == "frozen", "unconfirmed reduction not frozen")
+        d = f.command("diagnose")["diagnostics"]
+        check(d["requested_ma"] == 6000 and d["source"] == "automation" and d["acknowledged"] is True and
+              d["effective_ma"] == 16000, "automatic reduction wire ACK confused with readback")
         check(len(f.writes) == before_reduction + 1 and f.effective == 16000 and
               f.writes[-1][1] == bytes.fromhex("0910410000020400001770"), "reduction repeated or effective limit invented")
         f.arm()  # new automatic plan alone cannot clear unconfirmed reduction under load
@@ -500,6 +590,7 @@ def slow_cap(binary, directory):
 
 
 with tempfile.TemporaryDirectory(prefix="evse-auto-owner-") as temp:
+    diagnostics(sys.argv[1], Path(temp))
     run(sys.argv[1], Path(temp))
     slow_cap(sys.argv[1], Path(temp))
 print("automation owner integration fixtures passed")

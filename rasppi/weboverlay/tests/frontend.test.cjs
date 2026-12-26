@@ -21,7 +21,7 @@ for (const script of ['app', 'smartmeter']) test(`${script}: no hidden/frozen id
   const listen = (name, callback) => { (listeners[name] ||= []).push(callback); };
   const emit = (name, event = {}) => { for (const callback of listeners[name] || []) callback(event); };
   const document = { hidden: false, addEventListener: listen, getElementById(id) {
-    if (!elements.has(id)) elements.set(id, { textContent: '', dataset: {}, hidden: false });
+    if (!elements.has(id)) elements.set(id, { textContent: '', dataset: {}, hidden: false, addEventListener: listen });
     return elements.get(id);
   } };
   const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };

@@ -352,7 +352,9 @@ async function skipLinkState(page, visible) {
          assert.deepEqual(await page.locator('form, input:not([type="checkbox"]), [role="button"], [role="checkbox"]').evaluateAll(nodes => nodes.map(n => n.id).sort()),
            route === '/' ? ['control-current', 'control-mode-custom', 'control-mode-manual', 'control-mode-pv'] : ['calendar-custom', 'calendar-date', 'calendar-from', 'calendar-to']);
          assert.deepEqual(await page.locator('button').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-           (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-toggle'] : ['', '', '', '', '', '', '', 'calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
+           (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-toggle'] :
+             ['', '', '', '', '', '', '', 'calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display',
+               ...(route === '/diagnose' ? ['read-limits'] : [])]).sort());
         if (route !== '/') {
           assert.equal(await page.locator('#reset-display').getAttribute('type'), 'button');
           assert.deepEqual(await page.locator('button[data-calendar-period]').evaluateAll(nodes =>

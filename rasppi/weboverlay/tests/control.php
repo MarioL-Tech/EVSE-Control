@@ -25,7 +25,7 @@ foreach (['{}', '[]', 'null', '{"operation":"stop","current_ma":6000}',
     '{"operation":"start","current_ma":5999}', '{"operation":"start","current_ma":32001}',
     '{"operation":"start","current_ma":6000.0}', '{"operation":"start","current_ma":"6000"}',
     '{"operation":"start","current_ma":true}', '{"operation":"inspect","current_ma":0}',
-    '{"operation":"stop","current_ma":0,"lease":"x"}',
+    '{"operation":"diagnose","current_ma":0}', '{"operation":"stop","current_ma":0,"lease":"x"}',
     '{"operation":"stop","operation":"start","current_ma":6000}',
     '{"operation":"stop","current_ma":0,"current_\u006da":0}', str_repeat(' ', 1025)] as $bad) {
     $rejected = false;
@@ -62,6 +62,7 @@ foreach (array_keys(get_object_vars($r)) as $key) {
 }
 check(ControlMqttTransport::validateResult(str_repeat(' ', 4097), $id, 'inspect') === null);
 check(ControlMqttTransport::validateResult(substr($encode($r), 0, -1) . ',"id":"' . $id . '"}', $id, 'inspect') === null);
+$inspect = clone $r;
 $r->operation = 'start'; $r->read_only = false; $r->lease = null; $r->fresh_for_seconds = 0;
 $r->status = 'acknowledged'; $r->reason = 'protocol_ack_only';
 $r->write = (object) ['status' => 'acknowledged', 'reason' => 'protocol_ack_only', 'attempted' => true,
@@ -85,6 +86,53 @@ check(ControlMqttTransport::validAutomation(null));
 check(ControlMqttTransport::validAutomation($automatic));
 $with = clone $r; $with->automation = $automatic;
 check(ControlMqttTransport::validateResult($encode($with), $id, 'start') instanceof stdClass);
+
+$diagnose = clone $inspect;
+$diagnose->operation = 'diagnose'; $diagnose->reason = 'read_only_inspection';
+$diagnose->lease = null; $diagnose->fresh_for_seconds = 0;
+$valid = static fn(object $reply): bool => ControlMqttTransport::validateResult($encode($reply), $id, 'diagnose') !== null;
+check(!$valid($diagnose));
+$diagnose->diagnostics = (object) ['timeout_s' => null, 'effective_ma' => null, 'requested_ma' => null,
+    'source' => null, 'acknowledged' => null, 'age_s' => null];
+check($valid($diagnose));
+$diagnose->automation = $automatic;
+$diagnose->hardware_max_ma = 4294967295; $diagnose->firmware_raw = 0;
+$diagnose->diagnostics = (object) ['timeout_s' => 65535, 'effective_ma' => 4294967295, 'requested_ma' => 6000,
+    'source' => 'manual', 'acknowledged' => false, 'age_s' => 0];
+check($valid($diagnose));
+check(ControlMqttTransport::validateResult(str_replace('"age_s":0', '"age_s":0,"age_s":1', $encode($diagnose)), $id, 'diagnose') === null);
+foreach ([$inspect, $r] as $legacy) {
+    $copy = clone $legacy; $copy->diagnostics = null;
+    check(ControlMqttTransport::validateResult($encode($copy), $id, $legacy->operation) === null);
+}
+foreach (['diagnostics' => null, 'lease' => $inspect->lease, 'fresh_for_seconds' => 8, 'read_only' => false,
+    'write' => $r->write, 'preparation' => $r->write, 'reason' => 'inspection_complete', 'status' => 'unavailable',
+    'firmware_raw' => -1, 'hardware_max_ma' => 4294967296] as $field => $value) {
+    $copy = clone $diagnose; $copy->$field = $value;
+    check(!$valid($copy));
+}
+foreach ((array) $diagnose->diagnostics as $field => $_) {
+    $copy = clone $diagnose; $copy->diagnostics = clone $diagnose->diagnostics;
+    unset($copy->diagnostics->$field);
+    check(!$valid($copy));
+}
+foreach (['timeout_s' => [-1, 65536, 1.0], 'effective_ma' => [-1, 4294967296, '0'],
+    'requested_ma' => [null, 5999, 32001, 6000.0], 'source' => [null, 'unknown'], 'acknowledged' => [null, 0],
+    'age_s' => [null, -1, 4294967296, false], 'extra' => [null]] as $field => $values) {
+    foreach ($values as $value) {
+        $copy = clone $diagnose; $copy->diagnostics = clone $diagnose->diagnostics;
+        $copy->diagnostics->$field = $value;
+        check(!$valid($copy));
+    }
+}
+$diagnose->diagnostics = (object) ['timeout_s' => 0, 'effective_ma' => 0, 'requested_ma' => 32000,
+    'source' => 'automation', 'acknowledged' => true, 'age_s' => 4294967295];
+check($valid($diagnose));
+$diagnose->status = 'unavailable'; $diagnose->reason = 'inspection_read_failed';
+check(!$valid($diagnose));
+$diagnose->diagnostics = null;
+check($valid($diagnose));
+
 foreach (['schema_version' => 2, 'guard' => '-', 'requested_mode' => 'other', 'activation_id' => 'bad',
     'config_revision' => '', 'state' => 'secret', 'plan' => 'unknown', 'house' => 'secret', 'extra' => true] as $field => $value) {
     $copy = clone $automatic; $copy->$field = $value;
