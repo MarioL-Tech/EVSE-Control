@@ -58,6 +58,12 @@ const origin = 'http://127.0.0.1:8080';
         }
         await page.waitForFunction(expected => document.querySelector('#charging').textContent === expected,
           state==='fehlt'?'Unbekannt':state==='pause'?'Nein':'Ja');
+        await page.waitForFunction(expected => document.querySelector('#grid-status').textContent === expected,
+          state==='fehlt'?'Veraltet':'Live');
+        await page.waitForFunction(expected => document.querySelector('#control-mode-'+expected).checked,
+          state==='fehler'?'manual':'pv');
+        if (state==='laden' || state==='pause') await page.locator('#regulation').waitFor();
+        await page.evaluate(() => window.scrollTo(0,0));
         await page.screenshot({path:'/out/produkt-'+state+'-'+width+'-'+colorScheme+'.png',fullPage:true,animations:'disabled'});
       }
       assert.equal(attempts,1);

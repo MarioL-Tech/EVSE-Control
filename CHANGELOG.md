@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 06:08 (Europe/Vienna)
+
+- Im Designvergleich vor jeder Aufnahme auch auf die unabhängige
+  Hausmessung, Moduswahl und gegebenenfalls Reglerbeobachtung warten.
+
 ## 2026-12-26 06:06 (Europe/Vienna)
 
 - Vergleich der bisherigen Übersicht mit beiden Entwürfen für dieselben
