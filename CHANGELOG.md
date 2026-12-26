@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 04:31 (Europe/Vienna)
+
+- Frontend-Test mit klickfähigem Diagnoseelement ergänzt und Grenzen der
+  einmaligen Abfrage bei langen Reader-Timeouts dokumentiert.
+
 ## 2026-12-26 04:25 (Europe/Vienna)
 
 - Die Diagnose lässt den Bedienplatz für Inspect und Stop frei. Jeder Leseblock

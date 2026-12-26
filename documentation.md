@@ -361,6 +361,9 @@ Der Reader bedient `diagnose` nachrangig ohne Lease mit FC03 (ABB v1.7):
 Firmware und Geräteobergrenze ab 0x4004, wirksames Limit ab 0x400E und
 Kommunikations-Timeout 0x4020. Nicht unterstützte optionale Adressen
 (Illegal Data Address) bleiben unbekannt. Die Abfrage hebt keine Schreibsperre auf.
+Vor jedem Block muss der volle Reader-Antworttimeout bis zum nächsten Poll
+und innerhalb der dreisekündigen Auftragsfrist verbleiben. Andernfalls entfällt
+die Momentaufnahme zugunsten der regulären Bedienung und Telemetrie.
 Die Werte werden nacheinander gelesen und sind kein atomarer Live-Datensatz.
 
 Nur bei dieser Operation enthält die MQTT-Antwort zusätzlich `diagnostics`:

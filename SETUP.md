@@ -300,6 +300,12 @@ Defaults: 57600, E, 9, 2000 ms, 1000 ms. Die Einstellungen für spätere Sitzung
 im persönlichen Installationsprotokoll festhalten; ein `export` gilt nur für
 die aktuelle Shell. Nicht standardmäßig eine unbekannte Gerätekonfiguration ändern.
 
+**Diagnose → Stromlimit prüfen → Werte auslesen** benötigt den aktualisierten
+Reader und das Weboverlay. Die Abfrage hat drei Sekunden Zeit und nutzt nur
+freie Zeit vor dem nächsten Poll. Bei `WALLBOX_TIMEOUT_MS` ab 3000 ms ist die
+Abfrage deshalb nicht verfügbar. Der angezeigte Kommunikations-Timeout
+stammt dagegen aus der Wallbox (0x4020), nicht aus der Reader-Konfiguration.
+
 Für dauerhafte lokale Einstellungen kann die Vorlage übernommen werden, ohne
 eine vorhandene Datei zu überschreiben:
 
