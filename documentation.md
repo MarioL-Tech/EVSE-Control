@@ -786,7 +786,9 @@ Schreibschnittstelle. Die Eingaben sind Kopien des lokalen Profilentwurfs und
 explizite Testgrenzen. Nur der Live-Eingang liest `/api/state` sowie bei
 PV-Bezug `/api/smartmeter`. Die simulierte Aufnahme verändert weder Quelle
 noch Budget. Frische, Uhr und eindeutige Beobachtungen begrenzen die Laufzeit
-der Daten. Bei einer Messlücke verfällt der simulierte Zustand.
+der Daten. Bei einer Messlücke verfällt der simulierte Zustand sofort, auch
+wenn die andere Abfrage noch läuft. Ein gemeldeter Uhrfehler beendet die
+Vorschau. Nur gemeinsam nochmals geprüfte Antworten führen sie fort.
 
 Die Vorschau bildet die Zielberechnung, Wiener Zeitfenster und Kandidatenfristen
 des Readers für ein hypothetisches, sofort folgendes Fahrzeug nach. Sie ist

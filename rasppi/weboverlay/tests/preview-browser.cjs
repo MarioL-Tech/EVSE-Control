@@ -16,7 +16,7 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
     page.setDefaultTimeout(10000);
     const unexpected = [], errors = [], reads = [];
     page.on('pageerror', e => errors.push(e.message));
-    let live = true;
+    let live = true, blocked = '', fault = '', pending = null, gate, arrived;
     await page.route('**/api/**', route => {
       const req = route.request(), path = new URL(req.url()).pathname;
       const send = json => route.fulfill({ json });
@@ -28,6 +28,8 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
         csrf: 'a'.repeat(64), revision: null, config });
       if (path === '/api/settings-env' || path === '/api/esp32-control') return send({ status:'unavailable' });
       reads.push(path);
+      if (path === blocked) { pending = route; arrived(); return; }
+      if (fault) { await gate; return send({ status: fault }); }
       const common = { schema_version: 1, read_only: true, status: live ? 'live' : 'offline', fresh_for_seconds: live ? 8 : 0, age_seconds: 0 };
       const time = new Date().toISOString();
       if (path === '/api/smartmeter') return send({ ...common, fetched_at: time, power_w: -6400 });
@@ -60,6 +62,21 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
       await page.setViewportSize({width,height:1000}); await page.emulateMedia({colorScheme});
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.locator('#preview').screenshot({ path: '/artifacts/preview-' + width + '.png', animations: 'disabled' });
+    }
+    // Neither an offline report nor a clock error may wait for the other
+    // source's 3 s timeout. The previous pair would still be fresh for 8 s.
+    for (const [slow, status] of [['/api/smartmeter','offline'], ['/api/state','clock_error']]) {
+      gate = new Promise(resolve => { arrived = resolve; });
+      blocked = slow; fault = status;
+      await field('results').waitFor({ state: 'hidden', timeout: 2400 });
+      await until('target', '');
+      assert.equal(await field('source').inputValue(), status === 'clock_error' ? 'off' : 'live');
+      blocked = fault = '';
+      assert(pending, slow + ' still pending when the other source invalidated the display');
+      await pending.abort();
+      pending = null;
+      if (status === 'clock_error') await field('source').selectOption('live');
+      await until('current', '10 A');
     }
     live=false;
     await field('results').waitFor({state:'hidden'});

@@ -6,6 +6,10 @@ const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:8080';
 const origin = new URL(base).origin;
 const key = 'evse-theme-v1';
 const routes = ['/', '/diagramme'];
+const palette = {
+  light: ['rgb(237, 243, 242)', 'rgb(16, 45, 56)'],
+  dark: ['rgb(12, 26, 33)', 'rgb(237, 250, 249)']
+};
 let cases = 0;
 function sample() {
   const timestamp = new Date().toISOString();
@@ -44,8 +48,11 @@ async function colors(page) {
 }
 async function mode(page, expected) {
   assert.equal(await page.locator('html').getAttribute('data-theme'), expected === 'system' ? null : expected);
-  if (expected !== 'system') assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), expected);
-  const effective = await page.locator('html').getAttribute('data-effective-theme');
+  // emulateMedia can return before the matchMedia change listener runs.
+  const effective = expected === 'system' ? await page.evaluate(() =>
+    matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : expected;
+  await page.waitForFunction(value => document.documentElement.dataset.effectiveTheme === value, effective);
+  assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), effective);
   assert.equal(await page.locator('#theme-toggle').getAttribute('aria-checked'), String(effective === 'dark'));
   assert.equal(await page.locator('.theme-moon').isVisible(), effective === 'dark');
   assert.equal(await page.locator('.theme-sun').isVisible(), effective === 'light');
@@ -56,11 +63,14 @@ async function mode(page, expected) {
   assert.equal((await page.locator('#theme-caption').innerText()).replace(/\s+/g, ' ').trim(), effective === 'dark' ? 'DARK MODE' : 'LIGHT MODE');
   assert(await page.locator('#theme-caption').isVisible());
   await page.waitForFunction(dark => {
-    const track = document.querySelector('.theme-track').getBoundingClientRect();
+    const slider = document.querySelector('.theme-track');
+    if (slider.getAnimations({ subtree: true }).some(animation => animation instanceof CSSTransition)) return false;
+    const track = slider.getBoundingClientRect();
     const thumb = document.querySelector('.theme-thumb').getBoundingClientRect();
     const center = thumb.x + thumb.width / 2;
     return dark ? center > track.x + track.width * 0.7 : center < track.x + track.width * 0.3;
   }, effective === 'dark');
+  assert.deepEqual(await colors(page), palette[effective], `Actual ${effective} body palette`);
 }
 async function switchLayout(page) {
   assert.equal(await page.locator('.quick-controls').count(), 0);
@@ -337,6 +347,7 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert(!/unsafe-inline|unsafe-eval/.test(csp));
         assert.equal(await page.getByRole('switch', { name: 'Dunkles Design' }).count(), 1);
         assert.equal(await page.locator('#theme-mode').count(), 0);
+        await mode(page, 'system');
         const systemColors = await colors(page);
         await choose(page, selected);
         assert.notDeepEqual(await colors(page), systemColors, 'Manual theme must actually override opposite OS colors');
@@ -374,6 +385,8 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert.equal(await page.evaluate(key => localStorage.getItem(key), key), null);
         assert.deepEqual(await colors(page), systemColors);
         await page.emulateMedia({ colorScheme: selected });
+        await page.waitForFunction(value => matchMedia(`(prefers-color-scheme: ${value})`).matches, selected);
+        await mode(page, 'system');
         assert.deepEqual(await colors(page), forced, 'System follows live OS preference changes');
         clean(run);
       } finally { await run.context.close(); }

@@ -200,7 +200,8 @@ const defaults = () => {
     assert.equal(await tracks.nth(0).getAttribute('title'), '07:15–09:00, 22:30–24:00');
     assert.equal(await tracks.nth(1).getAttribute('title'), '00:00–06:00');
     assert(await tracks.nth(1).evaluate(track => Math.abs(track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width - 0.25) < 0.001));
-    await pv.selectOption('false'); await timed.selectOption('false');
+    await pv.focus(); await pv.selectOption('false');
+    await timed.focus(); await timed.selectOption('false');
     assert(await watts.isHidden() && await schedule.isHidden() && await page.locator('#charging-custom-outside_window').isHidden());
     assert.match(await page.locator('#charging-context').innerText(), /Netzbezugswert.*Zeitplan/);
     const inactive = await page.evaluate(() => window.EvseChargingDraft().custom);

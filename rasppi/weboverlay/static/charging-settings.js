@@ -342,6 +342,10 @@
     } finally { clearTimeout(timeout); if (active === controller) { active = null; activeSave = false; } busy = false; render(); }
   }
   fields.addEventListener('input', mark); fields.addEventListener('change', mark);
+  // A corrected inactive field stays editable until focus leaves its section.
+  fields.addEventListener('focusout', event => {
+    if (event.target === watts || schedule.contains(event.target)) setTimeout(updateContext, 0);
+  });
   fields.addEventListener('invalid', event => {
     const section = event.target.closest('details.charging-profile');
     if (section) section.open = true;

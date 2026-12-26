@@ -120,6 +120,11 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
       inspection: null, command_sent: false } });
   });
   await page.goto(origin);
+  assert(await page.evaluate(() => {
+    const scripts = [...document.scripts].filter(s => s.defer).map(s => new URL(s.src).pathname);
+    const listener = scripts.indexOf('/static/charging-mode.js');
+    return listener >= 0 && listener < scripts.indexOf('/static/wallbox-control.js');
+  }), 'Mode listener installed before first Inspect, even with a slow mode script');
   const el = selector => page.locator(selector);
   const text = async (selector, expected) => {
     await el(selector).filter({ hasText: expected }).waitFor();

@@ -231,16 +231,34 @@
     const timeout = setTimeout(() => controller.abort(), 3000);
     const needsHouse = trial.needsHouse;
     const get = async path => {
-      const response = await fetch(path, { method: 'GET', cache: 'no-store', redirect: 'error', signal: controller.signal });
-      if (response.status !== 200) throw new Error('HTTP');
-      return response.json();
+      let data = null;
+      try {
+        const response = await fetch(path, { method: 'GET', cache: 'no-store', redirect: 'error', signal: controller.signal });
+        if (response.status === 200) data = await response.json();
+      } catch (_) { /* A missing source also interrupts the trial's timer. */ }
+      if (request !== controller || controller.signal.aborted) return null;
+      const received = clock();
+      if (!coherent(sent, received) || data?.status === 'clock_error') {
+        stop('Zeitfehler. Vorschau erneut wählen.');
+        return null;
+      }
+      // Invalidate immediately, even while the other endpoint is pending.
+      // Only a complete pair, rechecked at the later time, can advance the trial.
+      const valid = path === '/api/state' ? liveSample(data, null, false, sent, received, last) :
+        Number.isFinite(data?.power_w) && deadline(data, data.fetched_at, sent, received, last.house, true);
+      if (valid) return data;
+      sample = null;
+      trial.engine = createPreview();
+      liveMessage = 'Messwerte fehlen oder sind ungültig.';
+      tick();
+      return null;
     };
     let update = null;
     try {
       const [state, meter] = await Promise.all([get('/api/state'), needsHouse ? get('/api/smartmeter') : null]);
       if (request !== controller || controller.signal.aborted) return;
       const received = clock();
-      if (!coherent(sent, received) || state?.status === 'clock_error' || meter?.status === 'clock_error') {
+      if (!coherent(sent, received)) {
         stop('Zeitfehler. Vorschau erneut wählen.');
         return;
       }

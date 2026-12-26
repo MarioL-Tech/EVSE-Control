@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 06:59 (Europe/Vienna)
+
+- Die Live-Vorschau verwirft Ausfälle sofort und stoppt bei Uhrfehlern,
+  auch bei hängender zweiter Quelle. Modusbeobachtung vor Inspect registrieren,
+  inaktive Korrekturfelder nach Fokuswechsel ausblenden und Farbwechsel bei
+  reduzierter Bewegung ohne Zwischenfarben prüfen. PWA v43.
+
 ## 2026-12-26 06:48 (Europe/Vienna)
 
 - 3A-Reglerpunkte 3 und 4 nach Korrektur der Inspect-Priorität

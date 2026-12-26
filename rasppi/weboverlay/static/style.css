@@ -461,7 +461,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   button:active:not(:disabled) { filter: brightness(.94); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .theme-thumb, .theme-track { transition: none !important; }
+  /* Even a tiny positive duration enables transition-property: all by default.
+     Switch inherited text and surface colors together, without a stale frame. */
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .vehicle-card[data-charging] .metric-icon { animation: none; }
 }
