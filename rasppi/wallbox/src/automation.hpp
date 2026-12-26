@@ -94,6 +94,10 @@ public:
     void complete(const Action &, Outcome);
     void manual_override() noexcept;
     Status status() const noexcept { return status_; }
+    // Dispatch priority only. A ticket must still pass accepts() before I/O.
+    bool reducing_load() const noexcept {
+        return pending_ && (pending_->operation == Operation::Stop || pending_reduction_);
+    }
     std::optional<Decision> decision() const noexcept { return decision_; }
 private:
     std::optional<Decision> decision_;

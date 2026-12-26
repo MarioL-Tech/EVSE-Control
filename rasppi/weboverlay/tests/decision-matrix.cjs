@@ -127,6 +127,13 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
   };
   await el('#automation-status').filter({ hasText: reasons[state] }).waitFor();
   await text('#control-draft', '10 A');
+  // pageshow may cancel the initial HOUSE request. Keep the clock paused
+  // for the original countdown assertion, then allow its regular 1 s poll.
+  const live = amps !== null && v.op === '-';
+  const why = amps !== 0 ? '' : key.startsWith('load:') ? 'Budget reicht nicht für 6 A. ' : 'Außerhalb des Zeitfensters. ';
+  const delay = s => why + delays[state] + ' in ca. ' + s + ' s bei unveränderten Bedingungen.';
+  if (seconds) await text('#reg-delay', delay(seconds));
+  await page.clock.runFor(1000);
   await text('#status', gap === 'box' ? 'Daten veraltet' : 'Live');
   await text('#grid-status', gap === 'house' ? 'Veraltet' : 'Live');
   await text('#grid-direction', gap === 'house' ? 'Unbekannt' :
@@ -140,15 +147,12 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
   for (const selector of ['#limit', '#current-0', '#current-1', '#current-2'])
     await text(selector, gap === 'box' ? '—' : measured + ',0 A');
   assert(await el('#reg-history').isHidden());
-  const live = amps !== null && v.op === '-';
   assert.equal(await el('#regulation').isVisible(), live);
-  const why = amps !== 0 ? '' : key.startsWith('load:') ? 'Budget reicht nicht für 6 A. ' : 'Außerhalb des Zeitfensters. ';
-  const delay = s => why + delays[state] + ' in ca. ' + s + ' s bei unveränderten Bedingungen.';
   if (live) {
     await text('#reg-budget', watts(budget));
     await text('#reg-import', watts(budget === null ? null : v.allowance));
     await text('#reg-target', amps ? amps + ' A' : 'Pause');
-    await text('#reg-delay', seconds ? delay(seconds) : why + 'Berechnung, keine Ladebestätigung.');
+    await text('#reg-delay', seconds ? delay(seconds - 1) : why + 'Berechnung, keine Ladebestätigung.');
   }
   assert.equal(await el('.brand-logo').getAttribute('src'), '/static/icon.svg');
   assert(await el('.brand-logo').evaluate(img => img.naturalWidth > 0));
@@ -157,8 +161,6 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
   const path = '/artifacts/decision-' + width + '-' + key.replaceAll(':', '-') + '.png';
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
   if (seconds) {
-    await page.clock.runFor(1000);
-    await text('#reg-delay', delay(seconds - 1));
     await page.clock.runFor(1000);
     assert(await el('#regulation').isHidden());
     const history = el('#reg-history');

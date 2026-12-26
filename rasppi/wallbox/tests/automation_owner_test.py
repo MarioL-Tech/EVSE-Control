@@ -60,7 +60,7 @@ class Fixture:
         self.hold_cap = False
         self.timeout_s = 65535
         self.gate_poll = threading.Event()
-        self.voltage_gap = False
+        self.decivolts = 2300
         self.gate_after_effective = False
         self.at_frame = threading.Event()
         self.published = threading.Event()
@@ -142,7 +142,7 @@ class Fixture:
                             if address == 0x4008:
                                 words = [0] * 24
                                 state = 4 if self.running else 1
-                                decivolts = 0 if self.voltage_gap else 2300
+                                decivolts = self.decivolts
                                 if self.preflight_state is not None:
                                     check(self.reads[-2][1] == 0x4006, "changed ordinary poll instead of Start preflight")
                                     state, decivolts = self.preflight_state
@@ -531,10 +531,26 @@ def run(binary, directory):
         # the manual MQTT transport being connected.
         with f.lock:
             f.mode = "pv"
+            f.power = -11040
             f.drop_start = False
         before_broker_loss = len(f.writes)
         f.arm()
-        wait(lambda: len(f.writes) > before_broker_loss, "fresh activation before broker loss missing")
+        wait(lambda: len(f.writes) > before_broker_loss and f.running and f.effective == 16000,
+             "fresh activation before broker loss missing")
+        # 11040 W at 3 x 260 V permits only 14 whole A. Hold the very
+        # telemetry frame that changes the budget until Inspect is queued.
+        def higher_voltage():
+            with f.lock:
+                f.decivolts = 2600
+                f.gate_poll.set()
+        before_adjust = len(f.writes)
+        check(f.command(queue_at=higher_voltage)["status"] == "ok", "Inspect lost during reduction")
+        with f.lock:
+            check(f.effective == 14000 and [r for _, r in f.writes[before_adjust:]] ==
+                  [bytes.fromhex("09104100000204") + struct.pack(">I", 14000)],
+                  "Inspect overtook due current reduction")
+            f.decivolts = 2300
+        wait(lambda: f.effective == 16000, "no adjustment after voltage returned")
         # While charging at the acknowledged higher limit, lower the PV budget.
         # Return the exact FC16 echo but no 0x400E; later regular polls still
         # show the old effective limit. Do not treat a wire ACK as a reduction.
@@ -559,12 +575,20 @@ def run(binary, directory):
         check(f.command("stop")["status"] == "acknowledged", "manual recovery failed")
         f.arm()
         wait(lambda: f.running and f.effective == 6000, "fresh activation after manual Stop failed")
+        # With 4500 W the same voltage change is an ordinary budget pause.
+        before_pause = len(f.writes)
+        check(f.command(queue_at=higher_voltage)["status"] == "ok", "Inspect lost during budget pause")
+        with f.lock:
+            check(not f.running and [r for _, r in f.writes[before_pause:]] == [bytes.fromhex("090641050001")],
+                  "Inspect overtook due budget pause")
+            f.decivolts = 2300
+        wait(lambda: f.running and f.effective == 6000, "no release after budget recovery")
         # A queued display Inspect on the first invalid voltage sample must
         # neither take the protection slot nor trigger a second Stop.
         before_gap = len(f.writes)
         def lose_voltage():
             with f.lock:
-                f.voltage_gap = True
+                f.decivolts = 0
                 f.gate_poll.set()
         reply = f.command(queue_at=lose_voltage)
         check(reply["status"] == "ok" and reply["automation"]["decision"] is None,
@@ -573,7 +597,7 @@ def run(binary, directory):
             check([frame for _, frame in f.writes[before_gap:]] == [bytes.fromhex("090641050001")],
                   "Inspect overtook protective Stop on missing voltage")
             check(not f.running, "protection did not stop the fixture")
-            f.voltage_gap = False
+            f.decivolts = 2300
         wait(lambda: f.running and f.effective == 6000, "no release after voltage recovery")
         f.broker.stop()
         with f.lock:

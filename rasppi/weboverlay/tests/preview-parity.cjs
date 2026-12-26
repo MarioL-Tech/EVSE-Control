@@ -14,10 +14,49 @@ const scenarios = {
 const traces = 36 + 5 * 24;
 assert.equal(lines.length, traces * 96);
 const seen = new Set(), operations = new Set();
+// Hand-calculated breakpoints, independent of both implementations. At
+// 240 V, +500 W adds 2/1/0 whole A for 1/2/3 phases. Even one watt below
+// the six-amp threshold, that allowance puts each case in the same whole
+// amp bucket as the next plateau. No allowance means waiting until tick 24.
+function reference(name, type, phases, allowance, tick) {
+  const extra = allowance ? [0,2,1,0][phases] : 0;
+  const starting = (begin, amps) => {
+    const age = tick - begin;
+    return age <= 3 ? ['resuming', amps, 6 - age * 2, age === 3 ? 'start' : '-'] :
+      ['charging', amps, 0, '-'];
+  };
+  const stopping = begin => ['pausing', 0, Math.max(0, 8 - (tick - begin) * 2), tick === begin + 4 ? 'stop' : '-'];
+  if (name === 'load') {
+    if (type === 2) return starting(0, 16);
+    const begin = allowance ? 12 : 24;
+    if (tick < begin) return ['pausing', 0, 0, '-'];
+    if (tick < 36) return starting(begin, 6 + extra);
+    if (tick >= 72) return stopping(72);
+    const amps = tick < 48 ? 9 + extra : tick < 60 ? 7 + extra : 16;
+    const age = tick % 12;
+    return age <= 2 ? ['adjusting', amps, 4 - age * 2, age === 2 ? 'set_current' : '-'] :
+      ['charging', amps, 0, '-'];
+  }
+  const night = name === 'night' || name === 'manual';
+  const end = night ? 61 : 31;
+  if (!tick || tick >= end) {
+    if (name === 'manual') return ['manual_handling', null, 0, '-'];
+    return tick ? stopping(end) : ['pausing', 0, 0, '-'];
+  }
+  const amps = type === 2 ? 16 : 9 + extra;
+  if (night && tick >= 22) return starting(22, amps);
+  if (night && (tick === 21 || (type === 1 && [3,12].includes(tick))))
+    return ['source_unavailable', null, 0, tick === 3 ? '-' : 'stop'];
+  if (night && type === 1 && tick >= 4) return starting(tick >= 13 ? 13 : 4, amps);
+  return starting(1, amps);
+}
 let preview;
 for (const [index, line] of lines.entries()) {
-  const [name, type, phases, included, allowance, tick, grid, actual, houseGap, boxGap, target, current, op, remaining, status] =
-    line.split(' ').map((v, k) => [0,12,14].includes(k) ? v : Number(v));
+  const [name, type, phases, included, allowance, tick, grid, actual, houseGap, boxGap, target, current, op, remaining, status, reason] =
+    line.split(' ').map((v, k) => [0,12,14,15].includes(k) ? v : Number(v));
+  assert.deepEqual([status, target === -1 ? null : target / 1000, remaining, op],
+    reference(name, type, phases, allowance, tick), 'Reference mismatch: ' + line);
+  assert.equal(reason, target < 0 ? '-' : target > 0 ? 'current' : name === 'load' ? 'budget' : 'schedule', line);
   const [epoch, day, from, to] = scenarios[name];
   assert.equal(tick, index % 96);
   if (!tick) {
@@ -42,13 +81,6 @@ for (const [index, line] of lines.entries()) {
   assert.deepEqual([r.status, r.target_ma, r.current_ma, r.operation ?? '-', r.remaining_seconds ?? 0],
     [status, target === -1 ? null : target, target === -1 ? null : current, lost ? '-' : op, remaining],
     'Reader/preview mismatch: ' + line);
-  if (day) {
-    const night = day === 1, end = night ? 61 : 31;
-    if (tick === 1 || (night && (tick === 22 || (type === 1 && [4,13].includes(tick)))))
-      assert.deepEqual([status, remaining], ['resuming', 6], line);
-    if (tick === end) assert.deepEqual([status, remaining], name === 'manual' ? ['manual_handling', 0] : ['pausing', 8], line);
-    if (tick === end + 4) assert.equal(op, name === 'manual' ? '-' : 'stop', line);
-  }
   operations.add(op);
 }
 assert.equal(seen.size, traces);

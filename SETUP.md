@@ -165,24 +165,32 @@ Test gesondert freigeben. [Bedienvertrag](documentation.md#web-control-contract)
 Die Übersicht bietet PV-Regelung/Manuell/Benutzerdefiniert. Einstellungen speichern
 bleibt ein Entwurf, kein Hardwareauftrag und keine Änderung einer bereits aktiven
 Regelung. Die spätere bewusste Moduswahl erfasst diesen Entwurf als unveränderlichen
-Snapshot. Gesamt-Codeheadd4d60ef besteht Web/Reader-/UART-/Firmware-Docker-CI;
-keine reale Schreibabnahme. Einzelheiten: [Modusvertrag](documentation.md#charging-profiles).
+Snapshot. Die Modusauswahl zeigt den Bedienstand. Für die tatsächliche
+Regelung auf die Reader-Rückmeldung achten, für den Ladevorgang auf
+„Lädt tatsächlich“ und die Phasenströme. **Stop** bleibt im Kopf der
+Übersicht. Bei unbekanntem Ausgang nicht erneut senden. Unter **Diagnose →
+Stromlimit prüfen** den letzten Sendeversuch mit dem wirksamen Limit
+vergleichen. Einzelheiten: [Modusvertrag](documentation.md#charging-profiles).
 
 #### Ladeprofil ohne Steuerung ausprobieren
 
 1. Unter **Settings → Ladeprofile** die Grundlage und die gewünschten Grenzen
    und Wartezeiten eintragen. Platzhalter zählen nicht. Für die Vorschau ist
    weder Speichern noch eine Reader-URL für die Automatik erforderlich.
-2. Unter **Vorschau des Entwurfs** PV oder Benutzerdefiniert wählen. Als Eingang
+2. Für einen Zeitplan im benutzerdefinierten Profil die Zeitfenster einschalten
+   und die **Starttage** wählen. Beispiel: Montag 22:30 bis 06:00 reicht bis
+   Dienstag früh. Die Wochenansicht zeigt die beiden Abschnitte in Wiener
+   Ortszeit. Das Abschalten des Zeitplans löscht die Fenster nicht.
+3. Unter **Vorschau des Entwurfs** PV oder Benutzerdefiniert wählen. Als Eingang
    **Eigene Testwerte** auswählen. Geräte- und Installationsstrom sind hier
    lokale Annahmen, keine ermittelten Freigaben. Spannung und gegebenenfalls
    Netzleistung (Bezug positiv, Einspeisung negativ) sowie den tatsächlich darin
    enthaltenen Wallboxanteil angeben.
-3. **Rechenbeispiel, keine Standortvorgabe:** Drei Phasen à 230 V,
+4. **Rechenbeispiel, keine Standortvorgabe:** Drei Phasen à 230 V,
    500 W erlaubter Bezug, 6.400 W Einspeisung, Wallboxanteil 0 W und alle
    Stromgrenzen mindestens 10 A ergeben 6.900 W Budget und 10 A Ziel.
    Die simulierte Wiederaufnahme wartet die eingestellte Frist ab.
-4. **Livewerte lesen** verwendet stattdessen die vorhandenen Messungen, bei
+5. **Livewerte lesen** verwendet stattdessen die vorhandenen Messungen, bei
    Bedarf auch den Hauszähler. Das geht ohne Fahrzeug, wenn z. B. die nötigen
    Spannungen vorliegen. Die Vorschau unterstellt ein ladebereites Fahrzeug,
    keine real beobachtete Aufnahme. Mit **Aus** beenden.
@@ -190,8 +198,9 @@ keine reale Schreibabnahme. Einzelheiten: [Modusvertrag](documentation.md#chargi
 Die Vorschau steuert nichts und hält auch keine schon laufende Regelung an.
 Tabwechsel in den Hintergrund oder Neuladen beendet die Vorschau. Die echte
 Moduswahl erfolgt ausschließlich auf der Übersicht. Bei einem Update zuerst
-das Weboverlay und dann den Reader aktualisieren: ältere Webversionen kennen
-die erweiterte Antwort auf die Bedienprüfung nicht.
+das Weboverlay und dann den Reader aktualisieren. Die Regleranzeige benötigt
+beide neuen Versionen. Eine alte Gegenstelle verwendet weiterhin den
+[klassischen Inspect](docs/mqtt-protocol.md) ohne die Zusatzdaten.
 
 #### Optionalen Hintergrundregler vorbereiten
 

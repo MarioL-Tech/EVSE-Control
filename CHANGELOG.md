@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 06:42 (Europe/Vienna)
+
+- Fällige Stromsenkungen und Budgetpausen gegenüber passiven Inspects
+  schützen. PTY-Überlagerungen mit 230/260 V, unabhängige Sollstufen und
+  Fristen für alle Vergleichsverläufe sowie HOUSE-Anlauf in der Browseruhr prüfen.
+
 ## 2026-12-26 06:36 (Europe/Vienna)
 
 - 3C mit Original-Logo unabhängig bestätigt. Unklaren Auftragsausgang oben
