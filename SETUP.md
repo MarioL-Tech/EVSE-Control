@@ -6,20 +6,20 @@ werden. Die Betriebsschritte setzen einen vorbereiteten Pi voraus. Hardware-
 und Erstvorbereitungsreferenz stehen in Abschnitt 8; eine vollständige OS-,
 Docker- oder Broker-Neuinstallation ist damit noch nicht beschrieben.
 
-**Stand:** 2026-11-26. Wallbox-Reader läuft in Docker. Einmal-Lesen und ein kurzer
-zyklischer Betrieb wurden vom Projektinhaber bestätigt. Der vorhandene MQTT-Broker ist
-erreichbar; der Empfang der echten Reader-Messwerte wurde ebenfalls bestätigt.
-Der Mess-/Archivteil des PHP-Weboverlays bleibt rein lesend. Separat autorisierte
-manuelle Bedienung, optionaler Hintergrundregler und ESP32-Webgateway sind als
-früherer Gesamtstand `d4d60ef` Docker-geprüft (PR #72). Dieser Nachweis gilt
-nicht für das neue Layout, die geänderten Reglerprüfungen oder den Stack-Einstieg;
-keine reale Schreib-/Flashabnahme.
-Pi-Start und Live-Übersicht vom Projektinhaber am 2026-10-26 bestätigt;
-gezielte Ausfalltests, Diagramme und neuer manueller Theme-Schalter noch offen
-(Abschnitt 9).
+**Softwarestand und Standort unterscheiden:** Der Projektinhaber hat am Pi
+Einmal-Lesen, kurzen zyklischen Betrieb, MQTT-Empfang und die Live-Übersicht
+bestätigt. Das ist kein Nachweis für die aktuell installierte Version.
+Die [Softwareabnahme](docs/aufgaben-checkliste.md) umfasst auch Regelung,
+Webgateway und den Wiederanlauf beider Archive in einer Testumgebung.
+Offene Standort- und Hardwareprüfungen stehen in der [Roadmap](ROADMAP.md).
 
-**Planungsänderung:** Kein eigenes Home-Assistant-Modul. Die Website soll später
-inhaltlich umgebaut werden. Separat ergänzt ist die **installierbare PWA** mit
+**Vor dem Start:** Der Mess- und Archivzugriff ist lesend, die Website insgesamt
+aber nicht. Über sie sind Bedienaufträge, Profilaktivierung und bei entsprechender
+Einrichtung Änderungen an Dienstkonfiguration und RFID-Verwaltung möglich.
+Nur im vertrauenswürdigen LAN/VPN betreiben. Ein Update ist weder eine
+Schreibfreigabe noch ein Firmwareauftrag.
+
+Kein eigenes Home-Assistant-Modul. Die **installierbare PWA** arbeitet mit
 optionalem lokalem HTTPS (eigene CA, zunächst ohne Domain). Einrichtung und
 Sicherheitsgrenzen stehen im PWA-Abschnitt; Docker-geprüft, Pi-/Handyabnahme offen.
 Keine native Handy-App und kein automatisches Pi-/Netzwerkdeployment.

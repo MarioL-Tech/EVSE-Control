@@ -60,6 +60,7 @@ class Simulator:
         self.lock = threading.Lock()
         self.frames, self.writes, self.errors = [], [], []
         self.mode_test = mode_test
+        self.fixture_broker = None
         self.limit, self.state = 6000, 4 if mode_test else 1
         self.drop_ack = False
         self.thread = threading.Thread(target=self.serve, daemon=True)
@@ -107,6 +108,8 @@ class Simulator:
                             words = [0] * 24
                             words[5], words[7] = self.state << 8, self.limit
                             if self.mode_test:
+                                # L1 measurement is independent of the effective limit.
+                                words[9] = 4250 if self.state == 4 else 0
                                 words[15], words[17], words[19] = 2300, 2300, 2300
                         else:
                             raise AssertionError('Unexpected read register range')
@@ -123,6 +126,14 @@ class Simulator:
                                 os.write(self.master, response + crc(response))
                                 continue
                             self.limit = target
+                            if self.mode_test and target == 12000:
+                                # Valid FC16 ACK but the effective limit is too high.
+                                self.limit = 13000
+                            if self.mode_test and target == 14000:
+                                # Valid CRC, wrong echoed quantity: not a confirmation.
+                                response = frame[:5] + bytes([1])
+                                os.write(self.master, response + crc(response))
+                                continue
                             if self.mode_test and target == 8000:
                                 # The station observed the actual PV setpoint. Remove
                                 # HOUSE now; neither HTTP client controls this fault.
@@ -131,6 +142,12 @@ class Simulator:
                         else:
                             check(address == 0x4105 and count in (0, 1), 'Start/Stop address or value')
                             self.state = 4 if count == 0 else 1
+                            if self.mode_test and count == 0 and self.limit == 15000:
+                                # Last synthetic Start reached the station. Break the
+                                # return path before any serial confirmation can arrive.
+                                self.fixture_broker.kill()
+                                self.fixture_broker.wait(timeout=2)
+                                continue
                             if self.mode_test and count == 1:
                                 stops = self.writes.count(frame[:-2])
                                 if stops == 2:  # explicit manual Stop after the protective Stop
@@ -167,6 +184,8 @@ def main():
                 file.write(f'listener {mqtt_port} 127.0.0.1\nallow_anonymous true\npersistence false\n')
             broker = subprocess.Popen(['mosquitto', '-c', config], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             processes.append(broker)
+            if mode_test:
+                simulator.fixture_broker = broker
             def broker_ready():
                 try:
                     with socket.create_connection(('127.0.0.1', mqtt_port), timeout=.1):
@@ -242,9 +261,12 @@ def main():
                 cur = lambda ma: bytes.fromhex('09104100000204') + struct.pack('>I', ma)
                 stop, start = bytes.fromhex('090641050001'), bytes.fromhex('090641050000')
                 with simulator.lock:
-                    check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(9000), cur(9000),
-                          start, cur(11000), stop], 'Unexpected PTY write or missing/retried command')
-                print('Automatic and manual UI: all nine PTY frames in order including protective Stop, no replay after lost ACK')
+                    check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(12000),
+                          cur(9000), cur(9000), start, cur(11000), stop, cur(14000), cur(15000), start],
+                          'Unexpected PTY write or missing/retried command')
+                check(broker.poll() == -signal.SIGKILL and simulator.state == 4,
+                      'Missing broker interruption after applied Start')
+                print('Browser: 13 exact PTY writes; excessive limit, lost/wrong ACK and broker loss after Start; no replay')
                 return
             check(automation['plan'] == automation['house'] == 'disabled' and automation['activation_id'] is None,
                   'Empty reader URL must report disabled, not an active/staged automation')

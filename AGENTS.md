@@ -5,6 +5,8 @@
 - **AGENTS.md:** Nur dauerhaft geltende Arbeitsregeln, Freigabegrenzen und
   wichtige technische Vorgaben. Keine Chronik, Zwischenstände, Commit-IDs,
   PR-Status oder Testergebnisse.
+- **[Roadmap](ROADMAP.md):** Prioritäten, nächste Meilensteine und offene
+  Abnahmen. Die Planung erteilt keine Arbeits- oder Betriebsfreigabe.
 - **[Aufgabencheckliste](docs/aufgaben-checkliste.md):** Umfang, offene Punkte
   und Abnahmenachweise des Gesamtauftrags. Haken gegen den tatsächlichen Code
   und die Nachweise prüfen; die Liste ist keine Arbeits- oder Betriebsfreigabe.
@@ -35,8 +37,10 @@
   Den autorisierten GitHub-Namen samt zugehöriger E-Mail verwenden; keine
   Identität raten oder globale Git-Einstellungen ändern. Bei unklarer Identität
   vor dem Commit nachfragen. Nur beabsichtigte Dateien aufnehmen.
-- Beim Gesamtauftrag einen wiederherstellbaren Ausgangsstand sichern und
-  Kriterien erst bei belegter Umsetzung abhaken. Danach unabhängig prüfen,
+- Vor größeren Änderungen einen wiederherstellbaren Ausgangsstand sichern.
+  Vor jedem Haken in Roadmap oder Checkliste muss ein separater, nicht an der
+  Umsetzung beteiligter Subagent die Anforderung am tatsächlichen Code und
+  den passenden Nachweisen prüfen und bestätigen. Danach unabhängig prüfen,
   ob der Auftrag im integrierten Stand tatsächlich erfüllt ist. Lücken wieder
   öffnen, beheben und erneut prüfen. Erst dann genau einen Gesamt-PR zur Review
   bereitstellen. Test-PRs sind keine Übergabe. Der Projektinhaber mergt, sofern
@@ -49,9 +53,12 @@
 - Projektsoftware nur in Docker oder Docker-CI bauen, ausführen und testen;
   keine Projektabhängigkeiten auf dem Host installieren. Für Integrationstests
   isolierte Broker, Datenbanken, PTYs und synthetische Fixtures verwenden.
+- Bei umfangreichen Aufträgen vor der Übergabe die vollständigen hardwarefreien
+  Regressionstests am integrierten Stand ausführen und Befunde nachprüfen.
 - Geänderte Nutzerabläufe durchgängig prüfen, nicht bloß Endpunkte oder
   vorhandene Artefakte. Bei UI-Änderungen Desktop- und Mobilansichten tatsächlich
-  ansehen; beim Gesamtauftrag zwei getrennte GUI-Prüfungen durchführen.
+  ansehen; beim Gesamtauftrag und bei größeren Redesigns zwei unabhängige
+  GUI-Prüfungen durch unterschiedliche Prüfer durchführen.
   CI, VM-Simulation, Betreiberbeobachtung und Hardwareabnahme klar trennen.
 - Ohne gesonderte Freigabe kein SSH zum Pi, kein Eingriff in Produktion, keine
   echten Wallbox-Schreibbefehle, kein Firmware-Flash und keine Tests an echten

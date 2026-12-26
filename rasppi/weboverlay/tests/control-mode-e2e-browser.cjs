@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
           armed = null;
           request.then(r => r.clone().json().then(b => {
             // Only assertion fields from the synthetic response, never CSRF.
-            window.postReceipt = { http: r.status, status: b.status,
+            window.postReceipt = { http: r.status, status: b.status, sent: b.command_sent,
               activation: b.activation && { id: b.activation.id, mode: b.activation.mode },
               command: b.command && { operation: b.command.operation, write: {
                 status: b.command.write?.status, acknowledged: b.command.write?.acknowledged
@@ -75,6 +75,7 @@ const assert = require('node:assert/strict');
       document.getElementById('grid-status').textContent === 'Offline' &&
       /Kein frischer Hauswert für PV/u.test(document.getElementById('automation-status').textContent), null, {timeout: 30000});
     assert((await command('stop','stop','acknowledged')).write.acknowledged);
+    await feedback('Stop: Protokoll-ACK. Laden bei Rücklesung: Nein');
     await page.waitForFunction(() => /durch manuellen Eingriff gesperrt/u.test(document.getElementById('automation-status').textContent)
       && document.getElementById('control-mode-manual').checked && document.getElementById('grid-status').textContent === 'Live',
       null, {timeout: 30000});
@@ -86,19 +87,56 @@ const assert = require('node:assert/strict');
       assert.equal(result.command?.write?.status, status);
       return result.command;
     }
+    async function feedback(message) {
+      await page.waitForFunction(m => document.getElementById('control-result').textContent.includes(m), message);
+    }
+    const slider = page.locator('#control-current');
+    async function selectAmps(value) {
+      await page.waitForFunction(() => !document.getElementById('control-start').disabled);
+      await slider.fill(String(value));
+      assert.equal(await slider.inputValue(), String(value));
+    }
+    await selectAmps(12);
+    const partial = await command('start','start',undefined);
+    assert(partial.preparation.acknowledged);
+    await feedback('Angefordert: 12 A. Limit zurückgelesen: 13 A. Achtung: Limit über Vorgabe! Start: Nicht gesendet');
+    await limit('13,0 A');
+    assert.equal(await page.locator('#charging').textContent(), 'Nein');
+    await selectAmps(9);
     await command('apply','set_current','acknowledged'); await limit('9,0 A');
+    await feedback('Stromvorgabe: Protokoll-ACK. Angefordert: 9 A. Limit zurückgelesen: 9 A.');
     const start = await command('start','start','acknowledged'); assert(start.preparation.acknowledged);
-    await page.waitForFunction(() => document.getElementById('charging').textContent === 'Ja');
-    const slider = page.locator('#control-current'), before = posts.length;
+    await feedback('Start: Protokoll-ACK. Laden bei Rücklesung: Ja');
+    await page.waitForFunction(() => document.getElementById('charging').textContent === 'Ja' &&
+      document.getElementById('current-0').textContent === '4,3 A');
+    const before = posts.length;
     await slider.focus(); await slider.press('ArrowRight'); await slider.press('ArrowRight');
     assert.equal(await slider.inputValue(), '11'); assert.equal(posts.length, before);
     await command('apply','set_current','rejected_by_device'); await limit('9,0 A');
+    await feedback('Stromvorgabe: Vom Gerät abgelehnt');
     await command('stop','stop','outcome_unknown');
     await page.waitForFunction(() => /unbekannt/i.test(document.getElementById('control-result').textContent));
     await page.reload(); await limit('9,0 A');
     await page.waitForFunction(() => document.getElementById('charging').textContent === 'Nein');
+    await selectAmps(14);
+    await command('apply','set_current','outcome_unknown');
+    await feedback('Ausgang unbekannt');
+    await page.reload(); await limit('14,0 A');
+    // The PTY applies Start and immediately stops the isolated broker.
+    // Neither a successful preparation nor actual execution proves HTTP delivery.
+    await selectAmps(15);
+    const disconnected = await clickPost('/api/wallbox-control', page.locator('#control-start'));
+    assert.equal(disconnected.http, 504);
+    assert.equal(disconnected.status, 'outcome_unknown');
+    assert.equal(disconnected.sent, true);
+    await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
+    await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('fehlgeschlagen'));
+    assert(await page.locator('#control-stop').isDisabled());
+    await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('fehlgeschlagen'));
     assert.deepEqual(posts, ['/api/charging-settings', '/api/charging-mode', '/api/charging-mode', '/api/wallbox-control',
-      '/api/charging-mode', ...Array(4).fill('/api/wallbox-control')]);
+      '/api/charging-mode', ...Array(7).fill('/api/wallbox-control')]);
     console.log('Browser: Moduswahl und Limits; manuelle Vorlage, Apply/Stop/Start, Geräteablehnung und ungewisser Ausgang ohne Nachholen.');
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

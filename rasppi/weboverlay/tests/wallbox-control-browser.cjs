@@ -77,7 +77,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
         ...(mode.commandSent ? {} : { csrf: null, inspection: null }), status: mode.status,
         command_sent: mode.commandSent,
         command: !mode.commandSent || mode.status === 'outcome_unknown' ? null : inspection({ operation: body.operation, write: partial ? null : ack,
-          preparation: body.operation === 'start' ? ack : null }) } });
+          preparation: body.operation === 'start' ? { ...ack, effective_current_ma: partial ? 12000 : body.current_ma } : null }) } });
     });
     await context.route('**/api/state', async route => {
       if (hangState) {
@@ -200,6 +200,12 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await page.locator('#control-start').click(); await untilText('control-result', /Start: Nicht gesendet/); await ready();
     assert.equal(postCount, 2); assert.deepEqual(payloads[1], { operation: 'start', current_ma: 10000 });
     await untilText('control-result', /Stromvorbereitung: Protokoll-ACK/);
+    await untilText('control-result', /Angefordert: 10 A.*Limit zurückgelesen: 12 A.*Achtung: Limit über Vorgabe!/);
+    for (const [width, colorScheme] of [[1440, 'dark'], [390, 'light']]) {
+      await page.setViewportSize({ width, height: 1000 }); await page.emulateMedia({ colorScheme });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.locator('#wallbox-control').screenshot({ path: path.join(artifacts, `phase1-limit-${width}.png`), animations: 'disabled' });
+    }
     partial = false;
     await page.locator('#control-stop').click(); await untilText('control-result', /^Stop:/); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 3); assert.deepEqual(payloads[2], { operation: 'stop', current_ma: 0 });

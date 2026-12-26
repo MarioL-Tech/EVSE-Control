@@ -15,13 +15,12 @@ realen ESP32 verifiziert**. Einrichtung: [Installationsguide](../SETUP.md#6-opti
 - Management ist ausschließlich für den **vertrauenswürdigen Pi am physischen
   UART** vorgesehen. Keine Protokollauthentifizierung/Verschlüsselung; ein
   kompromittierter Pi kann Karten aufnehmen oder die Bootpolicy ändern.
-- Die Python-Testbrücke bleibt unverändert: `status`, `on`, `off` werden
-  übersetzt, sonstige Eingaben als rohe Zeilen weitergereicht.
-  UART-MQTT-Gateway und Webbedienung bleiben geplant; ein eigenes
-  Home-Assistant-Modul ist nicht vorgesehen.
-  Keine Weiterleitung über anonyme MQTT-Befehlstopics oder das aktuell rein
-  lesende HTTP-Weboverlay; spätere Routen benötigen Authentifizierung und
-  geschützte, autorisierte Befehlsweiterleitung.
+- Die [UART-Brücke](../rasppi/README.uart.md) besitzt den Port exklusiv.
+  Im interaktiven Modus übersetzt sie `status`, `on` und `off` und reicht
+  andere Eingaben als rohe Zeilen weiter. Im optionalen Gatewaymodus
+  vermittelt sie zwischen MQTT und dem [Managementprotokoll](../documentation.md#esp32-gateway-contract).
+  Die Weboberfläche bietet Schloss- und RFID-Bedienung, keinen freien UART-Zugang.
+  Nur im vertrauenswürdigen LAN/VPN betreiben; es gibt keine Webanmeldung.
 
 ## Pi → ESP32
 
@@ -258,6 +257,7 @@ EVSE:ERROR:RFID:READ
 ## Wallbox-Abgrenzung
 
 ABB Terra AC hängt am **Pi**, über USB-RS485, `/dev/ttyUSBEVSEcontrol`, 57600
-Baud, 8E1, Slave-ID 9. Der Pi ist Modbus-Master. Der aktuelle Reader liest nur;
-Start/Stop und Stromlimitänderungen bleiben geplant. Kein UART-Stromlimitbefehl
-ist Teil dieses Vertrags. Der Wallbox-Socket-Lock ist nicht der ESP32-Servo.
+Baud, 8E1, Slave-ID 9. Nur der Reader auf dem Pi liest und schreibt über
+Modbus. Start, Stop und Stromvorgaben laufen über seinen Schreibkern, nie
+über den ESP32. Die Ladespiegelung ist kein Wallboxbefehl. Der Wallbox-
+Socket-Lock ist nicht der ESP32-Servo.

@@ -1,17 +1,19 @@
-# Weboverlay mit manueller Wallboxbedienung
+# Weboverlay: Anzeige, Bedienung und Konfiguration
 
-Zusätzliche Modusauswahl PV-Regelung/Manuell/Benutzerdefiniert und strukturierte,
-persistente Regelvorlagen unter Settings. **PV-/Zeitautomatik noch nicht aktiv**;
-Speichern/Moduswechsel sendet keine Wallboxbefehle. Keine geratenen Stromgrenzen.
-[Umfang, sichere Speicherung und offene Reglerstufe](../../documentation.md#charging-profiles).
+Die [Übersicht](../../README.md#bedienoberfläche) zeigt Messwerte und bietet
+Handbedienung sowie die Auswahl Manuell, PV-Regelung und Benutzerdefiniert.
+**Speichern ist keine Aktivierung.** Eine bewusste Moduswahl fordert die
+Aktivierung beim Reader an. Der optionale [Hintergrundregler](../../documentation.md#automation-contract)
+kann danach unabhängig vom Browser Wallboxbefehle ausführen.
 
-Manuelle Bedienung und einklappbare technische Details stehen nur auf der
-Übersicht, ohne doppelten Wallbox-Tab. Der Slider bearbeitet auch ohne bestätigte
-Grenzen nur einen lokalen Entwurf; Start/Übernehmen bleiben dann gesperrt.
-Ein Entwurfsbereich ist keine Installationsfreigabe. Alte `/wallbox`-Links
-leiten zur Übersicht weiter. Keine Änderung am Reader-/Hardwarebefehlsweg.
+Der Slider bearbeitet einen Entwurf. Start und Übernehmen benötigen den
+manuellen Modus sowie gültige Geräte- und Installationsgrenzen. Stop bleibt
+bei frischer Bedienverbindung unabhängig von Modus und Stromgrenzen möglich.
+Der Schlossknopf in der Handbedienung setzt über das [UART-Gateway](../README.uart.md)
+ein Servoziel, keine mechanisch nachgewiesene Verriegelung. Alte Links auf
+`/wallbox` leiten zur Übersicht weiter.
 
-Übersicht, Diagramme und Settings nutzen dieselbe volle Inhaltsbreite neben der
+Übersicht, Diagramme, Diagnose und Settings teilen sich die Navigation in der
 Sidebar. Phasenspannungen sind auch Live durchgezogen. Diagnosecodes haben
 ganzzahlige Achsen; bekannte, nicht gemischte letzte Intervallbeobachtungen bilden
 Stufenlinien, auch wenn frühere Einzelbeobachtungen desselben Intervalls fehlen.
@@ -20,9 +22,9 @@ Archivzustände und teilweise Erfassung bleiben separat markiert,
 ohne daraus konstante Zustände zu erfinden. Ein belegter Vorgänger darf eine
 Kurve am linken Fensterrand optisch anschneiden, echte Lücken/SQL-Live-Wechsel
 bleiben erhalten. Manuelle Start-/Stop-/Stromvorgaben sind separat über einen
-begrenzten MQTT-Befehlsweg angebunden; aktueller isolierter Prüf-/Freigabestand
-über PR#67 (Grundbefehlsweg PR#65),
-reale Schreibtests nicht freigegeben.
+begrenzten [MQTT-Befehlsweg](../../docs/mqtt-protocol.md) angebunden.
+Die [Softwareabnahme](../../docs/aufgaben-checkliste.md) ist keine Freigabe
+für reale Schreibtests.
 Das Haus-Netzleistungsdiagramm steht direkt unter der gemeinsamen Zeitraumwahl
 und vor den Wallboxkurven, ohne Änderung an der unabhängigen Datenerfassung.
 
@@ -40,35 +42,19 @@ Bestehender Broker im Netzwerk `evse-mqtt` bleibt unverändert.
 und eine statische Offline-Shell. Optionaler Caddy-Container im vorhandenen
 Compose-Profil `https`, eigene lokale CA, zunächst ohne Domain; der Name bleibt
 für spätere Domainanbindung konfigurierbar. Keine zusätzlichen Betriebsdateien.
-Docker-CI 40730086578 für 6c72193 vollständig erfolgreich; aktuelle Freigabe
-über PR #51 prüfen, echte Pi-/Handyabnahme noch offen. Messwert-/History-APIs
-bleiben lesend. Manuelle Ladebedienung ist jetzt separat angebunden,
-Ladeautomatisierung und weitergehender Websiteumbau bleiben geplant.
+Die [Abnahme auf echten Endgeräten](../../ROADMAP.md) steht aus.
 Einrichtung/CA-Vertrauen ausschließlich im
 [Installationsguide](../../SETUP.md#installierbare-handy-webapp-lokales-https-und-pwa).
 Nur öffentliche Root-CA zum Handy übertragen, niemals private CA-Schlüssel.
 HTTP bleibt kompatibel erreichbar; PWA nur über vertrauenswürdiges HTTPS,
 keine automatische Internetfreigabe, keine API-/Messwertcaches/Offlinebefehle.
-Ein eigenes Home-Assistant-Modul wird nicht entwickelt. Die jetzt autorisierte
-Backendmigration war kein visueller Umbau. Separat ist nun das Theme
-„Compact / Dense“ nach Entwurf Nr. 8 nochmals präzisiert: dunkle Graphitflächen,
-feine blau-graue Rahmen, 6-px-Kartenecken, ruhige Verläufe/Schatten, cyanfarbene Leistung,
-gefüllte mintfarbene Live-Badges und kräftigere Schriftgewichte. Heller Modus
-neutral-kühl. Nur CSS-Designwerte geändert; keine neuen Abstände, Größen, Grids,
-Breakpoints, HTML-/JS- oder Funktionsänderungen. Design-CI **40499228102 für acce554**
-erfolgreich: 49 JS-Tests, alle fünf Chromium-Suiten mit 30 Theme-/Settings-Fällen
-und vollständige Backend-/Runtime-Prüfungen. Palettensignatur, Layout-Invarianten
-und Textkontraste auf geprüften Flächen/Verlauf-Endpunkten mindestens 4,5:1;
-320/390/768/1440 px in Hell/Dunkel, simulierte Bilder aller drei Seiten angesehen.
-Kein neues Pi-Deployment.
-Die Vorlagen dienen nur als Theme-Referenz; Sidebar, vier Übersichtskarten,
-Messwerte bleiben erhalten. **Links unten** wechselt ein nativer
-**Schiebeschalter** mit beweglichem Sonne-/Mond-Schieber und LIGHT/DARK MODE
-zwischen Hell/Dunkel (160×52 px, Tastatur/Screenreader). Am Desktop im Sidebar-Fuß,
-mobil unten links fixiert. **Settings mit Zahnrad unter Diagramme** öffnet
-`/einstellungen`, mit einem explizit einzurichtenden Env-Konfigurationseditor
-ohne Lade-/Hardwarebefehle. Dort setzt **Systemdarstellung
-verwenden** die lokale Wahl zurück; die WebApp-Karte wurde auf Wunsch entfernt.
+
+**Darstellung und Settings:** Der Themeschalter sitzt am Desktop im Fuß der
+Seitenleiste, mobil im Kopf. Unter `/einstellungen` setzt „Systemdarstellung
+verwenden“ die lokale Auswahl zurück. Die Dienstkonfigurationen sind einzeln
+aufklappbar. RFID-Aktionen sind von der Bearbeitung der Dienstdateien getrennt.
+[Profile und Aktivierung](../../documentation.md#charging-profiles).
+
 Der Editor ändert echte `.env`-Dateien
 atomar und revisioniert, keine Browserkopie. Secretwerte bleiben verborgen,
 Mountpfade/Profile vorerst schreibgeschützt. **Admin-Login ausdrücklich erst nach
@@ -80,9 +66,7 @@ SQL und Messdaten-APIs bleiben lesend. Settingskarten nutzen die ganze verfügba
 Speichern ändert keine laufende Containerumgebung und startet nichts neu;
 kein Docker-Socket. Einrichtungsgrenze und Tests im
 [Installationsguide](../../SETUP.md#settings-echte-env-dateibearbeitung-ohne-anmeldung-im-vertrauenswürdigen-lan).
-Die HTTPS-/Handyeinrichtung ist vorerst zurückgestellt, die optionale Infrastruktur
-bleibt erhalten. Der Schalter wird schon vor dem ersten Render passend zur
-gespeicherten Wahl gezeichnet, ohne Seitenwechsel-Sprung. Default System folgt live der
+Die Voreinstellung „System“ folgt der
 Browser-/OS-Präferenz; Hell/Dunkel überschreibt sie und wird unter `evse-theme-v1`
 gespeichert. System entfernt den Schlüssel. Nur ein Darstellungswert, keine
 Messwerte oder Credentials; `evse-display-v1` bleibt unabhängig. Bei blockiertem
@@ -90,27 +74,8 @@ Speicher gilt die Auswahl nur für die aktuelle Seite; bei Pageshow bleibt eine
 nicht speicherbare Wahl erhalten. Gespeicherte Wahl wird bei Pageshow/Storage-
 Ereignissen neu geladen. Ohne JS bleiben Schalter/Reset deaktiviert, Systemfarben wirken
 weiter. Selbst gehostetes `theme.js` vor CSS, keine CSP-Ausnahme oder API-Steuerung.
-Wallbox-API, MQTT, C++-Reader, UART-Brücke und Speichercollector bleiben
-unverändert. Schiebeschalter-/Textbereinigungs-CI **40491901055 für 13b8a20**
-erfolgreich: 49 JS-Tests und alle fünf Chromium-Suiten mit 30 Theme-/Settings-
-Fällen, nativer Checkbox, sichtbarer Schieberbewegung, Leertaste, Sidebar-
-Reihenfolge/Links-unten-Position und allen bisherigen Backend-/Runtime-Prüfungen.
-320/390/768/1440 px in Hell/Dunkel geprüft; Desktop-/Mobilbilder mit simulierten
-Werten angesehen. Neue Pi-Prüfung und Hauszählerkonfiguration offen.
-**Historische Symbolschalter-/Haus-Smartmeter-CI 40486476429 für 3c92398 erfolgreich:**
-80 neue PHP-Prüfungen, 17 isolierte HTTP-Szenarien, insgesamt 49 JS-Tests und
-fünf Chromium-Suiten (30 Theme-/Einstellungsfälle), alle bisherigen Backend-/
-Runtime-Prüfungen. Simulierte Desktop-/Mobilbilder in Hell/Dunkel angesehen.
-Kein echter Smartmeterabruf/Pi-Nachweis. Historische Auswahlfeld-CI
-[40375388768](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/40375388768)
-für `53ce565` erfolgreich: 37 JS-Tests (neun neue Theme-Unitfälle), vier Chromium-
-Suiten mit 22 Theme-Browserfällen sowie vollständige Backend-/Runtime-Prüfungen.
-Erzwungene Hell-/Dunkelansicht am Desktop und mobil mit simulierten Werten geprüft;
-kein Nachweis der neuen Symbolschalter oder des Hauszählers am Pi. Bisherige Theme-CI
-[40369056814](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/40369056814)
-für `ff496f2` erfolgreich: beide Seiten in Hell/Dunkel bei 320/390/768/1440 px,
-Farbschemawechsel und Textkontrast auf geprüften Flächen mindestens 4,5:1.
-Simulierte Desktop-/Mobil-Screenshots geprüft; kein Pi-Deploymentnachweis.
+
+Die dokumentierten Prüfergebnisse stehen in der [technischen Dokumentation](../../documentation.md#abschlusspruefung).
 
 ## Start auf dem Pi
 
@@ -151,7 +116,8 @@ ebenfalls dort. Datenstatus, Messzeit, Frische und aktive
 Fehlerwarnungen bleiben außerhalb der einklappbaren Bereiche sichtbar.
 
 **Netzleistung Haus:** eigener, von Wallbox/MQTT unabhängiger Bereich auf der
-Übersicht mit Bezug (+)/Einspeisung (−), Status, letztem Abruf und Abrufalter.
+Übersicht mit Bezug (+)/Einspeisung (−) und Status. Die Abrufzeit dient der
+Frischeprüfung; ein Abrufalter wird nicht angezeigt.
 Wert 7 wird aus W nach kW umgerechnet. Die 16 Wallbox-Präferenzen blenden ihn
 nicht aus. Auf der Diagrammseite gibt es einen eigenen signierten Haus-Liveverlauf
 im Browser-RAM (maximal 15 Minuten/1200 Abrufe). Ohne zusätzliche Aktivierung
@@ -165,17 +131,17 @@ Freigabehead und Docker-Prüfnachweise der vereinfachten Integration: PR #55.
 Pi-Abnahme offen. Bestehende Live-/History-APIs und Diagramme bleiben erhalten.
 HTTP-Abrufzeit ist weiterhin keine Gerätemesszeit.
 
-**Diagramme `/diagramme`:** über die gemeinsame Navigation öffnen. Vier
-elektrische Zeitverläufe, weitere Zustands-/Rohwertkurven unter „Zustands- &
-Diagnoseverläufe“. Beide Seiten unterstützen Desktop/Mobil und folgen dem
-hellen/dunklen Farbschema des Browsers. Keine zusätzlichen Pakete/Ports nötig.
+**Diagramme `/diagramme`:** Haus-Netzleistung und vier elektrische
+Wallboxverläufe mit gemeinsamer Zeitraumwahl.
 
-Jedes Diagramm hat seine eigenen Kurvencheckboxen für die unveränderten 16
-Wallbox-Präferenzen. Auch ohne ausgewählte Kurve bleibt die Karte zum erneuten
-Einschalten erreichbar. Die Übersicht zeigt immer alle Werte, ohne Auswahlfenster.
-Auswahl und Zeitfenster werden lokal im Browser gespeichert;
-„Alle Kurven anzeigen“ setzt sie zurück. „Aktuelle Wallbox-Messdaten“ steht auf
-beiden Seiten ganz unten; aktive Wallbox-Fehlerwarnungen bleiben zusätzlich oben.
+**Diagnose `/diagnose`:** Datenstatus, Rohwerte, Datenprotokoll und
+Zustandsverläufe. Keine Bedienbefehle. Die Messdatentabelle wird nicht
+zusätzlich auf der Diagrammseite angezeigt.
+
+Die 16 Wallbox-Präferenzen betreffen nur die Kurvenauswahl, nicht die
+Übersichtswerte. Auch ohne ausgewählte Kurve bleibt die Karte zum erneuten
+Einschalten erreichbar. Auswahl und Zeitfenster werden lokal im Browser
+gespeichert; „Alle Kurven anzeigen“ setzt die Kurvenauswahl zurück.
 Bei blockiertem Browserspeicher gilt
 die Auswahl nur für die geöffnete Seite; Credentials werden nie gespeichert.
 
