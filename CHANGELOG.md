@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 04:50 (Europe/Vienna)
+
+- Die Layoutprüfung erwartet den Ausleseknopf ausschließlich auf der Diagnoseseite.
+
 ## 2026-12-26 04:31 (Europe/Vienna)
 
 - Frontend-Test mit klickfähigem Diagnoseelement ergänzt und Grenzen der
