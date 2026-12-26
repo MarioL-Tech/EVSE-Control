@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-26 02:54 (Europe/Vienna)
+
+- Wallboxsteuerung in der Roadmap priorisiert: hardwarefreie Handbedienung,
+  gesondert freizugebende reale Abnahme, automatische Regelung und gemeinsamer
+  Dauerbetrieb. Für jede Phase sind Prüfschritte und Abnahmekriterien festgelegt.
+
+## 2026-12-26 02:51 (Europe/Vienna)
+
+- Roadmap um priorisierte Prüfungen für Wiederanlauf, Regelung, Leistung,
+  Codequalität, Bedienung und Docker-Verwaltung erweitert. Dauerhafte Regeln
+  für Sicherung, Regressionstests und unabhängige Abnahmen in `AGENTS.md` präzisiert.
+
+## 2026-12-26 02:44 (Europe/Vienna)
+
+- `ROADMAP.md` ergänzt: Softwarestand, offene Standort- und Hardwareprüfungen
+  sowie Abnahmekriterien für Wiederanlauf, Weboberfläche, Laden und ESP32.
+- READMEs, Einrichtung, technische Dokumentation, MQTT-/UART-Referenzen und
+  Übergabestatus nach dem Merge von PR #75 abgeglichen. Keine Änderung an
+  Software, Konfiguration oder Freigaben.
+
 ## 2026-12-01 10:52 (Europe/Vienna)
 
 - Installationsanleitung in `SETUP.md` umbenannt; Stack-Betrieb und Settings-Feldmatrix

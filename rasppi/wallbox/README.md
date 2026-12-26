@@ -10,7 +10,10 @@ angebunden.** Kein zusätzlicher Modbusmaster, keine Datenbank im Reader.
 `rasppi/src/main.py` bleibt die separate ESP32-UART-Brücke. Telemetrieformat und
 Publisher unverändert; `--once` ist ausschließlich lesend.
 
-## Optionale Hintergrundregelung (Docker-/CI-Abnahme offen)
+## Optionale Hintergrundregelung
+
+[Hardwarefreie Abnahme](../../documentation.md#abschlusspruefung) und
+[offene Standorttests](../../ROADMAP.md) sind getrennt.
 
 `WALLBOX_AUTOMATION_WEB_URL` bleibt standardmäßig leer. Nur bei ausdrücklicher
 Operatoraktivierung erhält der bestehende Reader einen HTTP-Lesethread für die
@@ -117,10 +120,10 @@ Abfrage, volle stdout-Pipes und Wiederherstellung der Port-Einstellungen geprüf
 Diese Tests ersetzen **keinen Test an der echten Wallbox**.
 Zusätzliche Schreibkern-Tests prüfen ausschließlich im Buildcontainer Validierung,
 FC06-/FC16-Telegramme, vollständige ACK-Echos, Stromgrenzen, frische Startvorbereitung,
-unklare Ausgänge ohne Wiederholung und Abbruch. Die Runtime bleibt FC03-only;
-der schreibfähige Testprobe akzeptiert nur PTYs und fehlt im Runtimeimage. Die
-produktive Bedienung verwendet stattdessen ausschließlich den separaten begrenzten
-MQTT-Kanal; ohne Auftrag weiterhin nur FC03. Kein direkter CLI-Schreibzugang.
+unklare Ausgänge ohne Wiederholung und Abbruch. Das Testprogramm akzeptiert
+nur PTYs und fehlt im Runtimeimage. Der Reader liest mit FC03. Im Dauerbetrieb
+können manuelle MQTT-Aufträge und der optionale HTTP-gestützte Regler über
+denselben Schreibkern FC06/FC16 auslösen. Kein direkter CLI-Schreibzugang.
 Ein weiterer Test startet ausschließlich im Build-Container einen isolierten
 Loopback-Broker und PTY-Reader: retained State, Online/Offline bei Readfehlern,
 Brokerneustart, fortlaufendes Polling ohne Broker, Shutdown und Last Will.
@@ -278,7 +281,7 @@ entspricht dem [MQTT-State-Vertrag](../../docs/mqtt-protocol.md).
   Die neue `modbusRegisters.txt` verweist auf v1.11, enthält aber widersprüchliche
   Steuerwerte. Zusätzliche v1.11-Register werden hier noch nicht abgefragt.
 - Laut v1.7 FC03/Holding Registers; vorhandene `mbpoll`-Beispiele lesen teilweise
-  FC04/Input Registers (`-t 3`). Dieser Dienst verwendet **nur FC03** und wechselt
+  FC04/Input Registers (`-t 3`). Zum Lesen verwendet der Dienst **nur FC03** und wechselt
   nicht stillschweigend auf FC04. Unterstützung an der echten Firmware prüfen.
 - Registerbreiten, Wortreihenfolge, Skalierung und Zustände anhand echter
   Rohwerte bestätigen. Falls der Block abgelehnt wird, mit einzelnen lesenden
@@ -288,4 +291,5 @@ entspricht dem [MQTT-State-Vertrag](../../docs/mqtt-protocol.md).
   als das Intervall sein. Die bisher dokumentierten bis zu 90 Sekunden passen
   nicht zu einem Standardtimeout von 60 Sekunden.
 - **Keine Schreibbefehle aus den widersprüchlichen Notizen ausprobieren.**
-  Ladesteuerung und weitere Integrationen folgen separat; MQTT bleibt rein lesende Telemetrie.
+  Die Telemetrie-Topics sind von den [Bedienkanälen](../../docs/mqtt-protocol.md#bedienkanäle)
+  getrennt. Kein zweiter Modbusmaster neben dem Reader.

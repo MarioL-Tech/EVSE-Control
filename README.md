@@ -9,6 +9,9 @@ das Verriegelungsziel des ESP32-Modellservos setzen. Ein bestätigter Auftrag is
 kein Messwert. Die bisher bestätigten Pi-Lesetests sind keine Freigabe für reale
 Schreibtests, Firmware-Flashen oder unbeaufsichtigten Betrieb.
 
+**[Roadmap und offene Abnahmen](ROADMAP.md)** · [Einrichtung](SETUP.md) ·
+[Technische Dokumentation](documentation.md)
+
 ## Schnellstart für eine bestehende Installation
 
 1. Im bisherigen Checkout auf dem Pi den [Stack-Plan einrichten](SETUP.md#stack):
@@ -126,11 +129,9 @@ kompakte Theme-/Einstellungszugriffe und die optionale Haus-Smartmeter-Anzeige.
 - System- und Ladezustände in einer Datenbank speichern.
 - Website mit AN/AUS, verfügbarem Strom,
   Ladestrom, Fahrzeuganschluss und tatsächlichem Ladestatus bereitstellen.
-- Weboverlay um eine modulare Einrichtung mit Wallbox-Befehlseingabe erweitern.
-- Website später inhaltlich umbauen und die separat ergänzte installierbare
-  Smartphone-PWA auf echten Handys abnehmen (Homescreen/App-Symbol, appartiger
-  Start). Zunächst lokal mit eigener HTTPS-CA, später optional an eine Domain
-  anbinden. PHP/MariaDB/MQTT bleiben bestehen; Handy-/Zertifikatsabnahme noch offen.
+- Manuelle Bedienung und optionale PV-/Zeitregelung über denselben Reader führen.
+- Die installierbare Smartphone-PWA auf echten Handys abnehmen (lokale
+  HTTPS-CA, Homescreen, Offlineanzeige und Wiederverbindung).
 - Übergeordnete Softwarekommunikation über MQTT mit **einem gemeinsamen Broker**.
 - Pi-Dienste modular und ausschließlich in Docker betreiben, mit einem
   gemeinsamen Einstieg für die vorhandenen Compose-Projekte.
@@ -144,8 +145,9 @@ kompakte Theme-/Einstellungszugriffe und die optionale Haus-Smartmeter-Anzeige.
 | UART-Brücke | Interaktiver Default; opt-in MQTT-Webgateway im selben Dienst |
 | Wallbox-Reader | C++17/libmodbus, zyklische FC03-Abfragen, dekodierte Messwerte als JSON |
 | Manuelle Bedienung | Start/Stop/Slider auf der Übersicht; PHP→MQTT→bestehender libmodbus-Portbesitzer, ohne Login; Hardwareabnahme offen |
-| MQTT-Publisher | retained State und Verfügbarkeit mit libmosquitto; vorhandener Broker wird wiederverwendet |
-| Weboverlay | PHP-/Apache-Backend mit MQTT-Worker; lesende Anzeige, Frischeprüfung und Browser-Zeitverläufe; Docker-getestet |
+| Regelung | Optional im Reader; bewusste Aktivierung eines gespeicherten Profils, manuelle Priorität |
+| MQTT-Publisher | Retained State und Verfügbarkeit mit libmosquitto; vorhandener Broker wird wiederverwendet |
+| Weboverlay | Vier Tabs für Bedienung, Diagramme, Diagnose und Einstellungen; Mess- und Archivzugriff lesend |
 | Haus-Smartmeter | Optionaler separater PHP-HTTP-Worker: Wert 7 als Netzleistung mit Vorzeichen und eigenem Datenstatus; Docker-getestet, Pi-Prüfung offen |
 | Zustandsspeicherung | MQTT-Collector für vorhandene MariaDB; Schema 1 und gespeicherte Wallbox-Telemetrie am Pi bestätigt |
 | Fehlerbehandlung | Timeouts, erneute Verbindung, ungültige Messwerte als `null`, sauberer Shutdown |
@@ -323,7 +325,10 @@ bin/stack.sh             Gemeinsamer Betreiber-Einstieg
 rasppi/src/              Interaktive UART-Brücke / optionales ESP32-Gateway
 rasppi/compose.yaml      Docker-Start des gewählten UART-Modus
 rasppi/wallbox/          libmodbus-Reader, Bedienung und optionaler Regler
+rasppi/storage/          MQTT-Collector, Hausarchiv, Migrationen und Verdichtung
 rasppi/weboverlay/       Weboberfläche, PHP-APIs, Tests, Docker Compose
+tests/stack/             Gemeinsamer Betrieb, Neustart- und Konfigurationsprüfungen
+ROADMAP.md               Meilensteine und noch offene Abnahmen
 SETUP.md                 Einrichtung, Docker-Betrieb und Wiederinbetriebnahme
 documentation.md         Technische Verträge und Prüfnachweise
 docs/                    Checkliste, Pinbelegung, Protokolle und Hardwarehandbücher
@@ -346,14 +351,11 @@ CHANGELOG.md             Änderungsverlauf
 - [DTSU666-Handbuch](docs/smartmeter/)
 - [Projektkontext für Agents](AGENTS.md) und [Changelog](CHANGELOG.md)
 
-Nächster Meilenstein sind weitere Pi-Browser-/Ausfallprüfungen sowie
-Dauerbetriebs-/Zustands- und Messwertvergleiche. Reale Schreib-, Gateway- und
-Reglerabnahme bleiben gesonderte Schritte, ebenso die DTSU666-Anbindung. Die
-lesende SQL-Historie ist als opt-in für die bestehenden Diagramme implementiert;
-der Projektinhaber meldet nach Aktivierung am 2026-10-27 „funktioniert“.
-Gezielte API-/Reload-/Ausfallprüfungen bleiben offen. Vorübergehend ist `smart`
-ausdrücklich freigegeben, weil der `smartReader`-Login ungeklärt ist. Live-MQTT bleibt
-unabhängig; [Einrichtung und Grenzen](SETUP.md#sql-verlauf-optional-einrichten).
+Die [Roadmap](ROADMAP.md) trennt Softwarestand, Standortprüfung und Hardwareabnahme.
+Zuerst wird die manuelle Wallboxsteuerung hardwarefrei geprüft. Für den
+Wiederanlauf mit beiden Archiven bleibt der Datenbankzugriff zu klären. Die
+dokumentierte [Übergangslösung beim Datenbankzugriff](documentation.md#history-api)
+ersetzt kein Konto mit minimalen Leserechten.
 
 **Sicherheit:** Widersprüchliche Register-/Steuernotizen nicht ungeprüft
 übernehmen. Manuelle Steuerbefehle laufen über denselben Portbesitzer; `--once`

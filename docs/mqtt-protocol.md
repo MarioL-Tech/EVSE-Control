@@ -1,10 +1,26 @@
-# MQTT-Vertrag: Wallbox-Telemetrie
+# MQTT-Vertrag: Wallbox-Telemetrie und getrennte Bedienkanäle
 
-Der Reader veröffentlicht Messwerte über den vorhandenen Broker. Er empfängt
-**keine Steuerbefehle**. Das [lesende Weboverlay](../rasppi/weboverlay/README.md)
-abonniert beide Topics; der [MariaDB-Collector](../rasppi/storage/README.md) archiviert
-sie unabhängig davon. Das ESP32-UART-Gateway bleibt separat geplant;
-ein eigenes Home-Assistant-Modul ist nicht mehr vorgesehen.
+Der Reader veröffentlicht Messwerte über den vorhandenen Broker.
+[Weboverlay](../rasppi/weboverlay/README.md) und
+[MariaDB-Collector](../rasppi/storage/README.md) verarbeiten die beiden
+Telemetrie-Topics unabhängig voneinander. Sie sind keine Befehlskanäle.
+
+## Bedienkanäle
+
+| Standardpräfix | Empfänger | Vertrag |
+| --- | --- | --- |
+| `evse/wallbox` | Reader im Dauerbetrieb, nicht `--once` | [Inspektion und manuelle Bedienung](../documentation.md#web-control-contract) |
+| `evse/esp32` | Optionale UART-Brücke im Gatewaymodus | [Servoziel und RFID-Verwaltung](../documentation.md#esp32-gateway-contract) |
+
+Beide verwenden unter ihrem eigenen Präfix `control/request` und
+`control/result/<id>`, jeweils **nicht retained**. Nutzlasten und Sitzungen
+sind nicht austauschbar. Eine Protokollbestätigung beweist weder Laden noch
+mechanische Verriegelung. Der [Regler](../documentation.md#automation-contract)
+liest seinen Plan per HTTP und arbeitet im Reader, nicht als weiterer MQTT-Client
+für manuelle Aufträge.
+
+## Wallbox-Telemetrie
+
 Topic-Präfix standardmäßig `evse/wallbox`, konfigurierbar.
 
 | Topic | Payload | QoS | Retained |
@@ -12,7 +28,7 @@ Topic-Präfix standardmäßig `evse/wallbox`, konfigurierbar.
 | `evse/wallbox/state` | JSON-Sample, `schema_version=1` | 1 | ja |
 | `evse/wallbox/availability` | `online` oder `offline` | 1 | ja |
 
-Nur **ein aktiver Publisher pro Topic-Präfix**; Client-IDs müssen für mehrere
+Nur **ein aktiver Telemetrie-Publisher pro Wallbox-Präfix**; Client-IDs müssen für mehrere
 Reader eindeutig sein. Standard-Client-ID: `evse-wallbox-reader`. QoS 1 kann
 Nachrichten doppelt liefern; die Payload ist ein Snapshot, kein Zähler-Event.
 

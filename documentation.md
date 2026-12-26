@@ -1,6 +1,16 @@
 # Technische Dokumentation
 
-Einrichtung und Betrieb stehen in [SETUP.md](SETUP.md). Die folgenden Kapitel bündeln technische Verträge, Registerreferenzen und historische Prüfnachweise. Historische Prüfergebnisse sind keine aktuelle Hardwarefreigabe.
+[Einrichtung und Betrieb](SETUP.md) · [Roadmap](ROADMAP.md) · [Softwareabnahme](docs/aufgaben-checkliste.md)
+
+Die folgenden Kapitel bündeln technische Verträge, Registerreferenzen und
+historische Prüfnachweise. Datierten Zwischenständen folgt jeweils der spätere
+Integrationsstand. Keine Softwareprüfung ersetzt eine Hardwarefreigabe.
+
+**Aktuelle Befehlswege:** Manuelle Aufträge erreichen den Reader über
+[MQTT](docs/mqtt-protocol.md#bedienkanäle). Die optionale [Regelung](#automation-contract)
+liest Plan und Hausdaten über HTTP. Beide nutzen den Schreibkern im selben
+RS485-Portbesitzer. Das [ESP32-Gateway](#esp32-gateway-contract) besitzt den
+UART-Port und kann keine Wallboxbefehle ausführen.
 
 ## Inhalt
 
@@ -84,6 +94,10 @@ späteren Schreibtest muss der Projektinhaber seine Leitung informieren und den
 konkreten Hardwaretest gesondert freigeben. Simulation ist keine Hardwaregarantie.
 
 ### Produktionsgrenze
+
+**Historischer Umfang der Stufe 1:** Die folgende Beschreibung der deaktivierten
+Runtime gilt nicht für den heutigen Dauerbetrieb. Nur `--once` bleibt ein
+reiner Leseaufruf. Für Bedienaufträge gilt der [Webvertrag](#web-control-contract).
 
 `rasppi/wallbox/src/write_core.hpp/.cpp` ist eine interne, synchrone Schnittstelle.
 Der bisherige Reader bleibt alleiniger Besitzer seines libmodbus-Kontexts und
@@ -361,15 +375,11 @@ melden. Alle API-Zugriffe network-only/no-store, keine PWA-/Offline-POST-Queue.
 
 ### Oberfläche
 
-Ergänzung: [drei Lademodi und Regelvorlagen](#charging-profiles). Aktuelle
-Konfigurationsstufe ohne automatischen Schreibpfad; Auswahl PV/Custom ist keine
-bereits aktive Regelung. Kürzere Hinweise/konkrete Sperrgründe, detaillierte
-ACK-/Anforderungs-/Liveanzeigen einklappbar; Auftragsergebnis weiterhin außen.
-
-Eine Bedienkarte auf der Übersicht, technische Details in der bestehenden
-„Diagnose“ einklappbar; kein
-doppelter Wallbox-Tab. Alte GET-/HEAD-URL `/wallbox` leitet302 nach `/`, andere
-Methoden liefern405 ohne Weiterleitung. `/api/wallbox-control` bleibt unabhängig.
+Die Bedienkarte steht auf der Übersicht, Diagnosedaten unter `/diagnose`.
+Ein Wechsel zu PV oder Benutzerdefiniert fordert die [Regelung](#charging-profiles)
+an, belegt aber weder deren Aktivierung noch einen tatsächlichen Ladevorgang.
+Die alte URL `/wallbox` leitet GET und HEAD mit 302 nach `/` um; andere Methoden
+liefern 405 ohne Weiterleitung. `/api/wallbox-control` bleibt unabhängig.
 Start/Stop, Slider (1-A-Schritte), Ampereanzeige und „Übernehmen“;
 Ziehen ändert ausschließlich den Entwurf, niemals einen Modbuswert. Kein Speichern
 von Befehlen im localStorage und keine Wiederholung bei Reload/Pageshow/Retry.
@@ -377,22 +387,20 @@ Ohne gültige Installationsgrenze bleibt der reine lokale Entwurf editierbar:
 6..32A als Softwareentwurfsbereich, bei bekannter gültiger Hardware enger.
 Das ist ausdrücklich KEINE Installationsfreigabe. Start/Übernehmen bleiben ohne
 gültige explizite Grenzen gesperrt, auch nach lokalem Verschieben. Ein einziger
-zulässiger Ganzamperewert6A wird als unverstellbarer Bereich erklärt.
-Metadatenrefresh erhält einen weiter gültigen Entwurf; er erfindet keine
-Stromfreigabe. Während Versand und pausierter Seite bleibt der Regler gesperrt.
-Details zeigen Wallbox-/Installationsmaximum, Rohfirmware, letzten angeforderten
-Wert, beide Befehlsbestätigungen und unabhängig die aktuellen realen Messwerte.
-Unbekannt/Fehler/Offline bleiben sichtbar; aktive Fehlerwarnung/Frische erhalten.
-Keine Historienaufnahme auf der Übersicht, bestehende16 Präferenzen unverändert.
+zulässiger Ganzamperewert von 6 A ist nicht verstellbar.
+Die gespeicherte manuelle Vorlage wird für den ersten Entwurf auf ganze
+Ampere abgerundet und auf den Entwurfsbereich begrenzt. Eine verspätete
+Profilantwort überschreibt keine manuelle Änderung. Eine Änderung der Grenzen
+kann einen nicht mehr zulässigen Entwurf ungültig machen. Keine Historienaufnahme
+auf der Übersicht; die 16 Kurvenpräferenzen bleiben unabhängig.
 
 <a id="charging-profiles"></a>
 
 ## Lademodi, Entwürfe und explizite Aktivierung
 
-Stand2026-10-30: Nach der reinen VorlagenstufePR#68 ist nun ein optionaler
-Hintergrundregler im bestehenden Reader angebunden. Gesamt-Codeheadd4d60ef ist
-vollständig Docker-geprüft; kein Pi-/Hardware-/Dauerbetriebsnachweis. Vertrag und Sicherheitsgrenzen:
-[Automatisierung](#automation-contract). Keine automatische Aktivierung alter
+Der optionale Hintergrundregler ist im bestehenden Reader integriert.
+[Automatisierung](#automation-contract) beschreibt Laufzeit und Sicherheitsgrenzen.
+Es gibt keine automatische Aktivierung alter
 Vorlagen oder gespeicherter Absicht nach Readerneustart.
 
 ### Übersicht
@@ -410,14 +418,13 @@ Manuell auswählen allein ist kein Stop; bisherige Grenzen/CSRF bleiben erhalten
 
 Wiederholte Erklärtexte entfallen. Die drei Einstellungsprofile sind einzeln
 auf-/zuklappbar, standardmäßig geschlossen. Ungültige Eingaben öffnen beim
-Speicherversuch ihr Profil. Zahlen-/Zeitfelder bleiben44px groß; Wochentage
-bekommen eigenen Abstand, Felder maximaldrei Spalten statt langer Einzeilen.
-Ohne Auftrag gibt es keine Ergebniszeile;
-nach einem Auftrag bleibt dessen Ergebnis außerhalb eingeklappter Details
-sichtbar, insbesondere unklarer Ausgang/Teilstart/Ablehnung. Angeforderte Werte,
-Protokoll-ACK und echte Livewerte bleiben getrennt innerhalb der bestehenden
-„Diagnose“ erhalten. Große Moduskarten und Aktionstasten, Slidertrack14px und
-28px-Griff; Auswahl/Bewegen allein erzeugt weiterhin keine Hardwareaktion.
+Speicherversuch ihr Profil. Zahlen- und Zeitfelder sowie Wochentage sind
+für die Bedienung auf kleinen Bildschirmen angeordnet.
+Die Rückmeldung zum letzten Bedienauftrag steht direkt bei den Aktionen.
+Sie unterscheidet insbesondere Ablehnung, Teilstart und unklaren Ausgang.
+Protokollbestätigung, übernommener Strom und gemessener Ladezustand sind
+unterschiedliche Informationen. Die Übersicht enthält keinen separaten
+Abschnitt „Auftragsdetails und Grenzen“.
 Fehlende Installationsgrenze wird direkt als Sperrgrund angezeigt; ein
 ausgelesenes 32-A-Gerätemaximum ist niemals Installationsfreigabe.
 
@@ -436,15 +443,13 @@ Entscheidungen bleiben NULL, keine geratenen Schwellen oder Verzögerungen.
   0..3600s. Das sind Eingabegrenzen, keine Betriebsdefaults/Hardwarefreigaben.
 - Zeitzone fest Europe/Vienna. Format HH:MM, Anfang ungleich Ende; ein über
   Mitternacht eingetragenes Fenster bezeichnet den Folgetag. Doppelte Fenster
-  werden abgewiesen. Die spätere DST-/Überlappungs-/Betriebsentscheidung gehört
-  zum noch ausstehenden Regler; die Konfigurationsstufe führt keine Uhrzeitregel
-  aus. Unvollständige Vorlagen dürfen gespeichert werden, sind nicht aktiv.
+  werden abgewiesen. Zeitfenster und Zeitumstellungen bewertet der Reader,
+  nicht das Einstellungsformular. Unvollständige Vorlagen bleiben inaktiv.
 
-Die vorhandene Hausmessquelle bleibt unverändert: siebter Wert signed W,
-positiv Netzbezug/negativ Einspeisung. Kein neuer Haus-MQTT-Pfad, keine Worker-
-oder Storageänderung. Die zukünftige Regelung braucht einen ausdrücklich
-getesteten browserunabhängigen Ausführungspfad im bestehenden System, geprüfte
-Installationsgrenze, frische Daten, Fehler-/Unknown- und Wiederanlaufsperren.
+Die Hausmessquelle liefert im siebten Feld die Netzleistung in Watt:
+positiv für Bezug, negativ für Einspeisung. Der Regler arbeitet unabhängig
+vom Browser und benötigt eine ausdrücklich konfigurierte Installationsgrenze.
+Für die PV-Berechnung müssen Phasenzahl und Zählerposition bekannt sein.
 
 ### Speicherung und HTTP
 
@@ -1955,6 +1960,7 @@ Schreibfreigabe bleiben Betreiberaufgaben. Dokumentationshistorie enthält
 ältere, zeitgebundene Einträge; aktuelle Betriebsgrenzen in `SETUP.md`
 und Verträgen sind maßgeblich.
 
-G4 ist bestanden. G5 bleibt offen und ist jetzt der nächste Schritt: genau einen
-Gesamt-PR zur Review bereitstellen, und Inhalt sowie Prüfstand separat verifizieren. In
-diesem Auftrag wurde weder PR noch Commit/Push oder Produktänderung ausgeführt.
+G4 war die unabhängige Prüfung vor der Übergabe. Anschließend wurde
+[G5](docs/aufgaben-checkliste.md) abgeschlossen und
+[PR #75](https://github.com/MarioL-Tech/EVSE-Control/pull/75) als `2d7bdea`
+in `main` integriert. Offene Abnahmen stehen in der [Roadmap](ROADMAP.md).

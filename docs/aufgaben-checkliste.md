@@ -58,11 +58,13 @@ Aufgabenstellungen:
 
 ## Arbeitsstand und Abnahmeregeln
 
-**Übergabe:** Alle 28 Pakete des überarbeiteten Originalauftrags sind im
-hardwarefreien Umfang unabhängig abgenommen. [Gesamt-PR #75](https://github.com/MarioL-Tech/EVSE-Control/pull/75)
-ist offen und kein Draft. [G4-Prüfmatrix](../documentation.md#abschlusspruefung) und G5 unten
-trennen den getesteten Softwarestand von der Dokumentationsübergabe. Keine
-Freigabe für Merge, Deployment, Pi- oder reale Hardwaretests.
+**Abgeschlossen im hardwarefreien Umfang:** Alle 28 Pakete wurden unabhängig
+abgenommen. [Gesamt-PR #75](https://github.com/MarioL-Tech/EVSE-Control/pull/75)
+wurde als `2d7bdea` in `main` integriert. Die Angaben zu offenen PRs und
+Prüfständen unten beziehen sich auf die jeweilige Abnahme vor dem Merge.
+[G4-Prüfmatrix](../documentation.md#abschlusspruefung) und G5 dokumentieren
+die Softwareübergabe. Offene Standort- und Hardwareprüfungen stehen in der
+[Roadmap](../ROADMAP.md); der Merge ist keine Betriebsfreigabe.
 
 Mit „prüfe die ckeck liste und fang dann an“ gestartet. Die [vorherige Checkliste](https://github.com/MarioL-Tech/EVSE-Control/blob/430504693b6a56c716d005e17d1478c22b80e439/docs/aufgaben-checkliste.md) ist historisch; ihre Haken und Tests zählen nicht als Abnahme des neuen Auftrags.
 
