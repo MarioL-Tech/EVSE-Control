@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 00:38 (Europe/Vienna)
+
+- Phase 3E: Drei getrennt gestaltete, lokal bedienbare Cockpit-Studien mit simulierten Zuständen und eigenem Docker-Browsertest ergänzt. Keine Änderung der laufenden Website oder ihrer Zugriffsregeln.
+
 ## 2026-12-27 00:34 (Europe/Vienna)
 
 - Phase 3E „Cockpit“ vor Phase 4 eingeplant: gesperrte Bedienung untersuchen und drei Entwürfe für Desktop und Smartphone vor der Umsetzung zur Auswahl stellen.
