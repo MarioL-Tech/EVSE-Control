@@ -10,6 +10,8 @@ const origin = 'http://127.0.0.1:8080';
     for (const width of [1440,390]) for (const colorScheme of ['light','dark']) {
       const page = await browser.newPage({viewport:{width,height:980},colorScheme,serviceWorkers:'block'});
       page.setDefaultTimeout(6000);
+      // Intercepted LAN on an isolated Docker network, not an offline page.
+      await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => true }));
       let state, attempts = 0;
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));

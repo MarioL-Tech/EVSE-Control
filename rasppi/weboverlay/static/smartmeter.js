@@ -14,7 +14,8 @@
     const ms = Date.parse(value);
     return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 19) === value.slice(0, 19) ? ms : null;
   }
-  function createViewState(clock = () => ({ wall: Date.now(), mono: performance.now() })) {
+  function createViewState(clock = () => ({ wall: Date.now(), mono: performance.now() }), onAvailability) {
+    let available;
     let generation = 0, request = null, anchor = null, envelope = null, budget = 0, status = 'waiting', observed = null;
     const elapsed = (start, end) => end.wall < start.wall || end.mono < start.mono ? Infinity
       : Math.max(end.wall - start.wall, end.mono - start.mono);
@@ -32,6 +33,11 @@
       if (anchor && !Number.isFinite(delta)) reset('clock_error');
       const remaining = anchor ? Math.max(0, budget - delta) : 0;
       if (status === 'live' && remaining <= 0) status = 'stale';
+      // As for the Wallbox, distinguish local startup from an API response.
+      if ((status !== 'waiting' || envelope) && available !== (status === 'live')) {
+        available = status === 'live';
+        onAvailability?.(available);
+      }
       return { status, envelope, remaining, power_w: status === 'live' ? envelope.power_w : null,
         age_seconds: envelope && envelope.age_seconds !== null ? envelope.age_seconds + delta / 1000 : null };
     }
@@ -81,7 +87,8 @@
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { createViewState, present, TIMEOUT_MS };
   if (typeof document === 'undefined' || !document.getElementById('smartmeter')) return;
-  const state = createViewState();
+  const state = createViewState(undefined, live =>
+    window.dispatchEvent(new CustomEvent('evse:house-measurement', { detail: live })));
   const path = document.getElementById('house-path');
   let active = null, timer = null, clockTimer = null, suspended = false;
   function syncClock() {

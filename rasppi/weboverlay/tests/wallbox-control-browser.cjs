@@ -361,6 +361,42 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       assert.equal(postCount, beforeFreshness, 'Invalid telemetry/reloads never replay commands');
     }
     invalidCurrent = null; stateCharging = null;
+    // A passive mode lookup may hang or fail without blocking a verified manual panel.
+    const modeUrl = '**/api/charging-mode';
+    let passive = true, releaseGet, releasePost;
+    const heldGet = new Promise(resolve => { releaseGet = resolve; });
+    const heldPost = new Promise(resolve => { releasePost = resolve; });
+    await page.route(modeUrl, async route => {
+      if (route.request().method() === 'GET') {
+        if (!passive) return route.fallback();
+        await heldGet;
+      } else await heldPost;
+      await route.abort().catch(() => {}); // Stop cancels the in-flight activation.
+    });
+    const modeRequest = method => page.waitForRequest(req =>
+      new URL(req.url()).pathname === '/api/charging-mode' && req.method() === method);
+    await Promise.all([modeRequest('GET'), page.reload()]);
+    await ready();
+    for (const id of ['start', 'apply']) assert(await page.locator('#control-' + id).isEnabled());
+    releaseGet();
+    await untilText('automation-feedback', /Regelprofile nicht abrufbar/);
+    for (const id of ['start', 'apply']) assert(await page.locator('#control-' + id).isEnabled());
+    passive = false;
+    await Promise.all([modeRequest('POST'), page.locator('#control-mode-pv').click()]);
+    await untilText('control-hint', /^Moduswahl wird geprüft\.$/);
+    for (const id of ['start', 'apply']) {
+      const button = page.locator('#control-' + id);
+      assert(await button.isDisabled());
+      await button.dispatchEvent('click'); // Unlike click(), bypass native disabled suppression.
+      assert(await page.locator('#control-stop').isEnabled(), 'No manual command became busy');
+    }
+    assert.equal(postCount, beforeFreshness);
+    await page.locator('#control-stop').click();
+    releasePost();
+    await untilText('control-result', /^Stop: Protokoll-ACK/); await ready();
+    assert.deepEqual(payloads.slice(beforeFreshness), [{ operation: 'stop', current_ma: 0 }]);
+    for (const id of ['start', 'apply']) assert(await page.locator('#control-' + id).isEnabled());
+    await page.unroute(modeUrl);
     for (const target of ['/diagramme', '/diagnose', '/einstellungen']) {
       await page.goto(new URL(target, base).href);
       assert.equal(await page.locator('nav .nav-link').count(), 4);
@@ -396,7 +432,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await untilText('limit-status', /nicht verfügbar/);
     assert(await page.locator('#limit-values').isHidden());
     assert.equal(reads, 3);
-    assert.equal(postCount, beforeFreshness);
+    assert.equal(postCount, beforeFreshness + 1);
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Wallbox mocked browser checks passed');

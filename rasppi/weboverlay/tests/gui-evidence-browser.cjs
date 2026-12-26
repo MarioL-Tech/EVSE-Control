@@ -278,6 +278,15 @@ async function interactions(page, name, observed, shot, touch) {
       context.on('request', req => { if (new URL(req.url()).origin !== new URL(base).origin) external.push(req.url()); });
       const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
       const shot = async (state, fullPage = true) => {
+        // HOUSE can still be waiting after Wallbox and control are ready.
+        // Do not mistake this transient frame for the requested flow state.
+        if (name === 'overview' || name === 'diagrams') {
+          const live = !negative || state === 'normal-flow-restored';
+          await page.waitForFunction(expected => document.getElementById('grid-status').textContent === expected,
+            live ? 'Live' : 'Offline');
+          if (name === 'overview')
+            assert.equal(await page.locator('#house-path').getAttribute('data-flow'), live ? 'export' : '');
+        }
         await layout(page);
         const file = `${name}--${scheme}--${device}-${width}--${state}.png`;
         const capture = () => page.screenshot({ path: path.join(root, file), fullPage, animations: 'disabled' });

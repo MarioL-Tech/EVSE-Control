@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 07:06 (Europe/Vienna)
+
+- Reglerfristen bei bekanntem Messausfall verwerfen. Am Moduswechsel
+  Start und Übernehmen sperren, Stop unabhängig halten. Spät geladene
+  Schlossbedienung mit der Modusanzeige abgleichen. Reale Testkette bis
+  zur PV-Anzeige, Gegenproben und Bildnachweise erweitern. PWA v44.
+
 ## 2026-12-26 07:00 (Europe/Vienna)
 
 - Asynchrone Browser-Gegenprobe für verzögerte Messquellen korrigiert;

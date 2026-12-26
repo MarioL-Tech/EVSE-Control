@@ -11,6 +11,23 @@ const assert = require('node:assert/strict');
     // CDP's response.json() can lose a completed stream. Observe one clone in
     // the actual page instead; never replay a request or replace its response.
     await page.addInitScript(() => {
+      // Docker exposes only loopback, but the fixture is reachable there.
+      Object.defineProperty(navigator, 'onLine', {get: () => true});
+      // The real Reader decision expires by the next 200 ms poll. Capture
+      // the rendered fields together, after the application's event handlers,
+      // rather than racing four Playwright round trips against that deadline.
+      window.addEventListener('evse:automation-observation', ({detail}) => {
+        const a = detail.automation, d = a?.decision;
+        if (!detail.started || a?.requested_mode !== 'pv' || !d) return;
+        queueMicrotask(() => {
+          const fields = ['budget', 'import', 'target', 'delay'].map(k => document.getElementById('reg-' + k));
+          if (!fields.every(el => el.checkVisibility())) return;
+          const age = Math.max(Date.now() - detail.started.wall, performance.now() - detail.started.mono);
+          if (age >= d.valid_for_ms) return;
+          window.pvSample = {id: a.activation_id, state: a.state, budget: d.budget_w, allowance: d.max_import_w,
+            target: d.target_ma, remaining: d.remaining_ms, age, text: fields.map(el => el.innerText)};
+        });
+      });
       const send = window.fetch.bind(window);
       let armed = null;
       window.armPost = path => { armed = path; window.postReceipt = null; };
@@ -38,9 +55,9 @@ const assert = require('node:assert/strict');
       return receipt;
     }
     await page.goto('http://127.0.0.1:8080/');
-    const limit = value => page.waitForFunction(v =>
+    const limit = (value, timeout = 20000) => page.waitForFunction(v =>
       document.getElementById('status').textContent === 'Live' &&
-      document.getElementById('limit').textContent === v, value, {timeout: 20000});
+      document.getElementById('limit').textContent === v, value, {timeout});
     await limit('6,0 A');
     await page.waitForFunction(() => document.getElementById('control-current').value === '9');
     assert.deepEqual(posts, [], 'Showing the saved 9.5 A draft is not a write');
@@ -52,6 +69,8 @@ const assert = require('node:assert/strict');
     await page.locator('details.charging-profile').filter({has: watts}).locator('summary').first().click();
     assert.equal(await watts.inputValue(), '');
     await watts.fill('10000');
+    // Keep the 10 A custom limit while PV considers the reduction to 8 A.
+    await page.locator('#charging-pv-adjust_seconds').fill('12');
     const saved = await clickPost('/api/charging-settings', page.locator('#charging-save'));
     assert.equal(saved.status, 'ok');
     await page.goto('http://127.0.0.1:8080/'); await limit('6,0 A');
@@ -63,9 +82,39 @@ const assert = require('node:assert/strict');
       assert.equal(body.http, 200); assert.equal(body.activation.mode, mode);
       assert.match(body.activation.id, /^[a-f0-9]{32}$/);
       assert.notEqual(body.activation.id, previous); previous = body.activation.id;
+      const deadline = performance.now() + 20000;
+      const timeLeft = () => {
+        const ms = Math.ceil(deadline - performance.now());
+        assert(ms > 0, 'Mode readback deadline exceeded');
+        return ms;
+      };
+      if (mode === 'pv') {
+        // The immediate post-activation Inspect can still report custom, or
+        // expire in transit. Reopen the overview only on a new telemetry GET,
+        // never replay activation or manufacture an observation/lease.
+        let sample;
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await limit('10,0 A', timeLeft());
+          await page.waitForResponse(r => new URL(r.url()).pathname === '/api/state' && r.ok(), {timeout: timeLeft()});
+          sample = await page.evaluate(() => window.pvSample);
+          if (sample) break;
+          if (attempt < 9) await page.reload({timeout: timeLeft()});
+        }
+        assert(sample, 'No live Reader PV decision rendered before the 8 A write');
+        assert.equal(sample.id, body.activation.id);
+        assert.equal(sample.state, 'adjusting');
+        // HOUSE = 0 W, 3 x 230 V: floor(10000 / 690) = 14 A, capped at 8 A.
+        assert.deepEqual([sample.budget, sample.allowance, sample.target], [10000, 10000, 8000]);
+        assert.deepEqual(sample.text.slice(0, 3), ['10.000 W', '10.000 W', '8 A']);
+        assert(sample.remaining > sample.age && sample.remaining <= 12000);
+        const seconds = /^Stromanpassung in ca\. (\d+) s bei unveränderten Bedingungen\.$/u.exec(sample.text[3]);
+        assert(seconds && Number(seconds[1]) >= Math.ceil((sample.remaining - sample.age) / 1000) &&
+          Number(seconds[1]) <= Math.ceil(sample.remaining / 1000), sample.text[3]);
+        console.log('Reader → PHP → Browser: PV', ...sample.text);
+      }
       // Comes back from the PTY on a new FC03 poll, through the real MQTT
       // publisher, PHP subscriber and normal /api/state (no browser routing).
-      await limit(label);
+      await limit(label, timeLeft());
       assert(await radio.isChecked());
     }
     assert.deepEqual(posts, ['/api/charging-settings','/api/charging-mode','/api/charging-mode']);
@@ -73,6 +122,8 @@ const assert = require('node:assert/strict');
     // fixture remains offline until the PTY receives the separate manual Stop.
     await page.waitForFunction(() => document.getElementById('charging').textContent === 'Nein' &&
       document.getElementById('grid-status').textContent === 'Offline' &&
+      document.getElementById('regulation').hidden && document.getElementById('reg-history').hidden &&
+      document.getElementById('reg-delay').textContent === '' &&
       /Kein frischer Hauswert für PV/u.test(document.getElementById('automation-status').textContent), null, {timeout: 30000});
     assert((await command('stop','stop','acknowledged')).write.acknowledged);
     await feedback('Stop: Protokoll-ACK. Laden bei Rücklesung: Nein');

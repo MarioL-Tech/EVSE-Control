@@ -162,10 +162,27 @@
     const panel = doc.getElementById('regulation');
     const history = doc.getElementById('reg-history');
     let sampleStart = null, expiryTimer;
+    // Unknown measurements do not veto a Reader observation. After explicit
+    // loss, even a late inspect started before recovery cannot restore it.
+    const earliest = { wallbox: 0, house: 0, network: win.navigator?.onLine === false ? Infinity : 0 };
+    function availability(source, live) {
+      if (live) {
+        if (earliest[source] === Infinity) earliest[source] = win.performance.now();
+      } else {
+        earliest[source] = Infinity;
+        if (source !== 'house' || observed?.decision?.budget_w != null) hideDecision();
+      }
+    }
+    function clearPanel() {
+      if (!panel || panel.hidden) return;
+      panel.hidden = true;
+      for (const id of ['reg-budget', 'reg-import', 'reg-target']) doc.getElementById(id).textContent = '—';
+      doc.getElementById('reg-delay').textContent = '';
+    }
     function hideDecision() {
       if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
       expiryTimer = undefined;
-      if (panel) panel.hidden = true;
+      clearPanel();
       if (history) { history.hidden = true; history.textContent = ''; }
       sampleStart = null;
     }
@@ -175,7 +192,8 @@
       const d = observed?.decision;
       if (!panel || !d || !sampleStart || suspended || busy || active?.mode || uncertain ||
           awaitingDesired() || localManual || observed.requested_mode === 'manual' || observed.plan !== 'ok' ||
-          (d.budget_w !== null && observed.house !== 'ok')) return hideDecision();
+          sampleStart.mono < earliest.network || sampleStart.mono < earliest.wallbox ||
+          (d.budget_w !== null && (observed.house !== 'ok' || sampleStart.mono < earliest.house))) return hideDecision();
       const wall = Date.now() - sampleStart.wall, mono = win.performance.now() - sampleStart.mono;
       const age = Math.max(wall, mono);
       if (!(wall >= 0 && mono >= 0 && Math.abs(wall - mono) < 1000 && age < 15000)) return hideDecision();
@@ -186,7 +204,7 @@
       // countdown. After expiry keep only a dated, non-live observation.
       if (history) history.hidden = true;
       if (age >= d.valid_for_ms) {
-        panel.hidden = true;
+        clearPanel();
         if (!history) return hideDecision();
         const time = new Date(sampleStart.wall).toLocaleTimeString('de-DE');
         const target = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
@@ -233,7 +251,8 @@
       });
       // Reader evidence is independent of a rejected choice, an unreadable draft,
       // and the radio/panel displayed while a new activation awaits observation.
-      let actual = observed ? `Reader: ${STATE[observed.state]}` : '', href = null;
+      const label = observed?.requested_mode === 'manual' ? 'Reader' : 'Reader (letzter Stand)';
+      let actual = observed ? `${label}: ${STATE[observed.state]}` : '', href = null;
       if (setup) { actual += (actual ? ' · ' : '') + setup.text; href = setup.href; }
       else if (observed.state === 'invalid_configuration' && limitIssue === 'installation') {
         actual += ' · Installationsmaximum fehlt oder ist ungültig.'; href = services;
@@ -258,7 +277,7 @@
       const choice = feedback ? `Moduswahl: ${feedback}` : '';
       if (selection.textContent !== choice) selection.textContent = choice;
       showDecision();
-      emit('evse:automation-mode', { mode, supported, pending: !!active });
+      emit('evse:automation-mode', { mode, supported, pending: !!active, activating: !!active?.mode });
     }
     function cancel() {
       generation++;
@@ -400,7 +419,10 @@
       render();
     });
     doc.addEventListener('visibilitychange', () => { suspended = doc.hidden; cancel(); if (!suspended) void run(); });
-    win.addEventListener('offline', hideDecision);
+    win.addEventListener('evse:wallbox-measurement', event => availability('wallbox', event.detail));
+    win.addEventListener('evse:house-measurement', event => availability('house', event.detail));
+    win.addEventListener('offline', () => availability('network', false));
+    win.addEventListener('online', () => availability('network', true));
     win.addEventListener('pagehide', () => { suspended = true; cancel(); });
     win.addEventListener('pageshow', () => { suspended = doc.hidden; if (!suspended) void run(); });
     render(); if (!suspended) void run();

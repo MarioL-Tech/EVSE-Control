@@ -72,6 +72,7 @@ class Simulator:
 
     def serve(self):
         buffer = bytearray()
+        custom_at = None
         try:
             while not self.closed.is_set():
                 if not select.select([self.master], [], [], .05)[0]:
@@ -136,7 +137,15 @@ class Simulator:
                                 response = frame[:5] + bytes([1])
                                 os.write(self.master, response + crc(response))
                                 continue
+                            if self.mode_test and target == 10000:
+                                custom_at = time.monotonic()
                             if self.mode_test and target == 8000:
+                                # PV was selected only after the browser read back 10 A.
+                                # The preceding FC16 is a conservative lower bound for
+                                # the start of the 12 s adjustment window, not a timer
+                                # for taking HOUSE offline.
+                                check(custom_at is not None and time.monotonic() - custom_at >= 12,
+                                      'PV write before adjustment window elapsed')
                                 # The station observed the actual PV setpoint. Remove
                                 # HOUSE now; neither HTTP client controls this fault.
                                 open('/tmp/mode-fixture-house-offline', 'x').close()

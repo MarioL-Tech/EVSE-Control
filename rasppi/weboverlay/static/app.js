@@ -22,7 +22,8 @@
       && ['plugged_in', 'charging'].every(k => v[k] === null || typeof v[k] === 'boolean')
       && typeof v.below_commanded_current === 'boolean';
   }
-  function createViewState(clock = () => ({ mono: performance.now(), wall: Date.now() })) {
+  function createViewState(clock = () => ({ mono: performance.now(), wall: Date.now() }), onAvailability) {
+    let available;
     let generation = 0, request = null, envelope = null, anchor = null, budget = 0;
     let status = 'waiting', reason = 'Verbindung zur Anzeige wird hergestellt.';
     const elapsed = (start, end) => end.wall < start.wall || end.mono < start.mono
@@ -42,6 +43,12 @@
       if (status === 'live' && remaining <= 0) {
         clear('stale', 'Das Frischebudget ist abgelaufen. Neue Messwerte werden erwartet.');
         remaining = 0;
+      }
+      // Include expiry just before receive() replaces the previous sample.
+      // Local initialization is not an explicit 'waiting' response.
+      if ((status !== 'waiting' || envelope) && available !== (status === 'live')) {
+        available = status === 'live';
+        onAvailability?.(available);
       }
       return { status, reason, envelope, values: status === 'live' ? envelope.values : null, remaining };
     }
@@ -208,7 +215,8 @@
       }
     });
   }
-  const state = createViewState();
+  const state = createViewState(undefined, live =>
+    window.dispatchEvent(new CustomEvent('evse:wallbox-measurement', { detail: live })));
   const charts = window.OverlayCharts?.mount();
   const renderView = createRenderer({ document, charts });
   let active = null, pollTimer = null, clockTimer = null, suspended = false;

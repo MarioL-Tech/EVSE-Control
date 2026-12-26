@@ -104,9 +104,14 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
   let inspects = 0;
   page.on('pageerror', error => errors.push(error.message));
   const now = Date.parse('2026-10-25T01:10:00Z');
+  // Loopback-only Chromium; the intercepted LAN endpoints are reachable.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => true }));
   await page.clock.install({ time: new Date(now - 60000) });
   await page.clock.pauseAt(new Date(now));
   const api = fixtures(v, now);
+  const latePanel = key === 'load:0:3:1:0:36';
+  let releasePanel, espReads = 0;
+  const panelGate = new Promise(resolve => { releasePanel = resolve; });
   await page.route('**/*', route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     if (url.origin !== origin || request.method() !== 'GET') {
@@ -114,12 +119,19 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
       return route.abort();
     }
     if (path === '/') return route.fulfill({ path: '/static/index.html', contentType: 'text/html' });
+    if (latePanel && path === '/static/esp32.js') await panelGate;
+    if (path === '/api/esp32-control') espReads++;
     if (/^\/static\/[\w.-]+\.(js|css|svg|png)$/.test(path)) return route.fulfill({ path });
     if (path === '/api/wallbox-control') inspects++;
     return route.fulfill({ json: api[path] ?? { status: 'unavailable', csrf: null, command: null,
       inspection: null, command_sent: false } });
   });
-  await page.goto(origin);
+  await page.goto(origin, { waitUntil: 'commit' });
+  if (latePanel) {
+    try { await page.locator('#automation-status').filter({ hasText: reasons[state] }).waitFor(); }
+    finally { releasePanel(); }
+  }
+  await page.waitForLoadState('load');
   assert(await page.evaluate(() => {
     const scripts = [...document.scripts].filter(s => s.defer).map(s => new URL(s.src).pathname);
     const listener = scripts.indexOf('/static/charging-mode.js');
@@ -145,6 +157,8 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
     v.grid > 0 ? 'Netzbezug' : v.grid < 0 ? 'Einspeisung' : 'Ausgeglichen');
   assert.match(await el('.power-card').innerText(), /PV-Erzeugung nicht gemessen/);
   assert(await el('#control-mode-' + (v.type ? 'custom' : 'pv')).isChecked());
+  assert(await el('#esp32-control').isHidden());
+  if (latePanel) assert.equal(espReads, 0, 'No manual panel poll after automatic mode was already observed');
   assert(await el('#control-stop').isEnabled());
   assert(await el('#control-start').isDisabled());
   assert(await el('#control-result').isHidden());
@@ -191,6 +205,7 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
     await el('#automation-status').filter({ hasText: 'Automatik durch manuellen Eingriff gesperrt' }).waitFor();
     assert.equal(inspects, 2);
     assert(await el('#control-mode-manual').isChecked());
+    await el('#esp32-control').waitFor();
     assert(await el('#regulation').isHidden());
     assert(await el('#reg-history').isHidden());
     assert(await el('#control-stop').isEnabled());

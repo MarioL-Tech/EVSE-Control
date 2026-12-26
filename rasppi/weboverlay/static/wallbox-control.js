@@ -125,6 +125,8 @@
   const disabled = (id, value) => { const el = get(id); if (el.disabled !== value) el.disabled = value; };
   let inspection = null, csrf = null, ready = false, draft = null, busy = false;
   let mode = 'manual', reportedBusy = null, draftEdited = false, configuredCurrentMa = null;
+  let activationPending = false;
+  const manualAllowed = () => mode === 'manual' && !activationPending;
   let activeGet = null, activePost = null, timer = null, generation = 0, suspended = document.hidden;
   function render() {
     const limits = bounds(inspection), usable = ready && !!csrf && !busy && !document.hidden && !suspended;
@@ -136,8 +138,8 @@
     const fill = `${editing.max > editing.min ? (draft - editing.min) / (editing.max - editing.min) * 100 : 0}%`;
     if (range.style.getPropertyValue('--control-fill') !== fill) range.style.setProperty('--control-fill', fill);
     disabled('current', busy || document.hidden || suspended || editing.max === editing.min);
-    disabled('apply', !usable || !limits || mode !== 'manual');
-    disabled('start', !usable || !limits || mode !== 'manual');
+    disabled('apply', !usable || !limits || !manualAllowed());
+    disabled('start', !usable || !limits || !manualAllowed());
     if (reportedBusy !== busy) {
       reportedBusy = busy;
       window.dispatchEvent(new CustomEvent('evse:wallbox-busy', { detail: { busy } }));
@@ -146,6 +148,7 @@
     disabled('stop', !usable);
     text('draft', limits ? `${draft} A` : `${draft} A · Entwurf`);
     const blocked = busy ? 'Auftrag läuft.' : document.hidden || suspended ? 'Bedienung pausiert.' :
+      activationPending ? 'Moduswahl wird geprüft.' :
       mode !== 'manual' ? 'Manuelle Stromvorgaben nur im Modus Manuell.' :
       !ready || !csrf ? 'Keine geprüfte Bedienverbindung.' : limits ? '' : limitReason(inspection);
     text('hint', blocked || (limits?.max === 6 ? 'Nur 6 A zulässig – nicht verstellbar.' : `6–${limits.max} A`));
@@ -197,7 +200,7 @@
   }
   async function send(operation) {
     if (busy || document.hidden || suspended || !ready || !csrf) return;
-    if (mode !== 'manual' && operation !== 'stop') return;
+    if (operation !== 'stop' && !manualAllowed()) return;
     const payload = commandBody(operation, draft, bounds(inspection));
     if (!payload) return;
     busy = true;
@@ -248,6 +251,8 @@
     if (!['manual', 'pv', 'custom'].includes(event.detail?.mode)) return;
     const changed = mode !== event.detail.mode;
     mode = event.detail.mode;
+    // Generic pending also covers passive mode reads, which must not block manual control.
+    activationPending = event.detail.activating === true;
     if (changed)
     window.dispatchEvent(new CustomEvent('evse:manual-mode', { detail: { manual: mode === 'manual' } }));
     render();
