@@ -3,12 +3,14 @@
 // Bump this generation whenever the trusted static shell changes. Never store
 // documents with measurement UI, HTTP responses from APIs, or arbitrary URLs.
 const CACHE_PREFIX = 'evse-control-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v38';
+const CACHE_NAME = CACHE_PREFIX + 'v48';
 const STATIC_PATHS = Object.freeze([
   '/static/app.js', '/static/wallbox-control.js', '/static/charging-settings.js', '/static/charts.js', '/static/history.js', '/static/newcalendar.js',
   '/static/esp32.js',
   '/static/charging-mode.js',
+  '/static/preview.js',
   '/static/settings-ui.js', '/static/settings.css',
+  '/static/shell.css', '/static/overview.css', '/static/plots.css', '/static/diagnostics.css',
   '/static/theme.js', '/static/smartmeter.js', '/static/smartmeter-chart.js', '/static/house-history.js', '/static/pwa.js', '/static/style.css',
   '/static/icon.svg', '/static/app-192.png', '/static/app-512.png',
   '/static/app-maskable-512.png', '/static/apple-touch-icon.png',

@@ -39,9 +39,11 @@ for (const script of ['app', 'smartmeter']) test(`${script}: no hidden/frozen id
   pending(); await flush();
   const status = () => elements.get(script === 'app' ? 'status' : 'grid-status').textContent;
   assert.equal(status(), 'Live');
+  if (script === 'smartmeter') assert.equal(elements.get('house-path').dataset.flow, 'import');
   now += 6000;
   for (const tick of intervals.values()) tick();
   assert.equal(status(), script === 'app' ? 'Daten veraltet' : 'Veraltet');
+  if (script === 'smartmeter') assert.equal(elements.get('house-path').dataset.flow, '');
   document.hidden = true; emit('visibilitychange');
   assert.equal(intervals.size, 0); assert.equal(timeouts.size, 0);
   assert.notEqual(status(), 'Live');

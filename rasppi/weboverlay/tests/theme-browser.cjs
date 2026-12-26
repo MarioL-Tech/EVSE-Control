@@ -6,6 +6,10 @@ const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:8080';
 const origin = new URL(base).origin;
 const key = 'evse-theme-v1';
 const routes = ['/', '/diagramme'];
+const palette = {
+  light: ['rgb(237, 243, 242)', 'rgb(16, 45, 56)'],
+  dark: ['rgb(12, 26, 33)', 'rgb(237, 250, 249)']
+};
 let cases = 0;
 function sample() {
   const timestamp = new Date().toISOString();
@@ -44,8 +48,11 @@ async function colors(page) {
 }
 async function mode(page, expected) {
   assert.equal(await page.locator('html').getAttribute('data-theme'), expected === 'system' ? null : expected);
-  if (expected !== 'system') assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), expected);
-  const effective = await page.locator('html').getAttribute('data-effective-theme');
+  // emulateMedia can return before the matchMedia change listener runs.
+  const effective = expected === 'system' ? await page.evaluate(() =>
+    matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : expected;
+  await page.waitForFunction(value => document.documentElement.dataset.effectiveTheme === value, effective);
+  assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme), effective);
   assert.equal(await page.locator('#theme-toggle').getAttribute('aria-checked'), String(effective === 'dark'));
   assert.equal(await page.locator('.theme-moon').isVisible(), effective === 'dark');
   assert.equal(await page.locator('.theme-sun').isVisible(), effective === 'light');
@@ -56,11 +63,14 @@ async function mode(page, expected) {
   assert.equal((await page.locator('#theme-caption').innerText()).replace(/\s+/g, ' ').trim(), effective === 'dark' ? 'DARK MODE' : 'LIGHT MODE');
   assert(await page.locator('#theme-caption').isVisible());
   await page.waitForFunction(dark => {
-    const track = document.querySelector('.theme-track').getBoundingClientRect();
+    const slider = document.querySelector('.theme-track');
+    if (slider.getAnimations({ subtree: true }).some(animation => animation instanceof CSSTransition)) return false;
+    const track = slider.getBoundingClientRect();
     const thumb = document.querySelector('.theme-thumb').getBoundingClientRect();
     const center = thumb.x + thumb.width / 2;
     return dark ? center > track.x + track.width * 0.7 : center < track.x + track.width * 0.3;
   }, effective === 'dark');
+  assert.deepEqual(await colors(page), palette[effective], `Actual ${effective} body palette`);
 }
 async function switchLayout(page) {
   assert.equal(await page.locator('.quick-controls').count(), 0);
@@ -98,10 +108,17 @@ async function switchLayout(page) {
     const links = await nav.boundingBox();
     assert(control.x >= brand.x + brand.width && control.y >= header.y && control.y + control.height <= header.y + header.height,
       'Mobile/tablet switch occupies its own header space to the right of the brand');
-    if (viewport.width <= 740) assert(links.y >= control.y + control.height, 'Phone navigation sits below the switch');
+    const docked = viewport.width <= 740;
+    assert.equal(await nav.evaluate(el => getComputedStyle(el).position === 'fixed'), docked);
+    if (docked) assert(Math.abs(links.y + links.height - viewport.height) <= 1, 'Dock at viewport bottom');
     else assert(links.x + links.width <= control.x, 'Tablet navigation fits beside the switch');
     const scrolled = await page.evaluate(() => { scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); return scrollY; });
     assert(Math.abs((await label.boundingBox()).y - (control.y - scrolled)) <= 1, 'Switch scrolls with header, not over content');
+    assert(Math.abs((await nav.boundingBox()).y - (links.y - (docked ? 0 : scrolled))) <= 1,
+      'Only the phone navigation stays in place while scrolling');
+    if (docked) assert(await page.locator('main').evaluate(el =>
+      el.getBoundingClientRect().bottom <= document.querySelector('.sidebar nav').getBoundingClientRect().top + 1),
+      'Entire main content scrolls clear of the dock');
   }
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   assert(await page.locator('.sidebar .brand, .sidebar nav a, #theme-toggle').evaluateAll(controls => controls.every(el => {
@@ -111,6 +128,49 @@ async function switchLayout(page) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth),
     'No horizontal overflow at this breakpoint');
   await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), previousScroll);
+}
+async function mobileShell(browser) {
+  const run = await setup(browser, { hasTouch: true, viewport: { width: 740, height: 360 } });
+  const { page } = run;
+  try {
+    await page.goto(new URL('/einstellungen', base).href);
+    await page.waitForFunction(() => !document.getElementById('theme-system').disabled);
+    for (const width of [741, 740, 320]) {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 360 });
+      await switchLayout(page);
+    }
+    // Text zoom, not device scale: keep a 320 CSS px viewport and enlarge rem text.
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    const links = page.locator('.sidebar nav a');
+    assert.equal(await links.count(), 4);
+    assert(await page.locator('#theme-caption').evaluate(el =>
+      el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1), 'Zoomed switch caption fits');
+    assert(await links.evaluateAll(nodes => nodes.every(el => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && box.height >= 44 && box.width >= 44 &&
+        parseFloat(getComputedStyle(el).fontSize) >= 22 && el.scrollWidth <= el.clientWidth + 1 &&
+        el.scrollHeight <= el.clientHeight + 1 && el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })), 'At 200% text zoom all four dock labels fit and remain touchable');
+    await page.locator('.brand').focus();
+    for (const link of await links.all()) {
+      await page.keyboard.press('Tab');
+      assert(await link.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
+    }
+    await page.keyboard.press('Tab');
+    assert(await page.locator('#theme-toggle').evaluate(el => el === document.activeElement));
+    await page.locator('.setting-category > summary').filter({ hasText: 'Darstellung' }).focus();
+    await page.keyboard.press('Tab');
+    const reset = page.locator('#theme-system');
+    assert(await reset.evaluate(el => {
+      const box = el.getBoundingClientRect(), dock = document.querySelector('.sidebar nav').getBoundingClientRect();
+      return el.matches(':focus-visible') && box.top >= 0 && box.bottom + 7 <= dock.top;
+    }), 'Keyboard focus including its outline clears the enlarged dock');
+    await reset.tap();
+    await page.locator('nav a[href="/diagnose"]').tap();
+    await page.waitForURL(new URL('/diagnose', base).href);
+    await ready(page);
+    clean(run);
+  } finally { await run.context.close(); }
 }
 async function choose(page, selected) {
   if (selected === 'system') {
@@ -273,6 +333,7 @@ async function secondGuiPass(browser, width, colorScheme) {
   const browser = await chromium.launch({ headless: true });
   fs.mkdirSync('/artifacts', { recursive: true });
   try {
+    await mobileShell(browser);
     for (const [width, theme] of [[1440, 'dark'], [320, 'light']]) await secondGuiPass(browser, width, theme);
     // Two pages, both forced modes opposite to the OS, all required breakpoints.
     for (const route of routes) for (const selected of ['light', 'dark']) for (const width of [320, 390, 768, 1440]) {
@@ -286,6 +347,7 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert(!/unsafe-inline|unsafe-eval/.test(csp));
         assert.equal(await page.getByRole('switch', { name: 'Dunkles Design' }).count(), 1);
         assert.equal(await page.locator('#theme-mode').count(), 0);
+        await mode(page, 'system');
         const systemColors = await colors(page);
         await choose(page, selected);
         assert.notDeepEqual(await colors(page), systemColors, 'Manual theme must actually override opposite OS colors');
@@ -323,6 +385,8 @@ async function secondGuiPass(browser, width, colorScheme) {
         assert.equal(await page.evaluate(key => localStorage.getItem(key), key), null);
         assert.deepEqual(await colors(page), systemColors);
         await page.emulateMedia({ colorScheme: selected });
+        await page.waitForFunction(value => matchMedia(`(prefers-color-scheme: ${value})`).matches, selected);
+        await mode(page, 'system');
         assert.deepEqual(await colors(page), forced, 'System follows live OS preference changes');
         clean(run);
       } finally { await run.context.close(); }

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVSE-Control · Entwurfsvergleich</title>
+<style>
+/* A: Energiefluss. B: Messprotokoll. Gemeinsame, unbewegte Beispieldaten. */
+:root {
+  color-scheme:light dark;
+  --paper:#edf3f2; --card:#fff; --ink:#102d38; --soft:#506871; --rule:#cfdddc;
+  --accent:#006e69; --wash:#d5f3eb; --warn:#885100; --bad:#ae2936; --stop:#b42235;
+  --gap:20px; --pad:26px; --radius:22px; --digits:system-ui,sans-serif;
+  font:16px/1.45 system-ui,sans-serif;
+}
+body:has(.b:target) {
+  --paper:#f3f4f8; --ink:#202636; --soft:#525e70; --rule:#ccd2df;
+  --accent:#384db4; --wash:#e4e9ff; --gap:12px; --pad:16px; --radius:4px;
+  --digits:ui-monospace,monospace; font-size:15px;
+}
+@media(prefers-color-scheme:dark) {
+  :root { --paper:#0c1a21; --card:#142831; --ink:#edfaf9; --soft:#abc1c6; --rule:#334952;
+    --accent:#76e5cf; --wash:#183f40; --warn:#ffcc7c; --bad:#ff929e }
+  body:has(.b:target) { --paper:#11131a; --card:#191e2a; --ink:#f0f3ff; --soft:#b4bfd2;
+    --rule:#374053; --accent:#acbaff; --wash:#29345a }
+}
+* { box-sizing:border-box }
+body,h1,h2,p,dl,dd { margin:0 }
+body { background:var(--paper); color:var(--ink); font-variant-numeric:tabular-nums }
+a { color:inherit; text-decoration:none }
+a,label,.key { display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  padding:6px 14px; border-radius:min(var(--radius),12px); font-weight:650; font-size:14px }
+a:hover,label:hover { background:var(--paper) }
+input:focus-visible + label,:focus-visible { outline:3px solid var(--accent); outline-offset:-3px }
+label { cursor:pointer }
+input { position:absolute; opacity:0; width:1px; height:1px }
+small,dt,p { color:var(--soft) }
+small { font-size:13px }
+h1 { font-size:clamp(26px,3vw,36px); letter-spacing:-.04em }
+h2 { font-size:18px; letter-spacing:-.02em }
+svg { display:block; width:100%; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+.route,.page,.sample,.only-b,body:has(.b:target) .only-a { display:none }
+body:has(.b:target) .only-b { display:flex }
+body:not(:has(.route:target)) .overview,body:has(.u:target) .overview,
+body:has(.g:target) .charts,body:has(.d:target) .diagnostics,body:has(.e:target) .settings { display:grid }
+body:has(#laden:checked) .load,body:has(#pause:checked) .pause,
+body:has(#fehlt:checked) .lost,body:has(#fehler:checked) .error { display:inline }
+.row,.tools,header,nav,.keys,.flow,.switch { display:flex; align-items:center; gap:12px }
+.row,header,.tools,.flow { justify-content:space-between }
+.tools { padding:8px 4%; background:var(--card); border-bottom:1px solid var(--rule); flex-wrap:wrap }
+.switch { gap:2px; background:var(--paper); padding:3px; border-radius:min(var(--radius),14px) }
+.switch label { padding:4px 12px }
+input:checked + label { background:var(--card); color:var(--accent); box-shadow:0 1px 5px #0717291c }
+.tools b,.tag { text-transform:uppercase; font:700 12px/1.4 var(--digits); letter-spacing:.1em; color:var(--accent) }
+.layout { max-width:1420px; margin:auto; display:grid; grid-template-columns:212px 1fr; gap:4%; padding:34px 4% }
+aside { display:flex; flex-direction:column; gap:36px }
+.brand { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:750; letter-spacing:-.03em }
+.brand img { width:38px; height:38px }
+nav { flex-direction:column; align-items:stretch; gap:6px }
+nav a { justify-content:flex-start; gap:12px; color:var(--soft); min-height:50px }
+nav svg { width:22px }
+body:not(:has(.route:target)) nav .u,body:has(.u:target) nav .u,body:has(.g:target) nav .g,
+body:has(.d:target) nav .d,body:has(.e:target) nav .e { background:var(--wash); color:var(--accent) }
+main,.page,.stack { display:grid; gap:var(--gap); align-content:start; min-width:0 }
+main { grid-template-columns:minmax(0,1fr) }
+header .page,body:has(.b:target) header .page { grid-template-columns:auto }
+body .tools div.page,body:has(.b:target) .tools div.page { grid-template-columns:auto; min-height:0 }
+.page { display:none; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:start }
+.wide { grid-column:1/-1 }
+.card { border-radius:var(--radius); background:var(--card); padding:var(--pad); box-shadow:0 4px 20px #173a4106; min-width:0 }
+.status { display:grid; grid-template-columns:auto 1fr; gap:8px 24px; align-items:center; border-left:5px solid var(--tone); padding-block:16px }
+.status strong { color:var(--tone); font-size:20px }
+.status p { font-size:15px }
+body { --tone:var(--accent) }
+body:has(:is(#pause,#fehlt):checked) { --tone:var(--warn) }
+body:has(#fehler:checked) { --tone:var(--bad) }
+.key { border:1px solid var(--rule); flex:1 }
+.charts .key { white-space:nowrap }
+header { position:sticky; top:0; z-index:1; padding-block:8px; background:var(--paper) }
+aside { position:sticky; top:20px; align-self:start }
+.controls .keys .key { color:var(--soft); border-style:dashed }
+.primary { background:var(--accent); color:var(--card); border-color:transparent }
+.stop { background:var(--stop); color:white; gap:9px; flex:none; padding-inline:24px; border:0 }
+.stop:before { content:''; width:11px; height:11px; background:white; border-radius:2px }
+.hero { background:var(--wash); display:grid; gap:26px }
+.metrics { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap) }
+.metrics dd { font:700 clamp(38px,4.6vw,68px)/1.2 var(--digits); letter-spacing:-.055em; white-space:nowrap }
+.metrics div+div dd { color:var(--accent) }
+.metrics em { font:600 .47em var(--digits); letter-spacing:0 }
+.flow { gap:4px; color:var(--accent); align-items:start }
+.node { text-align:center; font-size:14px; font-weight:650; min-width:74px }
+.node svg { width:58px; height:58px; padding:10px; margin:0 auto 6px; background:var(--card); border-radius:50% }
+.wire { margin-top:28px; height:2px; background:currentColor; position:relative; flex:1 }
+.wire:after { content:''; position:absolute; right:0; top:-4px; width:8px; height:8px; border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(45deg) }
+.wire.back { transform:rotate(180deg) }
+body:has(#pause:checked) .out,body:has(#fehlt:checked) .wire { visibility:hidden }
+.list>div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:12px 0; border-bottom:1px solid var(--rule) }
+.list>div:last-child { border:0; padding-bottom:0 }
+.list dd { font-family:var(--digits); font-weight:650; text-align:right }
+.modes { display:flex; background:var(--paper); padding:4px; border-radius:var(--radius) }
+.modes span { flex:1; text-align:center; padding:10px 0; font-size:14px; font-weight:650 }
+body:not(:has(#fehler:checked)) .pv,body:has(#fehler:checked) .manual { background:var(--wash); color:var(--accent); border-radius:var(--radius) }
+.track { height:6px; border-radius:8px; background:var(--rule); margin:4px 8px; position:relative }
+.track:before { content:''; display:block; width:40%; height:100%; background:var(--accent) }
+.track:after { content:''; position:absolute; left:40%; top:50%; transform:translate(-50%,-50%); width:15px; height:15px; border:4px solid var(--accent); border-radius:50%; background:var(--card) }
+.plot { display:grid; grid-template-columns:28px 1fr; gap:8px; color:var(--soft); font:14px var(--digits) }
+.scale { display:flex; flex-direction:column; justify-content:space-between; text-align:right }
+.plot svg { height:220px; color:var(--accent); background:linear-gradient(var(--rule) 1px,transparent 1px) 0 0/100% 25%; border-bottom:1px solid var(--rule) }
+.plot path { vector-effect:non-scaling-stroke; stroke-width:3 }
+.time { grid-column:2; display:flex; justify-content:space-between; font-size:12px }
+.route.b:target~.layout { grid-template-columns:190px 1fr; gap:3%; padding-top:20px }
+body:has(.b:target) h1 { font-size:26px }
+body:has(.b:target) .card { border:1px solid var(--rule); box-shadow:none }
+body:has(.b:target) .status { border-left:5px solid var(--tone) }
+body:has(.b:target) h2 { font:700 14px var(--digits); text-transform:uppercase; letter-spacing:.045em; color:var(--accent) }
+body:has(.b:target) .hero { background:var(--card); gap:8px }
+body:has(.b:target) .metrics { display:block }
+body:has(.b:target) .metrics div { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--rule); padding:6px 0 }
+body:has(.b:target) .metrics dd { font-size:24px; letter-spacing:0 }
+body:has(.b:target) .metrics em { font-size:18px }
+body:has(.b:target) .list>div { padding:7px 0 }
+body:has(.b:target) .page { grid-template-columns:repeat(2,minmax(0,1fr)) }
+body:has(.b:target) .plot svg { height:158px }
+body:has(.b:target) .overview .readings { grid-column:1; grid-row:2 }
+body:has(.b:target) .overview .controls { grid-column:2; grid-row:1/3 }
+@media(max-width:1100px) {
+  .layout,.route.b:target~.layout { grid-template-columns:165px 1fr; gap:20px; padding:24px 2% }
+  :root { --pad:18px; --gap:14px }
+  .page { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .metrics dd { font-size:34px }
+  .brand { font-size:16px }
+  nav a { padding-inline:8px }
+}
+@media(max-width:920px) {
+  .layout,.route.b:target~.layout { display:block; padding:18px 4% 100px }
+  .brand { margin-bottom:12px }
+  aside { position:static }
+  nav,body:has(.b:target) nav.only-b { position:fixed; z-index:2; inset:auto 0 0; flex-direction:row; background:var(--card);
+    border-top:1px solid var(--rule); gap:0; padding:6px 2px calc(6px + env(safe-area-inset-bottom)) }
+  nav a { flex:1; flex-direction:column; gap:4px; font-size:12px; padding:7px 0 }
+  .tools { gap:6px }
+  .switch { width:100%; order:1 }
+  .switch label { flex:auto; padding:4px; font-size:13px }
+}
+@media(max-width:740px) {
+  .page,body:has(.b:target) .page { grid-template-columns:minmax(0,1fr) }
+  body:has(.b:target) .overview :is(.readings,.controls) { grid-column:auto; grid-row:auto }
+  .status { grid-template-columns:1fr; gap:3px }
+  .hero { gap:18px }
+  .tools small { display:none }
+  .tools b { font-size:11px }
+  .tools a { padding-inline:6px; font-size:13px }
+  .metrics dt,.list { font-size:14px }
+  .metrics dd { font-size:clamp(30px,9vw,42px) }
+  .node { min-width:58px; font-size:12px }
+  .plot svg { height:165px }
+  .keys { gap:6px }
+  .keys .key { padding-inline:7px }
+  .stop { padding-inline:18px }
+  .row { flex-wrap:wrap }
+  nav a { font-size:clamp(10px,2.9vw,12px) }
+}
+</style>
+<body>
+<span class="route u" id="a-uebersicht"></span><span class="route b u" id="b-uebersicht"></span>
+<span class="route g" id="a-diagramme"></span><span class="route b g" id="b-diagramme"></span>
+<span class="route d" id="a-diagnose"></span><span class="route b d" id="b-diagnose"></span>
+<span class="route e" id="a-einstellungen"></span><span class="route b e" id="b-einstellungen"></span>
+<svg width="0" height="0" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></symbol>
+  <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+</svg>
+<div class="tools">
+  <b class="only-a">A · Energiefluss</b><b class="only-b">B · Messprotokoll</b>
+  <small>Statischer Entwurf · Beispieldaten</small>
+  <div class="switch" role="radiogroup" aria-label="Beispielzustand">
+    <input type="radio" name="fall" id="laden" checked><label for="laden">Laden</label>
+    <input type="radio" name="fall" id="pause"><label for="pause">Pause</label>
+    <input type="radio" name="fall" id="fehlt"><label for="fehlt">Daten fehlen</label>
+    <input type="radio" name="fall" id="fehler"><label for="fehler">Fehler</label>
+  </div>
+  <div class="page overview"><a class="only-a" href="#b-uebersicht">B · Messprotokoll →</a><a class="only-b" href="#a-uebersicht">A · Energiefluss →</a></div>
+  <div class="page charts"><a class="only-a" href="#b-diagramme">B · Messprotokoll →</a><a class="only-b" href="#a-diagramme">A · Energiefluss →</a></div>
+  <div class="page diagnostics"><a class="only-a" href="#b-diagnose">B · Messprotokoll →</a><a class="only-b" href="#a-diagnose">A · Energiefluss →</a></div>
+  <div class="page settings"><a class="only-a" href="#b-einstellungen">B · Messprotokoll →</a><a class="only-b" href="#a-einstellungen">A · Energiefluss →</a></div>
+</div>
+<div class="layout">
+  <aside>
+    <div class="brand"><img src="../rasppi/weboverlay/static/icon.svg" alt="">EVSE-Control</div>
+    <nav class="only-a" aria-label="Energiefluss">
+      <a class="u" href="#a-uebersicht"><svg viewBox="0 0 24 24"><use href="#home"/></svg>Übersicht</a>
+      <a class="g" href="#a-diagramme"><svg viewBox="0 0 24 24"><use href="#chart"/></svg>Diagramme</a>
+      <a class="d" href="#a-diagnose"><svg viewBox="0 0 24 24"><use href="#pulse"/></svg>Diagnose</a>
+      <a class="e" href="#a-einstellungen"><svg viewBox="0 0 24 24"><use href="#sliders"/></svg>Einstellungen</a>
+    </nav>
+    <nav class="only-b" aria-label="Messprotokoll">
+      <a class="u" href="#b-uebersicht">01 Übersicht</a><a class="g" href="#b-diagramme">02 Diagramme</a>
+      <a class="d" href="#b-diagnose">03 Diagnose</a><a class="e" href="#b-einstellungen">04 Einstellungen</a>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <div><div class="tag">Wallbox · Beispiel 14:30</div>
+        <h1 class="page overview">Übersicht</h1><h1 class="page charts">Diagramme</h1>
+        <h1 class="page diagnostics">Diagnose</h1><h1 class="page settings">Einstellungen</h1>
+      </div>
+      <span class="key stop">Stop</span>
+    </header>
+    <section class="card status" aria-label="Aktueller Zustand">
+      <strong><span class="sample load">Fahrzeug lädt</span><span class="sample pause">Ladepause</span><span class="sample lost">Ladestatus unbekannt</span><span class="sample error">Fehler · Fahrzeug lädt</span></strong>
+      <div class="sample load"><b>PV-Regelung aktiv</b><p>Das Budget reicht für 10 A. Die Vorgabe bleibt gleich.</p></div>
+      <div class="sample pause"><b>PV-Regelung aktiv</b><p>Zu wenig Überschuss für 6 A. Auf mehr Einspeisung warten.</p></div>
+      <div class="sample lost"><b>PV-Regelung · Berechnung ausgesetzt</b><p>Messwerte fehlen. Datenquellen in der Diagnose prüfen.</p></div>
+      <div class="sample error"><b>Manuell · Antwort fehlt</b><p>Ausgang der Stromvorgabe unklar. Rücklesung prüfen, nicht erneut senden.</p></div>
+    </section>
+    <section class="page overview">
+      <article class="card hero">
+        <h2 class="only-b">01 / Messwerte</h2>
+        <dl class="metrics">
+          <div><dt>Leistung jetzt</dt><dd><span class="sample load error">6,76 <em>kW</em></span><span class="sample pause">0,00 <em>kW</em></span><span class="sample lost">—</span></dd></div>
+          <div><dt>PV-Zielstrom</dt><dd><span class="sample load">10 <em>A</em></span><span class="sample pause lost error">—</span></dd></div>
+        </dl>
+        <div class="flow only-a" aria-label="Energieflüsse nur bei vorliegenden Messwerten">
+          <div class="node"><svg viewBox="0 0 36 36"><path d="M9 33 18 3l9 30M5 13h26L18 3 5 13v4m26-4v4M12 24h12l-9-10m6 0-9 10"/></svg>Netz</div>
+          <i class="wire back"></i><div class="node"><svg viewBox="0 0 36 36"><use href="#home"/></svg>Haus</div>
+          <i class="wire out"></i><div class="node"><svg viewBox="0 0 36 36"><rect x="5" y="4" width="19" height="27" rx="4"/><path d="m16 9-6 8h8l-5 8M24 13q7 0 7 6v8q0 7-5 5"/></svg>Wallbox</div>
+          <i class="wire out"></i><div class="node"><svg viewBox="0 0 36 36"><path d="M4 17 9 8h18l5 9v10H4ZM4 17h28M8 21h4m12 0h4M7 27v3m22-3v3"/></svg>Fahrzeug</div>
+        </div>
+        <div class="row"><span>Netzeinspeisung</span><b><span class="sample load error">140 W</span><span class="sample pause">1.380 W</span><span class="sample lost">—</span></b></div>
+        <small>PV-Erzeugung nicht gemessen</small>
+      </article>
+      <article class="card stack controls">
+        <h2>Wallbox bedienen</h2>
+        <div class="modes"><span class="pv">PV</span><span class="manual">Manuell</span><span>Profil</span></div>
+        <div class="row"><b>Manueller Entwurf</b><b>10 A</b></div>
+        <div class="track only-a"></div><small>6 – 16 A · Start und Übernehmen derzeit gesperrt.</small>
+        <small class="sample load pause">Für eigene Vorgaben zuerst Manuell wählen.</small>
+        <small class="sample lost error">Keine erneute Vorgabe. Erst Rücklesung prüfen.</small>
+        <div class="keys"><span class="key">Übernehmen</span><span class="key">Start</span></div>
+        <span class="sample lost error"><b>Zur Diagnose →</b></span>
+        <small>Bedienverbindung frisch · Stop jederzeit erreichbar</small>
+      </article>
+      <article class="card readings">
+        <h2>Regelung &amp; Messung</h2>
+        <dl class="list">
+          <div><dt>Leistungsbudget</dt><dd><span class="sample load">6.900 W</span><span class="sample pause">1.380 W</span><span class="sample lost error">—</span></dd></div>
+          <div><dt>Erlaubter Netzbezug · PV</dt><dd>0 W</dd></div>
+          <div><dt>Zuletzt gesendet</dt><dd><span class="sample load error">10 A</span><span class="sample pause">Stop</span><span class="sample lost">—</span></dd></div>
+          <div><dt>Wirksames Limit</dt><dd><span class="sample load pause error">10 A</span><span class="sample lost">—</span></dd></div>
+          <div><dt>Gemessen je Phase</dt><dd><span class="sample load error">9,8 A</span><span class="sample pause">0,0 A</span><span class="sample lost">—</span></dd></div>
+        </dl>
+      </article>
+      <article class="card"><h2>Fahrzeug</h2><dl class="list">
+        <div><dt>Angesteckt</dt><dd><span class="sample load pause error">Ja</span><span class="sample lost">Unbekannt</span></dd></div>
+        <div><dt>Sessionenergie</dt><dd><span class="sample load pause error">12,4 kWh</span><span class="sample lost">—</span></dd></div>
+      </dl></article>
+    </section>
+    <section class="page charts">
+      <article class="card stack wide">
+        <div class="row"><h2>Wallbox · Leistung in kW</h2><div class="keys"><span class="key primary">1 h</span><span class="key">24 h</span><span class="key">7 T</span></div></div>
+        <div class="plot">
+          <div class="scale"><span>8</span><span>6</span><span>4</span><span>2</span><span>0</span></div>
+          <svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Archivkurve mit Messlücke um 14 Uhr">
+            <path d="M0 199H45L50 95H108L120 61H180L192 94H260M340 95H390L405 61H480"/>
+            <path class="sample load error" d="M480 61H520L537 31H600"/>
+            <path class="sample pause" d="M480 61H520L537 199H600"/>
+          </svg>
+          <div class="time"><span>13:30</span><span>13:45</span><span>14:00</span><span>14:15</span><span>14:30</span></div>
+        </div>
+        <small>Messlücke 13:56 – 14:04<span class="sample lost"> · Seit 14:18 keine weiteren Archivwerte</span></small>
+      </article>
+      <article class="card"><h2>Wallboxarchiv · 14:30</h2><dl class="list"><div><dt>Leistung</dt><dd><span class="sample load error">6,76 kW</span><span class="sample pause">0,00 kW</span><span class="sample lost">—</span></dd></div></dl></article>
+      <article class="card"><h2>Hausarchiv · 14:30</h2><dl class="list"><div><dt>Einspeisung</dt><dd><span class="sample load error">140 W</span><span class="sample pause">1.380 W</span><span class="sample lost">—</span></dd></div></dl></article>
+    </section>
+    <section class="page diagnostics">
+      <article class="card"><h2>Verbindungen · 14:30:00</h2><dl class="list">
+        <div><dt>Bedienkanal</dt><dd>Frisch</dd></div>
+        <div><dt>Wallboxmessung</dt><dd><span class="sample load pause error">14:29:59</span><span class="sample lost">Veraltet · 14:18</span></dd></div>
+        <div><dt>Hauszähler</dt><dd><span class="sample load pause error">14:29:58</span><span class="sample lost">Veraltet · 14:18</span></dd></div>
+        <div><dt>Letzte Antwort</dt><dd><span class="sample load pause">ACK · 14:29:40</span><span class="sample error">Timeout · 14:29:40</span><span class="sample lost">—</span></dd></div>
+      </dl></article>
+      <article class="card"><h2>Phasenmessung</h2><dl class="list">
+        <div><dt>L1</dt><dd><span class="sample load error">230 V · 9,8 A</span><span class="sample pause">230 V · 0,0 A</span><span class="sample lost">—</span></dd></div>
+        <div><dt>L2</dt><dd><span class="sample load error">230 V · 9,8 A</span><span class="sample pause">230 V · 0,0 A</span><span class="sample lost">—</span></dd></div>
+        <div><dt>L3</dt><dd><span class="sample load error">230 V · 9,8 A</span><span class="sample pause">230 V · 0,0 A</span><span class="sample lost">—</span></dd></div>
+      </dl></article>
+      <article class="card stack wide"><h2>Entscheidung · 14:30:00</h2>
+        <p class="sample load">Der Hauszähler erfasst die Wallbox mit. 6.760 W Ladeleistung plus 140 W Einspeisung ergeben 6.900 W. Bei 690 W pro Ampere sind 10 A möglich.</p>
+        <p class="sample pause">Die Einspeisung von 1.380 W liegt unter der Startschwelle von 4.140 W. Keine Startfrist aktiv.</p>
+        <p class="sample lost">Wallbox und Hauszähler liefern keine frischen Werte. Messpfade prüfen. Aus dem Bedienkanal lässt sich kein Ladezustand ableiten.</p>
+        <p class="sample error">Keine Protokollantwort auf die Vorgabe von 10 A. Das beobachtete Limit von 10 A beweist keine Bestätigung dieses Auftrags.</p>
+      </article>
+    </section>
+    <section class="page settings">
+      <article class="card stack"><div class="row"><h2>PV-Profil</h2><span class="tag">Entwurf</span></div>
+        <dl class="list">
+          <div><dt>Netzbezug maximal</dt><dd>200 W</dd></div>
+          <div><dt>Strom maximal</dt><dd>16 A</dd></div>
+          <div><dt>Vor Start warten</dt><dd>60 s</dd></div>
+          <div><dt>Vor Anpassung warten</dt><dd>15 s</dd></div>
+          <div><dt>Vor Pause warten</dt><dd>30 s</dd></div>
+        </dl>
+        <span class="key primary">Profil speichern</span><small>Speichern aktiviert die Regelung nicht.</small>
+      </article>
+      <div class="stack"><article class="card stack"><h2>Gespeichertes PV-Profil</h2>
+        <p>0 W Netzbezug · maximal 16 A</p><span class="key">Zur Moduswahl auf der Übersicht</span>
+      </article>
+      <article class="card"><h2>Messaufbau · Beispiel</h2><dl class="list">
+        <div><dt>Ladephasen</dt><dd>3</dd></div><div><dt>Wallbox im Hauszähler</dt><dd>Ja</dd></div><div><dt>Installationsgrenze</dt><dd>16 A</dd></div>
+      </dl></article></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

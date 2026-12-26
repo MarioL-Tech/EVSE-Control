@@ -173,6 +173,20 @@ function year(query) {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       fs.mkdirSync('/artifacts', { recursive: true });
       await page.screenshot({ path: `/artifacts/house-week-line-${width}.png`, fullPage: true, animations: 'disabled' });
+      const svg = page.locator('#house-chart-svg');
+      await svg.press('Home');
+      assert.match(await page.locator('#chart-house-inspection').innerText(), /Stichprobenmittel: -0,5 kW · 30 Werte/);
+      await svg.press('ArrowRight');
+      assert.match(await page.locator('#chart-house-inspection').innerText(), /-0,375 kW.*30 Werte/);
+      assert.match(await page.locator('#chart-house-inspection').innerText(), /Lücken/);
+      assert.equal(await page.locator('#grid-power').innerText(), '—');
+      assert(await svg.evaluate(el => {
+        const labels = [...el.querySelectorAll('.chart-axis')].map(t => t.getBoundingClientRect());
+        return labels.every((a, i) => a.height >= 11 && labels.slice(i + 1).every(b =>
+          a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom));
+      }), 'Signed and time labels are readable and do not overlap');
+      await page.locator('#chart-house').screenshot({ path: `/artifacts/house-week-inspection-${width}.png` });
+      await svg.press('Escape');
     }
     await page.locator('[data-calendar-period="year"]').click();
     await page.locator('#calendar-date').fill('2024'); await page.locator('#calendar-date').dispatchEvent('change');

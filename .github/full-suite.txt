@@ -1,1 +1,1 @@
-Gesamtprüfung: PWA v38 und rein lesende Stromlimit-Diagnose bis zum simulierten Modbus-Gerät.
+Gesamtprüfung: Phase 3 – Regler, Vorschau, Bedienverträge, Weboverlay mit PWA v48 und Entwurfsvergleich.

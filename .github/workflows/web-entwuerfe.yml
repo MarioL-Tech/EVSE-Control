@@ -1,0 +1,27 @@
+name: Webentwürfe vergleichen
+on:
+  push:
+    paths: ['.github/full-suite.txt', 'docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
+  pull_request:
+    paths: ['.github/full-suite.txt', 'docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
+permissions:
+  contents: read
+jobs:
+  concepts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          docker build -f rasppi/weboverlay/Dockerfile.browser -t evse-web-browser:test rasppi/weboverlay
+          mkdir -p artifacts
+          docker run --rm --network none -v "$PWD/docs/web-entwuerfe-vergleich.cjs:/tests/comparison.cjs:ro" \
+            -v "$PWD/artifacts:/out" evse-web-browser:test node comparison.cjs
+          docker run --rm --network none -v "$PWD/docs/web-entwuerfe.html:/design.html:ro" \
+            -v "$PWD/docs/web-entwuerfe.cjs:/tests/design.cjs:ro" -v "$PWD/artifacts:/out" evse-web-browser:test node design.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webentwuerfe
+          path: artifacts/*.png
+          if-no-files-found: error

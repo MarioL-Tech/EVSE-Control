@@ -308,6 +308,7 @@ int run(const Options &o) {
             return input;
         };
         auto evaluated = source ? source->snapshot() : nullptr;
+        const auto evaluated_cap = hardware_max_ma;
         auto action = evaluated ? engine.step(latest_input(evaluated)) : std::optional<Action>{};
         auto observe_disconnect = [&] {
             // A successful reconnect at the next poll must not hide a loss
@@ -372,10 +373,10 @@ int run(const Options &o) {
             // Accepted manual intent must win even when a blocking automatic
             // operation lets its transport deadline expire before take().
             if (control.consume_manual_override()) { engine.manual_override(); rotate_guard(); }
-            // A passive Inspect may wait one poll, but must not consume a
-            // one-shot protection ticket. An accepted manual write still
-            // wins, including when it arrives during autonomous preflight.
-            const bool protection = action && (action->clock_protection || action->limit_protection);
+            // A passive Inspect may wait one poll. It must neither consume a
+            // one-shot ticket nor restart a due reduction or pause delay.
+            // Manual intent still wins, including during autonomous preflight.
+            const bool protection = action && engine.reducing_load() && connected && !recovery_required;
             // Idle work only: leave the first dispatch to the due cap refresh
             // and never take an automation ticket. Reserve enough time to begin
             // the exchange; every response is bounded by the next poll below.
@@ -529,7 +530,34 @@ int run(const Options &o) {
             }
             (void)modbus_set_response_timeout(ctx.get(), o.timeout_ms / 1000, (o.timeout_ms % 1000) * 1000);
             reply.automation = automation_reply();
-            control.finish(*command, reply);
+            wallbox::ControlChannel::Observation observe;
+            if (command->operation == wallbox::ControlOperation::Inspect && reply.status == "ok" &&
+                evaluated && evaluated_cap == hardware_max_ma && !control.manual_pending()) {
+                if (auto decision = engine.decision()) {
+                    decision->expires = std::min(decision->expires,
+                        std::chrono::duration<double>(next_poll.time_since_epoch()).count());
+                    // HttpSource outlives ControlChannel. At publication consult
+                    // only immutable snapshots, never the engine or serial port.
+                    observe = [d=*decision, evaluated, http=source.get()]() mutable -> std::optional<Decision> {
+                        const auto latest = http->snapshot();
+                        const auto &current = latest->sources;
+                        if (current.generation != evaluated->sources.generation ||
+                            latest->plan_status != evaluated->plan_status) return {};
+                        d.expires = std::min(d.expires, current.settings.expires);
+                        if (d.budget_w) {
+                            // Unlike a plan change, a new meter observation does
+                            // not advance the generation. Never relabel the old one.
+                            const auto &old = evaluated->sources.house;
+                            const auto &h = current.house;
+                            if (latest->house_status != evaluated->house_status || !h.valid ||
+                                h.fetched_at != old.fetched_at || h.power_w != old.power_w) return {};
+                            d.expires = std::min(d.expires, h.expires);
+                        }
+                        return d;
+                    };
+                }
+            }
+            control.finish(*command, reply, std::move(observe));
         }
         // An issued ticket must never survive a poll boundary without completion.
         if (action) engine.complete(*action, {});

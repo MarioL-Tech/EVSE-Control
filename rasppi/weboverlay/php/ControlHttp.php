@@ -129,11 +129,14 @@ final class ControlHttp
                 $command = self::validateCommand($body);
             } catch (\Throwable) { $respond('invalid', 400); }
         }
+        // Old tabs validate the exact automation key set, even for null fields.
+        $observe = $method === 'GET' && ($_SERVER['HTTP_X_EVSE_DECISION'] ?? '') === '1';
         try {
             if ($exchange === null) {
                 require_once __DIR__ . '/ControlMqttTransport.php';
-                $result = (new ControlMqttTransport(Config::fromEnvironment()))->exchange($command);
+                $result = (new ControlMqttTransport(Config::fromEnvironment()))->exchange($command, $observe);
             } else { $result = $exchange($command); }
+            if (!$observe) { unset($result['inspection']->automation->decision); }
         } catch (\Throwable) { $respond('unavailable', 503); }
         $status = $result['status'];
         $respond($status, match ($status) { 'ok' => 200, 'outcome_unknown' => 504, default => 503 }, $result);

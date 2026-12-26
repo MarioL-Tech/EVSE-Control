@@ -350,7 +350,117 @@
     });
     return { lo, hi, paths, metrics, count: visible.length, geometry, points: visible };
   }
+  const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const detailFmt = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 10 });
+  function timeTicks(start, end, geometry, archive) {
+    const { left, right } = geometry, span = right - left;
+    const period = archive?.selection.period;
+    const format = period === 'custom' && end - start < 86400000 ? 'hour' : period;
+    const short = format && format !== 'custom';
+    const steps = span >= 420 ? 4 : span >= (short ? 145 : 235) ? 2 : 1;
+    // At minimum width the uint32 gutter leaves just 114 units for two
+    // HH:mm:ss labels. Centre the first over its tick to use the empty
+    // gutter below the value axis (allow 64 units per label plus a gap).
+    const firstAnchor = span < 2 * 64 + 8 && left >= 32 ? 'middle' : 'start';
+    return Array.from({ length: steps + 1 }, (_, i) => {
+      const t = start + (end - start) * i / steps;
+      return { t, x: left + span * i / steps, anchor: !i ? firstAnchor : i === steps ? 'end' : 'middle',
+        text: archive ? root.OverlayCalendar.axisLabel(t, format, archive.range.timezone, true) : timeFmt.format(t) };
+    });
+  }
+  // Calendar buckets can be sparse, clipped or different lengths (including
+  // DST). Never stretch the returned subset to fill the whole requested year.
+  function observationIndex(rows, t, archive) {
+    let lo = 0, hi = rows.length;
+    while (lo < hi) {
+      const i = (lo + hi) >>> 1;
+      if ((archive ? utc(rows[i].to) <= t : rows[i].t < t)) lo = i + 1;
+      else hi = i;
+    }
+    if (archive) return lo < rows.length && utc(rows[lo].from) <= t ? lo : -1;
+    // At either product seam a raw timestamp can be closer than the centre
+    // of the minute containing t. Check both neighbours before snapping.
+    for (const i of [lo, lo - 1]) {
+      const interval = rows[i]?.interval;
+      if (interval && utc(interval.from) <= t && t < utc(interval.to)) return i;
+    }
+    if (lo && (lo === rows.length || t - rows[lo - 1].t < rows[lo].t - t)) lo--;
+    const row = rows[lo];
+    return row && !row.interval && Math.abs(row.t - t) <= MAX_GAP_MS / 2 ? lo : -1;
+  }
+  function bindInspection(figure, svg, id, label) {
+    const readout = document.createElement('p');
+    readout.setAttribute('class', 'plot-readout'); readout.setAttribute('id', `${id}-inspection`);
+    figure.append(readout);
+    svg.setAttribute('tabindex', '0');
+    svg.setAttribute('aria-describedby', `${svg.getAttribute('aria-describedby') || ''} ${id}-inspection`.trim());
+    svg.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight Home End Escape');
+    const hint = 'Werte ansehen: tippen oder mit ← → auswählen.';
+    let model = null, index = -1, selected = null;
+    function show(i, missing = null) {
+      const { rows, archive, geometry, cursor, start, end, describe, title } = model;
+      index = i;
+      const row = rows[i];
+      selected = row ? archive ? (utc(row.from) + utc(row.to)) / 2 : row.t : null;
+      const axis = t => root.OverlayCalendar.axisLabel(t, 'day', archive.range.timezone);
+      let text = hint;
+      if (row) {
+        const stamp = archive ? `${axis(utc(row.from))} – ${axis(utc(row.to))} · ${archive.range.timezone}`
+          : `${row.source === 'sql' ? 'SQL' : 'Browser'} · ${timeFmt.format(row.t)}${row.interval ? ' · Minutenwert' : ''}` +
+            (row.interval && (!row.interval.complete || row.interval.has_gap || row.interval.break_fields.length) ? ' · Lücken / unvollständig' : '');
+        text = `${stamp}\n${describe(row, i)}`;
+      } else if (missing !== null) text = `${archive ? axis(missing) : timeFmt.format(missing)} · keine Messwerte`;
+      const position = selected ?? missing;
+      const visibility = position === null ? 'hidden' : 'visible';
+      if (cursor.getAttribute('visibility') !== visibility) cursor.setAttribute('visibility', visibility);
+      if (position !== null) {
+        const x = geometry.left + (position - start) / (end - start) * (geometry.right - geometry.left);
+        cursor.setAttribute('x1', x); cursor.setAttribute('x2', x);
+      }
+      if (readout.textContent !== text) readout.textContent = text;
+      const active = String(position !== null);
+      if (readout.getAttribute('data-active') !== active) readout.setAttribute('data-active', active);
+      const name = position === null ? label : `${label}: ${text}`;
+      if (title && title.textContent !== name) title.textContent = name;
+      if (svg.getAttribute('aria-label') !== name) svg.setAttribute('aria-label', name);
+    }
+    svg.addEventListener('keydown', event => {
+      if (!model || !['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(event.key)) return;
+      event.preventDefault();
+      const last = model.rows.length - 1;
+      if (event.key === 'Escape' || last < 0) return show(-1);
+      show(event.key === 'Home' ? 0 : event.key === 'End' ? last : event.key === 'ArrowRight'
+        ? Math.min(last, index + 1) : index < 0 ? last : Math.max(0, index - 1));
+    });
+    function locate(event) {
+      if (!model) return;
+      const { start, end, rows, archive, geometry } = model;
+      const box = svg.getBoundingClientRect();
+      if (!box.width) return;
+      const x = (event.clientX - box.left) * geometry.width / box.width;
+      const fraction = Math.max(0, Math.min(1, (x - geometry.left) / (geometry.right - geometry.left)));
+      const t = Math.min(end - .001, start + fraction * (end - start));
+      const i = observationIndex(rows, t, archive);
+      if (i !== index || i < 0) show(i, t);
+    }
+    svg.addEventListener('click', locate);
+    svg.addEventListener('pointermove', event => {
+      if (event.buttons === 1 || (model?.archive && event.pointerType === 'mouse')) locate(event);
+    });
+    return next => {
+      const sameWindow = next && model && (next.archive ? model.archive && next.start === model.start && next.end === model.end
+        : !model.archive && next.end - next.start === model.end - model.start);
+      model = next;
+      if (readout.hidden !== !next) readout.hidden = !next;
+      if (!next) {
+        selected = null; readout.textContent = ''; svg.setAttribute('aria-label', label); return;
+      }
+      const i = sameWindow && selected !== null ? observationIndex(next.rows, selected, next.archive) : -1;
+      show(i >= 0 && (next.archive || next.rows[i].t === selected) ? i : -1);
+    };
+  }
   const api = { METRICS, GROUPS, RETENTION_MS, MAX_POINTS, MAX_GAP_MS, STORAGE_KEY,
+    bindInspection, observationIndex, timeTicks,
     defaults, normalizePreferences, loadPreferences, savePreferences, editPreferences, readings, createHistory, buildPlot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OverlayCharts = api;
@@ -370,7 +480,6 @@
     const svgNS = 'http://www.w3.org/2000/svg';
     const fmt = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 4, notation: 'compact' });
     const codeFmt = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
-    const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const node = (tag, text, attributes = {}, svg = false) => {
       const element = svg ? document.createElementNS(svgNS, tag) : document.createElement(tag);
       if (text !== null) element.textContent = text;
@@ -395,42 +504,8 @@
       }
       const description = node('p', 'Warte auf erste Messwerte.', { class: 'chart-description' });
       figure.append(legend, svg, description); grid.append(figure);
-      const entry = { figure, svg, legend, description, nodes: new Map(), plot: null, inspection: 0 };
-      svg.setAttribute('tabindex', '0');
-      function inspect(index) {
-        const series = entry.plot?.paths || [];
-        const count = entry.plot?.bucketCount || entry.plot?.points?.length || 1;
-        const next = Math.max(0, Math.min(count - 1, index));
-        if (entry.inspectedPlot === entry.plot && next === entry.inspection) return;
-        entry.inspection = next; entry.inspectedPlot = entry.plot;
-        const point = entry.plot?.points?.[entry.inspection];
-        const titles = series.map(s => (s.labelAt ? s.labelAt(entry.inspection) : s.bucketLabels?.[entry.inspection]) ||
-          (point ? `${s.metric.label}: ${point.values[s.metric.id] === null ? 'unbekannt' : point.values[s.metric.id]} ${g.unit} · ${timeFmt.format(point.t)}` : null)).filter(Boolean);
-        const title = entry.nodes.get('title');
-        if (title) {
-          const text = (entry.plot?.stateObservations ? 'Letzte beobachtete Intervallwerte · ' : '') +
-            (titles.length ? titles.join('\n') : `Intervall ${entry.inspection + 1}: keine Messwerte`);
-          if (title.textContent !== text) title.textContent = text;
-          const aria = `${g.label}: ${text}`;
-          if (svg.getAttribute('aria-label') !== aria) svg.setAttribute('aria-label', aria);
-        }
-      }
-      svg.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        inspect(event.key === 'Home' ? 0 : event.key === 'End' ? (entry.plot?.bucketCount || entry.plot?.points?.length || 1) - 1
-          : entry.inspection + (event.key === 'ArrowRight' ? 1 : -1));
-      });
-      svg.addEventListener('pointermove', event => {
-        const p = entry.plot;
-        if (!p?.bucketCount) return;
-        const bounds = svg.getBoundingClientRect();
-        if (!bounds.width) return;
-        const x = (event.clientX - bounds.left) / bounds.width * p.geometry.width;
-        inspect(Math.floor((x - p.geometry.left) / (p.geometry.right - p.geometry.left) * p.bucketCount));
-      });
-      entry.inspect = inspect;
-      figures.set(g.id, entry);
+      figures.set(g.id, { figure, svg, description, nodes: new Map(),
+        inspect: bindInspection(figure, svg, `chart-${g.id}`, `${g.label} · ${g.unit}`) });
     }
     const source = document.getElementById('history-source'), detail = document.getElementById('history-detail');
     const browserNote = { source: source?.textContent, detail: detail?.textContent };
@@ -530,13 +605,14 @@
         svg.toggleAttribute('hidden', !enabled || (archiveMode && !archived));
         figure.hidden = false;
         if (!enabled) {
+          entry.inspect(null);
           if (description.textContent !== 'Keine Kurve ausgewählt.') description.textContent = 'Keine Kurve ausgewählt.';
           continue;
         }
         if (archiveMode && !archived) {
           // No server-confirmed calendar bounds: never display a live-window
           // axis for an old selection, nor retain an inspected previous plot.
-          entry.plot = null;
+          entry.inspect(null);
           svg.replaceChildren(); entry.nodes.clear();
           description.textContent = archiveStatus === 'browser' ? 'Archiv wird geladen.'
             : archiveStatus === 'disabled' ? 'Archiv ist deaktiviert.' : 'Archiv nicht verfügbar · keine Archivmesswerte darstellbar.';
@@ -551,7 +627,6 @@
         const plot = archived ? root.OverlayCalendar.buildSummaryPlot(archived, g, prefs.selected, api, geometry)
           : buildPlot(points, g, prefs.selected, start, end, geometry);
         // Keep the card/checkboxes reachable even if every series is off.
-        entry.plot = plot;
         if (svg.getAttribute('viewBox') !== `0 0 ${width} ${height}`) svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         if (svg.getAttribute('data-bucket-count') !== String(plot.bucketCount || 0))
           svg.setAttribute('data-bucket-count', String(plot.bucketCount || 0));
@@ -565,7 +640,7 @@
           if (text !== null && element.textContent !== text) element.textContent = text;
           return element;
         };
-        put('title', 'title', `${g.label}: ${plot.stateObservations ? 'letzte beobachtete Intervallwerte' : 'historischer Verlauf'}`);
+        const title = put('title', 'title', null);
         const ticks = g.boolean ? [0, 1] : [...new Set(Array.from({ length: 5 }, (_, tick) => {
           const value = plot.lo + (plot.hi - plot.lo) * tick / 4;
           return g.step ? Math.min(Math.floor(plot.hi), Math.max(Math.ceil(plot.lo), Math.round(value))) : value;
@@ -576,9 +651,8 @@
           put(`axis-${tick}`, 'text', g.boolean ? (value === 0 ? 'Nein' : 'Ja') : (g.step ? codeFmt : fmt).format(value),
             { x: geometry.left - 9, y: yPos + 4, 'text-anchor': 'end', class: 'chart-axis' });
         }
-        for (const [t, px, anchor] of [[start, geometry.left, 'start'], [end, geometry.right, 'end']])
-          put(`time-${anchor}`, 'text', archived ? root.OverlayCalendar.axisLabel(t, archived.selection.period, archived.range.timezone, true) : timeFmt.format(t),
-            { x: px, y: height - 12, 'text-anchor': anchor, class: 'chart-axis' });
+        for (const [i, tick] of timeTicks(start, end, geometry, archived).entries())
+          put(`time-${i}`, 'text', tick.text, { x: tick.x, y: height - 12, 'text-anchor': tick.anchor, class: 'chart-axis chart-time' });
         plot.paths.forEach(series => {
           const css = colorClass(series.metric, g);
           put(`line-${series.metric.id}`, 'path', null, { d: series.path,
@@ -599,8 +673,22 @@
             { d: quality.path, class: `chart-state-quality ${css}`, 'data-state-quality': quality.kind,
               'data-state-series': series.metric.id });
         });
+        const cursor = put('cursor', 'line', null, { y1: geometry.top, y2: geometry.bottom, class: 'plot-cursor' });
         for (const [key, element] of entry.nodes) if (!used.has(key)) { element.remove(); entry.nodes.delete(key); }
-        entry.inspect(entry.inspection);
+        entry.inspect({ start, end, geometry, cursor, title, archive: archived, rows: archived?.buckets || plot.points,
+          describe(row, i) {
+            if (archived) {
+              if (!row.samples) return 'Intervall ohne Messwerte';
+              // Coverage belongs to the stream, not to an individual field.
+              return `Wallbox-Daten: ${row.coverage_seconds} s erfasst (nicht je Messwert)\n` +
+                (plot.stateObservations ? 'Letzte beobachtete Intervallwerte\n' : '') +
+                plot.paths.map(s => s.labelAt(i, true)).join('\n');
+            }
+            return plot.metrics.map(m => {
+              const value = row.values[m.id];
+              return `${m.label}: ${value === null ? 'unbekannt' : g.boolean ? value ? 'Ja' : 'Nein' : `${detailFmt.format(value)} ${g.unit}`}`;
+            }).join('\n');
+          } });
         const descriptionText = !plot.metrics.length ? 'Keine Kurve ausgewählt. Oben wieder einschalten.' : archiveMode ? archived
           ? `${g.id === 'energy' ? 'Letzter Sessionzähler' : plot.stateObservations ? 'Letzte Intervallwerte' : 'Kalenderverlauf'}${plot.paths.some(p => p.qualityPaths?.length) ? ' · Erfassungsqualität markiert' : ''}`
           : 'Keine Archivmesswerte.'

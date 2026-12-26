@@ -69,6 +69,17 @@ struct Outcome {
     bool attempted = false, acknowledged = false; // acknowledged = complete operation contract
     bool set_current_ack_without_verified_limit = false; // standalone FC16 ACK, not a verified limit
 };
+// Passive evidence from step(), never an action or an authorization. All times
+// except utc are absolute monotonic seconds, including the candidate deadline.
+struct Decision {
+    enum class Reason { Schedule, Budget, Current };
+    std::optional<double> budget_w;
+    std::optional<int> max_import_w;
+    int target_ma;
+    double observed_at, utc, expires;
+    std::optional<double> candidate_due;
+    Reason reason;
+};
 // Start is a compound owner operation: fresh SetCurrent, then Start on the SAME
 // WriteCore/deadline. Report aggregate ACK only if BOTH strict ACKs succeeded.
 bool action_is_current(const Action &, const Input &) noexcept;
@@ -83,7 +94,13 @@ public:
     void complete(const Action &, Outcome);
     void manual_override() noexcept;
     Status status() const noexcept { return status_; }
+    // Dispatch priority only. A ticket must still pass accepts() before I/O.
+    bool reducing_load() const noexcept {
+        return pending_ && (pending_->operation == Operation::Stop || pending_reduction_);
+    }
+    std::optional<Decision> decision() const noexcept { return decision_; }
 private:
+    std::optional<Decision> decision_;
     std::optional<std::pair<double,double>> clock_recovery_;
     std::vector<std::string> seen_activations_; // No replay/eviction; 4096 per process, then fail closed.
     std::optional<Action> issue(Operation, int, const Input &);

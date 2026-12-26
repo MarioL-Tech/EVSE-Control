@@ -9,6 +9,8 @@ const origin = 'https://evse.test:8443';
 const request = (path, extra = {}) => ({ url: origin + path, method: 'GET', mode: 'cors', ...extra });
 
 test('Nur exakte lokale GET-Ressourcen sind cachefähig', () => {
+  assert(STATIC_PATHS.includes('/static/preview.js'));
+  assert.equal(requestKind(request('/api/wallbox-diagnostics'), origin), 'live');
   for (const path of STATIC_PATHS) assert.equal(requestKind(request(path), origin), 'static');
   for (const path of ['/api/state', '/api/wallbox-control', '/api/charging-settings', '/api/smartmeter', '/api/history?minutes=15', '/healthz?x=1']) {
     assert.equal(requestKind(request(path), origin), 'live');

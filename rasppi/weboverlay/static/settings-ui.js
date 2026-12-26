@@ -4,9 +4,20 @@
   const doc = document;
   let opened = null, serial = 0;
   const resize = typeof ResizeObserver === 'function'
-    ? new ResizeObserver(() => { if (opened?.isConnected) reserve(opened); }) : null;
-  function reserve(help) {
-    help.closest('.esp32-revoke').style.paddingBottom = help.querySelector('.setting-tip').getBoundingClientRect().height + 'px';
+    ? new ResizeObserver(position) : null;
+  function position() {
+    if (!opened?.isConnected) return;
+    const tip = opened.querySelector('.setting-tip'), size = tip.getBoundingClientRect();
+    const revoke = opened.closest('.esp32-revoke');
+    if (revoke) {
+      revoke.style.paddingBottom = size.height + 'px';
+      return;
+    }
+    const row = opened.parentElement.getBoundingClientRect();
+    tip.style.left = Math.min(0, window.innerWidth - 16 - size.width - row.left) + 'px';
+    const dock = doc.querySelector('.sidebar nav');
+    const bottom = dock && getComputedStyle(dock).position === 'fixed' ? dock.getBoundingClientRect().top : window.innerHeight;
+    opened.toggleAttribute('data-below', row.top < size.height + 8 && bottom - row.bottom > row.top);
   }
   function close() {
     resize?.disconnect();
@@ -18,11 +29,11 @@
     help.open = true;
     // Only the UID row borders the independent enrollment actions above it.
     // Reflowing every focused field moves form buttons between down and up.
-    if (help.parentElement.dataset.settingInfo === 'esp32-uid') {
-      reserve(help);
-      resize?.observe(help.querySelector('.setting-tip'));
-    }
+    position();
+    resize?.observe(help.querySelector('.setting-tip'));
   }
+  window.addEventListener('resize', position);
+  window.addEventListener('scroll', position, { passive: true });
   function reveal(input) {
     requestAnimationFrame(() => {
       if (doc.activeElement !== input) return;

@@ -41,15 +41,20 @@ kein Backup und prüft keine SQL-Daten. Nach einem Recreate ist eine neue Freiga
 |---|---|
 | Übersicht `/` | Ladestatus und Messwerte, Moduswahl und Handbedienung. Die Rückmeldung zum letzten Auftrag ist kein gemessener Ladezustand. Ein Schlossknopf wählt das Gegenziel erst nach frischer Inspektion. `/wallbox` leitet hierher um. |
 | Diagramme `/diagramme` | Zeitraum wählen; zuerst Netzleistung Haus, dann die elektrischen Wallbox-Kurven. SQL-Verlauf ist optional. |
-| Diagnose `/diagnose` | Nur lesen: zuerst Datenstatus und Frische, dann Wallbox-Rohwerte und Datenprotokoll, danach Zustandsverläufe. Keine Bedienaufträge. |
+| Diagnose `/diagnose` | Nur lesen: Datenstatus und Zeitstempel, Wallbox-Rohwerte, Phasenmessung, separate Stromlimitprüfung und Zustandsverläufe. Keine Bedienaufträge. |
 | Settings `/einstellungen` | Ladeprofile, RFID-Karten, Dienstkonfiguration und Darstellung aufklappen. Jeder Dienst hat seine eigene zunächst geschlossene Liste. Die sichtbare Feldhilfe erscheint beim Hover über **ⓘ**; Screenreader erhalten die Beschreibung am Feld. Beispiele sind keine gespeicherten Werte. |
 
 **Manuell:** Schieben ändert nur den Entwurf. Erst **Übernehmen** oder **Start**
 sendet nach Prüfung von Verbindung, Geräte- und Installationsmaximum. **Stop**
 braucht kein Strommaximum, aber einen erreichbaren Reader. In der Handbedienung
-steht die Diebstahlsicherung mobil unter den Wallbox-Aktionen, auf breiten
-Bildschirmen daneben. Aktivieren/Deaktivieren setzt das **Servoziel**; es gibt
-keinen Sensor für die mechanische Position. Der mobile Themeschalter sitzt im Kopf.
+steht die Diebstahlsicherung unter den Wallbox-Aktionen. Umschalten setzt das
+**Servoziel**; es gibt keinen Sensor für die mechanische Position. Mobil
+bleibt der Themeschalter oben, die vier Seiten sind unten erreichbar.
+
+**Ohne Schalten ausprobieren:** Unter Settings → Ladeprofile lässt sich der
+[aktuelle Entwurf simulieren](SETUP.md#ladeprofil-ohne-steuerung-ausprobieren).
+Eigene Testwerte oder frische Messungen zeigen das rechnerische Potenzial
+auch ohne Fahrzeug. Die Vorschau verändert keinen bereits laufenden Modus.
 
 **PV-Regelung** nutzt die frische Haus-Netzleistung und die erlaubte Bezugsgrenze;
 **Benutzerdefiniert** verwendet das konfigurierte Profil, optional Zeitfenster und PV.

@@ -22,7 +22,8 @@
       && ['plugged_in', 'charging'].every(k => v[k] === null || typeof v[k] === 'boolean')
       && typeof v.below_commanded_current === 'boolean';
   }
-  function createViewState(clock = () => ({ mono: performance.now(), wall: Date.now() })) {
+  function createViewState(clock = () => ({ mono: performance.now(), wall: Date.now() }), onAvailability) {
+    let available;
     let generation = 0, request = null, envelope = null, anchor = null, budget = 0;
     let status = 'waiting', reason = 'Verbindung zur Anzeige wird hergestellt.';
     const elapsed = (start, end) => end.wall < start.wall || end.mono < start.mono
@@ -42,6 +43,12 @@
       if (status === 'live' && remaining <= 0) {
         clear('stale', 'Das Frischebudget ist abgelaufen. Neue Messwerte werden erwartet.');
         remaining = 0;
+      }
+      // Include expiry just before receive() replaces the previous sample.
+      // Local initialization is not an explicit 'waiting' response.
+      if ((status !== 'waiting' || envelope) && available !== (status === 'live')) {
+        available = status === 'live';
+        onAvailability?.(available);
       }
       return { status, reason, envelope, values: status === 'live' ? envelope.values : null, remaining };
     }
@@ -104,6 +111,7 @@
     const readings = !!document.getElementById('status');
     const timing = !!document.getElementById('freshness');
     const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
+    const carPath = document.querySelector?.('.car-path');
     const warning = document.getElementById('wallbox-warning');
     const write = values => {
       for (const [id, value] of Object.entries(values)) {
@@ -122,6 +130,8 @@
         previous.status !== view.status || previous.reason !== view.reason;
       if (changed) {
         if (vehicle) vehicle.toggleAttribute('data-charging', view.status === 'live' && view.values?.charging === true);
+        carPath?.toggleAttribute('data-flow', view.status === 'live' && view.values?.charging === true &&
+          view.values.plugged_in === true && view.values.active_power_w > 0);
         if (readings) {
           write(formatStatic(view));
           tone('status', view.status === 'live' ? 'good' : ['waiting', 'offline'].includes(view.status) ? 'offline' : 'warning');
@@ -205,7 +215,8 @@
       }
     });
   }
-  const state = createViewState();
+  const state = createViewState(undefined, live =>
+    window.dispatchEvent(new CustomEvent('evse:wallbox-measurement', { detail: live })));
   const charts = window.OverlayCharts?.mount();
   const renderView = createRenderer({ document, charts });
   let active = null, pollTimer = null, clockTimer = null, suspended = false;

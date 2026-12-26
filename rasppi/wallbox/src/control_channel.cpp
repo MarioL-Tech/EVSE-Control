@@ -8,6 +8,7 @@ extern "C" int evse_mosquitto_incoming_limit(void);
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -21,6 +22,12 @@ namespace wallbox {
 namespace {
 bool token(std::string_view value) {
     return value.size() == 32 && value.find_first_not_of("0123456789abcdef") == value.npos;
+}
+
+// v1 has no reserved ID range: an old random Inspect matches "evsedec1"
+// with probability 2^-64. This is format negotiation, never authorization.
+bool wants_decision(const ControlRequest &request) {
+    return request.operation == ControlOperation::Inspect && request.id.compare(0, 16, "6576736564656331") == 0;
 }
 
 // Bounded, nonblocking entropy reads; failure disables this channel, never falls
@@ -100,7 +107,37 @@ std::string write_json(const std::optional<WriteResult> &r) {
 bool valid_limit(const std::optional<std::uint32_t> &n) {
     return n && *n >= minimum_write_current_ma && *n <= maximum_write_current_ma;
 }
-std::string automation_json(const std::optional<AutomationReply> &value) {
+std::string decision_json(const automation::Decision &d, double now, double utc) {
+    if (now < d.observed_at || utc < d.utc || std::abs((utc-d.utc)-(now-d.observed_at)) > 2) return "null";
+    const auto expires = std::min(d.expires, d.candidate_due.value_or(d.expires));
+    const auto valid = std::floor((expires-now)*1000);
+    if (!(valid >= 1 && valid <= 10000)) return "null";
+    std::string budget = "null", remaining = "null";
+    if (d.budget_w) {
+        const auto watts = std::floor(*d.budget_w);
+        // Never narrow an out-of-range meter value or round it in JavaScript.
+        if (!(std::abs(watts) <= 9007199254740991.0)) return "null";
+        budget = std::to_string(static_cast<std::int64_t>(watts));
+    }
+    if (d.candidate_due) {
+        const auto ms = std::ceil((*d.candidate_due-now)*1000);
+        if (!(ms >= 1 && ms <= 3600000)) return "null";
+        remaining = std::to_string(static_cast<int>(ms));
+    }
+    using Reason = automation::Decision::Reason;
+    const char *reason;
+    switch (d.reason) {
+        case Reason::Schedule: reason = "schedule"; break;
+        case Reason::Budget: reason = "budget"; break;
+        case Reason::Current: reason = "current"; break;
+        default: return "null";
+    }
+    return "{\"budget_w\":" + budget + ",\"max_import_w\":" + number(d.max_import_w) +
+        ",\"target_ma\":" + std::to_string(d.target_ma) + ",\"remaining_ms\":" + remaining +
+        ",\"valid_for_ms\":" + std::to_string(static_cast<int>(valid)) + ",\"reason\":\"" + reason + "\"}";
+}
+std::string automation_json(const std::optional<AutomationReply> &value, bool include_decision,
+                            const std::optional<automation::Decision> &decision) {
     if (!value) return "null";
     const auto hex = [](const std::string &s, std::size_t n) {
         return s.size() == n && s.find_first_not_of("0123456789abcdef") == std::string::npos;
@@ -112,10 +149,17 @@ std::string automation_json(const std::optional<AutomationReply> &value) {
     };
     const char *mode = a.requested_mode == automation::Mode::Pv ? "pv" :
         a.requested_mode == automation::Mode::Custom ? "custom" : "manual";
-    return "{\"schema_version\":1,\"guard\":\"" + a.guard + "\",\"requested_mode\":\"" + mode +
+    std::string fields = "{\"schema_version\":1,\"guard\":\"" + a.guard + "\",\"requested_mode\":\"" + mode +
         "\",\"activation_id\":" + nullable(a.activation_id,32) + ",\"config_revision\":" + nullable(a.config_revision,64) +
         ",\"state\":\"" + automation::status_name(a.state) + "\",\"plan\":\"" + automation::http_status_name(a.plan) +
-        "\",\"house\":\"" + automation::http_status_name(a.house) + "\"}";
+        "\",\"house\":\"" + automation::http_status_name(a.house) + "\"";
+    if (include_decision) {
+        fields += ",\"decision\":";
+        fields += decision ? decision_json(*decision,
+            std::chrono::duration<double>(WriteClock::now().time_since_epoch()).count(),
+            std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count()) : "null";
+    }
+    return fields + "}";
 }
 std::string diagnostics_json(const Diagnostics &d, WriteClock::time_point now) {
     std::string fields = "{\"timeout_s\":" + number(d.timeout_s) + ",\"effective_ma\":" + number(d.effective_ma);
@@ -129,7 +173,8 @@ std::string diagnostics_json(const Diagnostics &d, WriteClock::time_point now) {
         ",\"age_s\":" + std::to_string(std::clamp<std::int64_t>(seconds, 0, UINT32_MAX)) + "}";
 }
 std::string serialize(const ControlRequest &request, const ControlReply &reply,
-                      const std::string &session, const std::string &lease) {
+                      const std::string &session, const std::string &lease,
+                      const std::optional<automation::Decision> &decision = {}) {
     std::optional<std::uint32_t> effective;
     if (valid_limit(reply.installation_max_ma) && valid_limit(reply.hardware_max_ma))
         effective = std::min({*reply.installation_max_ma, *reply.hardware_max_ma, maximum_write_current_ma});
@@ -143,7 +188,7 @@ std::string serialize(const ControlRequest &request, const ControlReply &reply,
         ",\"installation_max_ma\":" + number(reply.installation_max_ma) +
         ",\"effective_max_ma\":" + number(effective) + ",\"firmware_raw\":" + number(reply.firmware_raw) +
         ",\"write\":" + write_json(reply.write) + ",\"preparation\":" + write_json(reply.preparation) +
-        ",\"automation\":" + automation_json(reply.automation) +
+        ",\"automation\":" + automation_json(reply.automation, wants_decision(request), decision) +
         (request.operation == ControlOperation::Diagnose ? ",\"diagnostics\":" +
             (reply.status == "ok" && reply.diagnostics ? diagnostics_json(*reply.diagnostics, WriteClock::now()) : "null")
             : "") + "}";
@@ -227,7 +272,12 @@ struct ControlChannel::Impl {
     std::deque<ControlRequest> waiting;
     bool manual_override_pending = false;
     std::optional<ControlRequest> active;
-    std::deque<std::pair<std::string, std::string>> results;
+    struct Result {
+        std::string id, body;
+        std::function<std::string()> live;
+        Result(std::string id, std::string body) : id(std::move(id)), body(std::move(body)) {}
+    };
+    std::deque<Result> results;
 
     Impl(MqttOptions opts, const MqttPublisher &owner)
         : library_owner(owner), options(std::move(opts)), request_topic(options.prefix + "/control/request") {
@@ -337,7 +387,10 @@ struct ControlChannel::Impl {
             // Passive requests use '-', but the owner needs the actual
             // admission session for cancellation before every serial read.
             request->session = session;
-            if (!passive) manual_override_pending = true;
+            if (!passive) {
+                manual_override_pending = true;
+                for (auto &result : results) result.live = {};
+            }
             if (queued_diagnose) waiting.insert(waiting.end() - 1, std::move(*request));
             else waiting.push_back(std::move(*request));
         }
@@ -409,10 +462,11 @@ struct ControlChannel::Impl {
                         if ((!ready && now - attempt >= std::chrono::seconds(3)) ||
                             (result_mid && now >= ack_deadline)) break;
                         if (ready && !result_mid && !results.empty()) {
-                            const auto &result = results.front();
-                            const auto topic = options.prefix + "/control/result/" + result.first;
-                            if (mosquitto_publish(client, &result_mid, topic.c_str(), static_cast<int>(result.second.size()),
-                                    result.second.data(), 1, false) != MOSQ_ERR_SUCCESS) break;
+                            auto &result = results.front();
+                            const auto topic = options.prefix + "/control/result/" + result.id;
+                            if (result.live) result.body = result.live();
+                            if (mosquitto_publish(client, &result_mid, topic.c_str(), static_cast<int>(result.body.size()),
+                                    result.body.data(), 1, false) != MOSQ_ERR_SUCCESS) break;
                             ack_deadline = now + std::chrono::seconds(3);
                             results.pop_front();
                         }
@@ -516,7 +570,7 @@ void ControlChannel::invalidate_session() {
     impl_->wake.notify_all();
 }
 
-void ControlChannel::finish(const ControlRequest &request, const ControlReply &reply) {
+void ControlChannel::finish(const ControlRequest &request, const ControlReply &reply, Observation observe) {
     if (!impl_) return;
     std::lock_guard<std::mutex> lock(impl_->mutex);
     if (!impl_->active || impl_->active->id != request.id ||
@@ -556,6 +610,13 @@ void ControlChannel::finish(const ControlRequest &request, const ControlReply &r
         auto body = serialize(request, response, impl_->session, lease);
         if (same_session) entry->second.body = body;
         impl_->results.emplace_back(request.id, std::move(body));
+        // Dedupe replays the original lease (null decision only for opt-in). Keep
+        // absolute deadlines through queueing, even behind a delayed PUBACK.
+        if (!lease.empty() && wants_decision(request) && observe && !impl_->manual_override_pending) {
+            impl_->results.back().live = [request, response, session=impl_->session, lease, observe=std::move(observe)] {
+                return serialize(request, response, session, lease, observe());
+            };
+        }
     } catch (...) {
         impl_->ready = false;
         impl_->restart = true;

@@ -51,7 +51,10 @@
     const names = settings ? ['enroll', 'cancel', 'revoke'] : ['toggle'];
     const uid = get('esp32-uid');
     if (uid) { uid.type = 'password'; uid.autocomplete = 'off'; uid.value = ''; }
-    let manual = true, active = null, generation = 0, csrf = null, lastResult = '', destroyed = false;
+    // The first Inspect can finish before this deferred script has loaded.
+    // Start from the rendered mode, then follow subsequent mode changes.
+    let manual = settings || get('control-mode-manual')?.checked === true;
+    let active = null, generation = 0, csrf = null, lastResult = '', destroyed = false;
     const allowed = () => !destroyed && !doc.hidden && (settings || manual);
     function render() {
       const r = fresh.read(), s = r?.state;

@@ -38,8 +38,33 @@
     // A clock-frozen reader may need a genuinely new nonce after clock repair.
     return null;
   }
+  const DELAYS = { pausing: 'Pause', adjusting: 'Stromanpassung', resuming: 'Wiederaufnahme' };
+  function validDecision(d, state) {
+    if (d === null) return true;
+    const integer = Number.isSafeInteger;
+    if (!object(d)) return false;
+    const fields = ['budget_w', 'max_import_w', 'target_ma', 'remaining_ms', 'valid_for_ms'];
+    if (Object.hasOwn(d, 'reason')) {
+      fields.push('reason');
+      if (d.target_ma === 0 ? !(d.reason === 'schedule' || (d.reason === 'budget' && d.budget_w !== null))
+        : d.reason !== 'current') return false;
+    }
+    return keys(d, fields) &&
+      ((d.budget_w === null && d.max_import_w === null) ||
+       (integer(d.budget_w) && integer(d.max_import_w) && d.max_import_w >= 0 && d.max_import_w <= 100000)) &&
+      integer(d.target_ma) && (d.target_ma === 0 || (d.target_ma >= 6000 && d.target_ma <= 32000 && d.target_ma % 1000 === 0)) &&
+      (d.remaining_ms === null || (Object.hasOwn(DELAYS, state) && integer(d.remaining_ms) &&
+        d.remaining_ms > 0 && d.remaining_ms <= 3600000)) &&
+      integer(d.valid_for_ms) && d.valid_for_ms > 0 && d.valid_for_ms <= 10000;
+  }
   function automation(v) {
-    if (!keys(v, ['schema_version', 'guard', 'requested_mode', 'activation_id', 'config_revision', 'state', 'plan', 'house']) ||
+    const fields = ['schema_version', 'guard', 'requested_mode', 'activation_id', 'config_revision', 'state', 'plan', 'house'];
+    if (object(v) && Object.hasOwn(v, 'decision')) {
+      if (!validDecision(v.decision, v.state) ||
+          (v.decision?.reason === 'schedule' && v.requested_mode !== 'custom')) return null;
+      fields.push('decision');
+    }
+    if (!keys(v, fields) ||
         v.schema_version !== 1 || !hex(v.guard, 32) || !MODES.includes(v.requested_mode) ||
         !(v.activation_id === null || hex(v.activation_id, 32)) || !(v.config_revision === null || hex(v.config_revision, 64)) ||
         !STATES.includes(v.state) || !HTTP.includes(v.plan) || !HTTP.includes(v.house)) return null;
@@ -134,6 +159,85 @@
     if (navigation.length !== 3) return null;
     const setupLink = doc.getElementById('automation-setup-link');
     const profileLink = doc.getElementById('automation-profile-link');
+    const panel = doc.getElementById('regulation');
+    const history = doc.getElementById('reg-history');
+    const brief = doc.getElementById('reg-brief');
+    function summarize(text) {
+      if (!brief) return;
+      brief.textContent = text;
+      brief.hidden = !text;
+    }
+    let sampleStart = null, expiryTimer;
+    // Unknown measurements do not veto a Reader observation. After explicit
+    // loss, even a late inspect started before recovery cannot restore it.
+    const earliest = { wallbox: 0, house: 0, network: win.navigator?.onLine === false ? Infinity : 0 };
+    function availability(source, live) {
+      if (live) {
+        if (earliest[source] === Infinity) earliest[source] = win.performance.now();
+      } else {
+        earliest[source] = Infinity;
+        if (source !== 'house' || observed?.decision?.budget_w != null) hideDecision();
+      }
+    }
+    function clearPanel() {
+      if (!panel || panel.hidden) return;
+      panel.hidden = true;
+      for (const id of ['reg-budget', 'reg-import', 'reg-target']) doc.getElementById(id).textContent = '—';
+      doc.getElementById('reg-delay').textContent = '';
+    }
+    function hideDecision() {
+      if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
+      expiryTimer = undefined;
+      clearPanel();
+      summarize('');
+      if (history) { history.hidden = true; history.textContent = ''; }
+      sampleStart = null;
+    }
+    // Display only an actual inspect observation. Charge the whole HTTP
+    // round trip against freshness, never extrapolate past the next poll.
+    function showDecision() {
+      const d = observed?.decision;
+      if (!panel || !d || !sampleStart || suspended || busy || active?.mode || uncertain ||
+          awaitingDesired() || localManual || observed.requested_mode === 'manual' || observed.plan !== 'ok' ||
+          sampleStart.mono < earliest.network || sampleStart.mono < earliest.wallbox ||
+          (d.budget_w !== null && (observed.house !== 'ok' || sampleStart.mono < earliest.house))) return hideDecision();
+      const wall = Date.now() - sampleStart.wall, mono = win.performance.now() - sampleStart.mono;
+      const age = Math.max(wall, mono);
+      if (!(wall >= 0 && mono >= 0 && Math.abs(wall - mono) < 1000 && age < 15000)) return hideDecision();
+      const watts = value => value === null ? 'Ohne PV-Grenze' : value.toLocaleString('de-DE') + ' W';
+      const reason = d.reason === 'schedule' ? 'Außerhalb des Zeitfensters. ' :
+        d.reason === 'budget' ? 'Budget reicht nicht für 6 A. ' : '';
+      const target = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
+      // Inspect also mints a lease. Never increase its frequency to animate a
+      // countdown. After expiry keep only a dated, non-live observation.
+      if (history) history.hidden = true;
+      if (age >= d.valid_for_ms) {
+        clearPanel();
+        if (!history) return hideDecision();
+        const time = new Date(sampleStart.wall).toLocaleTimeString('de-DE');
+        summarize('Nicht mehr aktuell · ' + time + ' · Ziel: ' + target + '. ' + reason);
+        history.textContent = 'Nicht mehr aktuell · Abfrage ' + time + ': Ziel ' + target +
+          (d.budget_w === null ? ' ohne PV-Grenze.' : ', Budget ' + watts(d.budget_w) +
+            ', erlaubter Netzbezug ' + watts(d.max_import_w) + '.') + ' ' + reason + 'Keine Ladebestätigung.';
+        history.hidden = false;
+        if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
+        expiryTimer = win.setTimeout(hideDecision, Math.ceil(15000 - age));
+        return;
+      }
+      doc.getElementById('reg-budget').textContent = watts(d.budget_w);
+      doc.getElementById('reg-import').textContent = watts(d.max_import_w);
+      doc.getElementById('reg-target').textContent = target;
+      const remaining = d.remaining_ms === null ? null : d.remaining_ms - age;
+      summarize('Reglerziel: ' + target + '. ' + reason +
+        (remaining > 0 ? 'Noch ca. ' + Math.ceil(remaining / 1000) + ' s bei gleichem Ziel.' : ''));
+      doc.getElementById('reg-delay').textContent = reason + (remaining === null ? 'Berechnung, keine Ladebestätigung.' :
+        remaining > 0 ? DELAYS[observed.state] + ' in ca. ' + Math.ceil(remaining / 1000) + ' s bei unveränderten Bedingungen.' :
+          'Neue Entscheidung ausstehend.');
+      panel.hidden = false;
+      if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
+      expiryTimer = win.setTimeout(showDecision, Math.ceil(Math.min(d.valid_for_ms - age,
+        remaining > 0 ? (remaining % 1000 || 1000) : Infinity)));
+    }
     let observed = null, desired = null, message = '', messageLink = null, apiProblem = '', missing = null, limitIssue = null;
     let localManual = null, uncertain = false, busy = false, active = null, generation = 0;
     let pendingFrom; // At most two exact pre-POST observations, never random-ID ordering.
@@ -148,6 +252,8 @@
     function incomplete(mode, fields) { notice(`${LABEL[mode]} – in Settings ergänzen: ${fields.map(k => REQUIRED[k]).join(', ')}.`, profiles); }
     function render() {
       const setup = readerSetup(observed), mode = effective(), supported = !setup;
+      const shortcut = doc.getElementById('mode-shortcut');
+      if (shortcut) shortcut.textContent = 'Moduswahl: ' + LABEL[mode] + ' ↓';
       radios.forEach((r, index) => {
         const manual = MODES[index] === 'manual';
         r.checked = mode === MODES[index];
@@ -155,7 +261,8 @@
       });
       // Reader evidence is independent of a rejected choice, an unreadable draft,
       // and the radio/panel displayed while a new activation awaits observation.
-      let actual = observed ? `Reader: ${STATE[observed.state]}` : '', href = null;
+      const label = observed?.requested_mode === 'manual' ? 'Reader' : 'Reader (letzter Stand)';
+      let actual = observed ? `${label}: ${STATE[observed.state]}` : '', href = null;
       if (setup) { actual += (actual ? ' · ' : '') + setup.text; href = setup.href; }
       else if (observed.state === 'invalid_configuration' && limitIssue === 'installation') {
         actual += ' · Installationsmaximum fehlt oder ist ungültig.'; href = services;
@@ -179,7 +286,8 @@
       if (status.textContent !== actual) status.textContent = actual;
       const choice = feedback ? `Moduswahl: ${feedback}` : '';
       if (selection.textContent !== choice) selection.textContent = choice;
-      emit('evse:automation-mode', { mode, supported, pending: !!active });
+      showDecision();
+      emit('evse:automation-mode', { mode, supported, pending: !!active, activating: !!active?.mode });
     }
     function cancel() {
       generation++;
@@ -308,7 +416,9 @@
       // Refresh after a rejected selection must not immediately erase its
       // actionable feedback. New reader epochs supersede old setup messages.
       if (!uncertain && !active && next && (next.guard !== observed?.guard || next.activation_id !== observed?.activation_id || next.plan !== observed?.plan)) notice('');
+      hideDecision();
       observed = next;
+      sampleStart = event.detail?.started;
       if (!next || !desired || next.guard !== desired.activation.guard || next.activation_id === desired.activation.id ||
           pendingFrom !== undefined && !pendingFrom.includes(next.activation_id)) pendingFrom = undefined;
       render();
@@ -319,8 +429,14 @@
       render();
     });
     doc.addEventListener('visibilitychange', () => { suspended = doc.hidden; cancel(); if (!suspended) void run(); });
+    win.addEventListener('evse:wallbox-measurement', event => availability('wallbox', event.detail));
+    win.addEventListener('evse:house-measurement', event => availability('house', event.detail));
+    win.addEventListener('offline', () => availability('network', false));
+    win.addEventListener('online', () => availability('network', true));
     win.addEventListener('pagehide', () => { suspended = true; cancel(); });
     win.addEventListener('pageshow', () => { suspended = doc.hidden; if (!suspended) void run(); });
+    // The listener, not the HTML version, determines the accepted wire format.
+    if (panel) root.dataset.decisionFormat = '1';
     render(); if (!suspended) void run();
     return { refresh: () => run() };
   }

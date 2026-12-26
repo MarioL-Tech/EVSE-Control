@@ -5,6 +5,10 @@ Handbedienung sowie die Auswahl Manuell, PV-Regelung und Benutzerdefiniert.
 **Speichern ist keine Aktivierung.** Eine bewusste Moduswahl fordert die
 Aktivierung beim Reader an. Der optionale [Hintergrundregler](../../documentation.md#automation-contract)
 kann danach unabhängig vom Browser Wallboxbefehle ausführen.
+Die [Vorschau](../../SETUP.md#ladeprofil-ohne-steuerung-ausprobieren) dagegen
+rechnet nur im Browser. Sie fordert weder eine Aktivierung noch einen
+Schreibauftrag an und ersetzt nicht den auf der Übersicht angezeigten
+letzten Reader-Stand.
 
 Der Slider bearbeitet einen Entwurf. Start und Übernehmen benötigen den
 manuellen Modus sowie gültige Geräte- und Installationsgrenzen. Stop bleibt
@@ -13,8 +17,9 @@ Der Schlossknopf in der Handbedienung setzt über das [UART-Gateway](../README.u
 ein Servoziel, keine mechanisch nachgewiesene Verriegelung. Alte Links auf
 `/wallbox` leiten zur Übersicht weiter.
 
-Übersicht, Diagramme, Diagnose und Settings teilen sich die Navigation in der
-Sidebar. Phasenspannungen sind auch Live durchgezogen. Diagnosecodes haben
+Übersicht, Diagramme, Diagnose und Settings teilen sich die Navigation,
+mobil am unteren Bildschirmrand. Phasenspannungen sind auch live durchgezogen.
+Diagnosecodes haben
 ganzzahlige Achsen; bekannte, nicht gemischte letzte Intervallbeobachtungen bilden
 Stufenlinien, auch wenn frühere Einzelbeobachtungen desselben Intervalls fehlen.
 Das ist kein Nachweis dauerhafter Zustandsbelegung. Gemischte/unbekannte
@@ -134,7 +139,8 @@ HTTP-Abrufzeit ist weiterhin keine Gerätemesszeit.
 **Diagramme `/diagramme`:** Haus-Netzleistung und vier elektrische
 Wallboxverläufe mit gemeinsamer Zeitraumwahl.
 
-**Diagnose `/diagnose`:** Datenstatus, Rohwerte, Datenprotokoll und
+**Diagnose `/diagnose`:** Datenstatus, Zeitstempel, Rohwerte, Phasenmessung,
+separate lesende Stromlimitprüfung und
 Zustandsverläufe. Keine Bedienbefehle. Die Messdatentabelle wird nicht
 zusätzlich auf der Diagrammseite angezeigt.
 

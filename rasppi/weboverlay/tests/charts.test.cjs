@@ -3,9 +3,37 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const { METRICS, GROUPS, MAX_POINTS, RETENTION_MS, createHistory, buildPlot,
+const { METRICS, GROUPS, MAX_POINTS, RETENTION_MS, createHistory, buildPlot, observationIndex, timeTicks,
   defaults, normalizePreferences, loadPreferences, savePreferences, editPreferences, readings } = require('../static/charts.js');
 const epoch = Date.parse('2026-10-04T12:00:00Z');
+test('live time labels fit even at the minimum uint32 plot width across midnight', () => {
+  const end = new Date(2026, 9, 4, 0, 0, 58).getTime();
+  for (const left of [54, 64, 108]) for (const width of [240, 550]) {
+    const right = width - 18;
+    const ticks = timeTicks(end - 60000, end, { width, left, right });
+    assert(ticks.length >= (width >= 550 ? 5 : 2));
+    assert.deepEqual([ticks[0].text, ticks.at(-1).text], ['23:59:58', '00:00:58']);
+    assert.deepEqual([ticks[0].x, ticks.at(-1).x], [left, right]);
+    // Synthetic wide font: reserve eight units for every digit and colon.
+    let previous = -Infinity;
+    for (const { text, anchor, x } of ticks) {
+      const size = text.length * 8;
+      const start = x - size * { start: 0, middle: .5, end: 1 }[anchor];
+      assert(start >= 0 && start + size <= width && start > previous, `${width}/${left}: ${text}`);
+      previous = start + size;
+    }
+  }
+});
+test('inspection uses half-open real intervals, never evenly spaced indexes or a nearby reading in a long gap', () => {
+  const iso = minutes => new Date(epoch + minutes * 60000).toISOString();
+  const bins = [[0, 3], [3, 63], [90, 92]].map(([from, to]) => ({ from: iso(from), to: iso(to) }));
+  for (const [minute, expected] of [[-1, -1], [1, 0], [3, 1], [62, 1], [63, -1], [80, -1], [91, 2], [92, -1]])
+    assert.equal(observationIndex(bins, epoch + minute * 60000, true), expected);
+  const raw = [{ t: epoch, power_w: null }, { t: epoch + 30000, power_w: 1000 }];
+  assert.equal(observationIndex(raw, epoch, false), 0, 'NULL itself stays selectable');
+  assert.equal(observationIndex(raw, epoch + 15000, false), -1);
+  assert.equal(observationIndex(raw, epoch + 29999, false), 1);
+});
 test('hidden chart mount queues no frames; live pointer movement reads no inspection geometry', () => {
   const nodes = [], listeners = {}, frames = [];
   let geometryReads = 0;
@@ -107,6 +135,33 @@ function minuteBatch() {
       break_before: i === 0, interval: { from: iso(epoch + i * 60000), to: iso(epoch + (i + 1) * 60000),
         complete: true, has_gap: false, break_fields: [] } })) };
 }
+test('inspection prefers the covered SQL minute at both raw seams, even for NULL and broken series', () => {
+  const b = minuteBatch(), h = createHistory(), end = epoch + 180000;
+  b.samples[0].values.active_power_w = null;
+  b.samples[2].interval.has_gap = true;
+  b.samples[2].interval.break_fields = ['charging'];
+  b.samples.unshift({ id: '99', timestamp: iso(epoch - 2000), received_at: iso(epoch - 1000),
+    status: 'ok', values, break_before: true, interval: null });
+  assert(h.importHistory(b, end));
+  h.observe(live(end + 2000), end + 2000);
+  const rows = h.window(end + 2000, 15);
+  for (const [offset, expected] of [[-7001, -1], [-7000, 0], [-1, 0], [0, 1], [8000, 1],
+    [59999, 1], [60000, 2], [120000, 3], [172000, 3], [179999, 3], [180000, 4], [182000, 4]])
+    assert.equal(observationIndex(rows, epoch + offset, false), expected, `offset ${offset}`);
+  assert.equal(rows[1].values.power, null);
+  assert(rows[1].seriesBreak.power && rows[3].seriesBreak.charging);
+  assert(rows[1].breakBefore && rows[3].breakBefore && rows[4].breakBefore);
+});
+test('inspection never extends a minute into a missing capture or beyond the final interval', () => {
+  const b = minuteBatch(), h = createHistory(), end = epoch + 180000;
+  b.samples.splice(1, 1);
+  assert(h.importHistory(b, end));
+  const rows = h.window(end, 15);
+  for (const offset of [-1, 60000, 90000, 119999, 180000])
+    assert.equal(observationIndex(rows, epoch + offset, false), -1, `offset ${offset}`);
+  assert.equal(observationIndex(rows, epoch + 120000, false), 1);
+  assert(rows[1].breakBefore);
+});
 test('schema 3 validates true minute products and preserves own NULL/mixed break evidence without globalizing it', () => {
   const now = epoch + 180000, b = minuteBatch(), h = createHistory();
   assert(h.importHistory(b, now));

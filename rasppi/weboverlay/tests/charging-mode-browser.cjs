@@ -15,18 +15,31 @@ const draft = overrides => ({ schema_version: 1, status: 'ok', csrf: H(64), mode
 const control = automation => ({ status: 'ok', csrf: H(64), command_sent: false, command: null, inspection: {
   schema_version: 1, id: H(32), operation: 'inspect', status: 'ok', reason: 'read_only_inspection',
   session: H(32), lease: H(32), fresh_for_seconds: 8, read_only: true, minimum_ma: 6000, software_max_ma: 32000,
-  hardware_max_ma: 32000, installation_max_ma: null, effective_max_ma: null, firmware_raw: null,
+  hardware_max_ma: 32000, installation_max_ma: 16000, effective_max_ma: 16000, firmware_raw: null,
   write: null, preparation: null, ...(automation ? { automation } : {}) } });
+function measurement(path, now, gap = false) {
+  const common = { schema_version: 1, read_only: true, reason: '', status: gap ? 'stale' : 'live',
+    fresh_for_seconds: gap ? 0 : 10, age_seconds: gap ? 60 : 0 };
+  const time = new Date(now - common.age_seconds * 1000).toISOString();
+  if (path === '/api/smartmeter') return { ...common, fetched_at: time, power_w: gap ? null : -6000 };
+  return { ...common, timestamp: time, last_success_at: time, broker_connected: true, availability: 'online',
+    values: gap ? null : { error_code: 0, socket_lock_state: 273, charging_state_raw: 256, charging_state: 1,
+      current_limit_a: 6, active_power_w: 0, session_energy_wh: 0, current_a: [0, 0, 0], voltage_v: [230, 230, 230],
+      plugged_in: true, charging: false, below_commanded_current: false } };
+}
 async function dashboardReaderFeedback(browser) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:8080';
-  let reader = auto({ requested_mode: 'pv', state: 'adjusting' }), choose = false, failDraft = false, profileStatus, release;
+  let reader = auto({ requested_mode: 'pv', state: 'adjusting', decision: {
+    budget_w: 6300, max_import_w: 300, target_ma: 9000, remaining_ms: 9000, valid_for_ms: 2000
+  } }), choose = false, failDraft = false, profileStatus, release;
   const gate = new Promise(resolve => { release = resolve; });
   const writes = [];
   try {
     await ctx.route('**/api/**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname;
       if (req.method() !== 'GET') { writes.push(path); return route.abort(); }
+      if (path === '/api/state' || path === '/api/smartmeter') return route.fulfill({ json: measurement(path, Date.now()) });
       if (path === '/api/wallbox-control') {
         if (failDraft) await gate;
         return route.fulfill({ json: control(reader) });
@@ -42,12 +55,25 @@ async function dashboardReaderFeedback(browser) {
       return route.fulfill({ status: 503, json: {} });
     });
     const page = await ctx.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => true }));
     const region = (id, text) => page.locator(`#${id}[role="status"]`).filter({ hasText: text }).waitFor();
     await page.goto(base);
-    await region('automation-status', /passt Strom an/);
+    await region('automation-status', /letzter Stand.*passt Strom an/);
+    await page.locator('#regulation').waitFor();
+    assert.equal(await page.locator('#reg-budget').innerText(), '6.300 W');
+    assert.equal(await page.locator('#reg-import').innerText(), '300 W');
+    assert.equal(await page.locator('#reg-target').innerText(), '9 A');
+    const first = await page.locator('#reg-delay').innerText();
+    assert.match(first, /Stromanpassung in ca\./);
+    await page.waitForFunction(t => document.querySelector('#reg-delay').textContent !== t, first);
+    await page.locator('#regulation').waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#reg-history').innerText(), /Nicht mehr aktuell.*9 A.*6.300 W.*300 W/);
+    assert.doesNotMatch(await page.locator('#reg-history').innerText(), /in ca\./);
+    reader = { ...reader, decision: null };
     choose = true; await page.locator('#control-mode-custom').click();
     await region('automation-feedback', /Benutzerdefiniert.*Zeitfenster/);
     await region('automation-status', /Kein frischer Hauswert für PV/);
+    assert(await page.locator('#reg-history').isHidden());
     assert(await page.locator('#control-mode-pv').isChecked());
     for (const [id, fragment] of [['automation-setup-link', 'env-heading'], ['automation-profile-link', 'charging-heading']]) {
       const link = page.locator(`#${id}`); assert(await link.isVisible());
@@ -69,6 +95,89 @@ async function dashboardReaderFeedback(browser) {
     }
     assert.deepEqual(writes, [], 'Neither a rejected choice nor passive observation sends any POST');
   } finally { release(); await ctx.close(); }
+}
+async function dashboardMeasurementLoss(browser) {
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => true }));
+  page.setDefaultTimeout(6000);
+  const now = Date.parse('2026-10-25T01:10:00Z');
+  await page.clock.install({ time: new Date(now - 60000) });
+  await page.clock.pauseAt(new Date(now));
+  let gap, release, first = true, inspects = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  const writes = [];
+  const reader = auto({ requested_mode: 'custom', state: 'resuming', decision: {
+    budget_w: 6300, max_import_w: 300, target_ma: 9000, remaining_ms: 9000, valid_for_ms: 6000
+  } });
+  await page.route('**/api/**', async route => {
+    const req = route.request(), path = new URL(req.url()).pathname;
+    if (req.method() !== 'GET') { writes.push(path); return route.abort(); }
+    if (path === '/api/wallbox-control') { inspects++; return route.fulfill({ json: control(reader) }); }
+    if (path === '/api/charging-mode') return route.fulfill({ json: draft() });
+    if (path === '/api/state' || path === '/api/smartmeter') {
+      if (first) await gate;
+      if (path === '/api/state' && gap === path) return route.fulfill({ status: 503, json: {} });
+      return route.fulfill({ json: measurement(path, now, path === gap) });
+    }
+    return route.fulfill({ status: 503, json: {} });
+  });
+  const panel = page.locator('#regulation'), delay = page.locator('#reg-delay');
+  const inspect = () => page.evaluate(() => new Promise(resolve => {
+    addEventListener('evse:automation-observation', () => resolve(), { once: true });
+    dispatchEvent(new Event('evse:refresh-control'));
+  }));
+  const cleared = async () => {
+    assert(await panel.isHidden());
+    assert.deepEqual(await panel.locator('dd').allTextContents(), ['—', '—', '—']);
+    assert.equal(await delay.textContent(), '');
+    assert.equal(await page.locator('#reg-brief').textContent(), '');
+    assert(await page.locator('#reg-history').isHidden());
+    assert(await page.locator('#control-stop').isEnabled());
+    assert(await page.locator('#control-start').isDisabled());
+    assert(await page.locator('#control-mode-custom').isChecked());
+  };
+  try {
+    await page.goto(process.env.WEB_TEST_URL || 'http://127.0.0.1:8080');
+    await panel.waitFor(); // Neither measurement has answered yet.
+    assert.match(await delay.innerText(), /Wiederaufnahme in ca. 9 s/);
+    first = false; release();
+    await page.locator('#status').filter({ hasText: 'Live' }).waitFor();
+    await page.clock.runFor(1000); // pageshow may have cancelled the first HOUSE request
+    await page.locator('#grid-status').filter({ hasText: 'Live' }).waitFor();
+    assert.match(await delay.innerText(), /in ca. 8 s/);
+    gap = '/api/smartmeter';
+    await page.clock.runFor(1000);
+    await page.locator('#grid-status').filter({ hasText: 'Veraltet' }).waitFor();
+    await cleared();
+    assert.equal(inspects, 1);
+    await inspect(); await cleared(); // Still unavailable even with a new Reader sample.
+    gap = null;
+    await page.clock.runFor(1000);
+    await page.locator('#grid-status').filter({ hasText: 'Live' }).waitFor();
+    await cleared(); // Recovery alone cannot revive the old countdown.
+    await inspect(); await panel.waitFor();
+    reader.decision.budget_w = reader.decision.max_import_w = null;
+    await inspect();
+    gap = '/api/smartmeter';
+    await page.clock.runFor(1000);
+    await page.locator('#grid-status').filter({ hasText: 'Veraltet' }).waitFor();
+    assert.match(await delay.innerText(), /in ca. 8 s/); // No PV limit: HOUSE is irrelevant.
+    assert(await panel.isVisible());
+    gap = '/api/state';
+    await page.clock.runFor(1000);
+    await page.locator('#status').filter({ hasText: 'Lesefehler' }).waitFor();
+    await cleared();
+    gap = null;
+    await page.clock.runFor(1000);
+    await page.locator('#status').filter({ hasText: 'Live' }).waitFor();
+    await cleared(); await inspect(); await panel.waitFor();
+    await page.evaluate(() => dispatchEvent(new Event('offline')));
+    await cleared(); await inspect(); await cleared();
+    await page.evaluate(() => dispatchEvent(new Event('online')));
+    await cleared(); await inspect(); await panel.waitFor();
+    assert.equal(inspects, 7);
+    assert.deepEqual(writes, []);
+  } finally { release(); await page.close(); }
 }
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -216,6 +325,7 @@ async function dashboardReaderFeedback(browser) {
     await context.close();
     if (!process.argv.includes('--standalone-only')) {
       await dashboardReaderFeedback(browser);
+      await dashboardMeasurementLoss(browser);
       console.log('Integrated reader/draft feedback passed');
     }
     console.log('Standalone charging mode browser contracts passed');

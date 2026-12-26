@@ -68,9 +68,10 @@ const inputs = require('/fixture-input.json');
       'charging-pv-max_import_w': '250', 'charging-pv-max_current_ma': '10',
       'charging-pv-adjust_seconds': '20', 'charging-pv-pause_seconds': '45',
       'charging-pv-resume_seconds': '90',
+      'charging-custom-pv_enabled': 'true',
       'charging-custom-max_import_w': '300', 'charging-custom-max_current_ma': '9.5',
       'charging-custom-adjust_seconds': '30', 'charging-custom-pause_seconds': '60',
-      'charging-custom-resume_seconds': '120', 'charging-custom-pv_enabled': 'true',
+      'charging-custom-resume_seconds': '120',
       'charging-custom-use_schedule': 'true', 'charging-custom-outside_window': 'pause'
     };
     for (const [id, value] of Object.entries(values)) {
@@ -87,6 +88,15 @@ const inputs = require('/fixture-input.json');
     await page.locator('.charging-window').last().locator('[data-time="from"]').fill('22:00');
     await page.locator('.charging-window').last().locator('[data-time="to"]').fill('06:00');
     assert.equal(await page.locator('#charging-status').innerText(), 'Ungespeichert.');
+    // Exercise the unsaved two-phase draft against the real settings UI.
+    // The meter excludes the Wallbox: (250 + 3430) / (2 * 230) = 8 A.
+    await page.locator('#preview-source').selectOption('synthetic');
+    for (const [field, value] of Object.entries({installation:'16',hardware:'32',voltage:'230',grid:'-3430'}))
+      await page.locator('#preview-' + field).fill(value);
+    await page.waitForFunction(() => document.getElementById('preview-target').textContent === '8 A');
+    assert(await page.locator('#preview-wallbox').isDisabled());
+    assert(await page.locator('#preview-countdown').isVisible());
+    assert.deepEqual(posts, Array(4).fill('/api/settings-env'));
     const profileSave = page.waitForResponse(r => r.url() === origin+'/api/charging-settings' && r.request().method()==='POST');
     await page.locator('#charging-save').click();
     const profileResponse = await profileSave;
@@ -98,6 +108,8 @@ const inputs = require('/fixture-input.json');
     assert.equal(savedProfile.config.installation.phases, 2);
     assert.equal(savedProfile.config.custom.windows.length, 2);
     await page.waitForFunction(() => document.getElementById('charging-status').textContent === 'Gespeichert.');
+    assert.equal(await page.locator('#preview-source').inputValue(), 'off');
+    assert(await page.locator('#preview-results').isHidden());
     const profileReload = page.waitForResponse(r => r.url() === origin+'/api/charging-settings' && r.request().method()==='GET');
     await page.locator('#charging-reload').click();
     const reloadedProfile = await (await profileReload).json();

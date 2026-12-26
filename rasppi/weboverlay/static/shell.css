@@ -1,0 +1,111 @@
+/* Entwurf A. theme.js resolves system and saved preferences before first paint. */
+:root {
+  --dock-space: 0px;
+  --section-gap: 20px;
+  --card-inset: clamp(16px, 2vw, 26px);
+  font-family: system-ui, sans-serif;
+  scroll-padding-block: 12px calc(12px + var(--dock-space));
+}
+:root[data-effective-theme=light] {
+  --bg: #edf3f2; --surface: #ffffff; --surface-top: #ffffff; --sidebar: #ffffff; --border: #cfdddc;
+  --text: #102d38; --muted: #506871; --accent: #006e69; --accent-soft: #d5f3eb; --on-accent: #ffffff;
+  --warn: #885100; --warn-soft: #fff3da; --bad: #ae2936;
+  --blue: #16638e; --blue-soft: #e3f0f7; --icon-bg: #edf3f2;
+  --power-top: #d5f3eb; --power-bg: #e4f7f2; --power-text: #102d38;
+  --shadow: 0 4px 20px #173a4108;
+}
+:root[data-effective-theme=dark] {
+  --bg: #0c1a21; --surface: #142831; --surface-top: #19313a; --sidebar: #142831; --border: #334952;
+  --text: #edfaf9; --muted: #abc1c6; --accent: #76e5cf; --accent-soft: #183f40; --on-accent: #0c1a21;
+  --warn: #ffcc7c; --warn-soft: #3a301f; --bad: #ff929e;
+  --blue: #8bc7ec; --blue-soft: #1b3646; --icon-bg: #19313a;
+  --power-top: #183f40; --power-bg: #143438; --power-text: #edfaf9;
+  --shadow: 0 4px 20px #00000014;
+}
+
+body {
+  background-image: none;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+h1 { font-size: clamp(1.625rem, 3vw, 2.25rem); letter-spacing: -.04em; }
+h2 { font-size: 1.125rem; letter-spacing: -.02em; }
+.page-header { margin-bottom: var(--section-gap); padding-bottom: 0; border: 0; }
+.page-header h1::before { content: none; }
+.card, .status-panel, .calendar-toolbar { background-image: none; border-radius: 16px; }
+.card { padding: var(--card-inset); }
+.card-top { flex-wrap: wrap; }
+.subtle, .page-subtitle, .warning-message, summary { font-size: .875rem; }
+.badge, .readonly { font-size: .8125rem; white-space: normal; }
+.badge::before { flex: none; }
+.readonly { border-radius: 999px; }
+.eyebrow { font-size: .75rem; letter-spacing: .1em; }
+summary, .brand { min-height: 44px; }
+.text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; }
+button, select { font-size: .875rem; font-weight: 650; max-width: 100%; }
+button, .sidebar a, .theme-switch { touch-action: manipulation; }
+.skip-link:focus-visible { white-space: normal; }
+
+.sidebar { box-shadow: none; }
+.brand { gap: 10px; }
+.brand > span:last-child { min-width: 0; }
+.nav-link {
+  min-height: 50px;
+  font-size: .875rem;
+  font-weight: 650;
+  border-radius: 12px;
+}
+.nav-link svg { width: 22px; height: 22px; }
+.nav-link:hover { background: var(--bg); }
+.nav-link[aria-current=page] {
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 3px 0 currentColor;
+}
+.nav-link[aria-current=page] svg { color: inherit; }
+.nav-link:focus-visible { outline-offset: -3px; }
+/* Let the caption grow without covering the thumb when text is enlarged. */
+.theme-track { height: max(52px, 2rem); }
+.theme-mode-label { width: 94px; right: 7px; }
+:root[data-effective-theme=dark] .theme-mode-label { left: 7px; }
+.theme-thumb { top: calc(50% - 21px); }
+@media (min-width: 901px) {
+  .sidebar { overflow-y: auto; }
+  .sidebar > * { flex-shrink: 0; }
+}
+@media (max-width: 900px) {
+  .sidebar { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto; }
+  .nav-link { font-size: .8rem; line-height: 1.15; }
+  .nav-link[aria-current=page] { box-shadow: inset 0 -3px currentColor; }
+}
+@media (max-width: 740px) {
+  :root {
+    /* Same total height for the fixed dock, scroll clearance and sticky actions.
+       Allow three lines per label at 200% root text size on narrow phones. */
+    --dock-space: calc(max(72px, 4.125rem) + env(safe-area-inset-bottom, 0px));
+    --section-gap: 16px;
+  }
+  .app-shell { padding-bottom: var(--dock-space); }
+  .sidebar { display: flex; flex-flow: row wrap; justify-content: space-between; }
+  .sidebar-footer { margin-inline-start: auto; }
+  .sidebar nav {
+    position: fixed;
+    z-index: 8;
+    inset: auto 0 0;
+    height: var(--dock-space);
+    padding: 5px max(3px, env(safe-area-inset-right, 0px))
+      calc(5px + env(safe-area-inset-bottom, 0px)) max(3px, env(safe-area-inset-left, 0px));
+    grid-template-columns: 1fr 1.13fr 1fr 1fr;
+    gap: 2px;
+    background: var(--sidebar);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px #0717290d;
+  }
+  .nav-link { padding: 3px 1px; font-size: .75rem; }
+}
+@media (forced-colors: active) {
+  .nav-link[aria-current=page] { text-decoration: underline; }
+}

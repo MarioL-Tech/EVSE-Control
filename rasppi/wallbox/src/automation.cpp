@@ -126,6 +126,7 @@ void Engine::reset_activation(const Settings &s) {
     manual_=finished_=false; candidate_.reset();
 }
 void Engine::manual_override() noexcept {
+    decision_.reset();
     manual_=true; clear_release(); candidate_.reset(); status_=Status::ManualOverride;
 }
 void Engine::consume_pending_activation(const Settings &s) {
@@ -174,6 +175,7 @@ std::optional<Action> Engine::issue(Operation op,int ma,const Input &i) {
 }
 void Engine::complete(const Action &a, Outcome result) {
     if (!pending_ || pending_->serial!=a.serial) return;
+    decision_.reset();
     const auto completed=*pending_;
     pending_.reset();
     if (!result.acknowledged) {
@@ -191,6 +193,7 @@ void Engine::complete(const Action &a, Outcome result) {
     else { ack_target_=completed.target_ma; if(completed.operation==Operation::Start) start_wait_=true; }
 }
 std::optional<Action> Engine::step(const Input &i) {
+    decision_.reset();
     const auto &s=i.sources.settings;
     consume_pending_activation(s);
     bool clock_ok=std::isfinite(i.now) && i.now>=0 && utc_valid(i.utc) && !i.sources.clock_error && (!have_clock_ ||
@@ -295,6 +298,18 @@ std::optional<Action> Engine::step(const Input &i) {
     }
     if (outside) target=0;
     if (target<6000) target=0;
+    // Record only a target actually calculated with all required sources.
+    // Do not infer one from a protective Stop, a status or a previous ACK.
+    decision_=Decision{std::nullopt,std::nullopt,target,i.now,i.utc,
+        std::min({i.now+10,s.expires,i.sample_expires,i.hardware_expires}),std::nullopt,
+        outside ? Decision::Reason::Schedule : target ? Decision::Reason::Current : Decision::Reason::Budget};
+    if (feedback) {
+        decision_->budget_w=budget;
+        decision_->max_import_w=p.max_import_w;
+        decision_->expires=std::min(decision_->expires,i.sources.house.expires);
+    }
+    if (s.mode==Mode::Custom && p.use_schedule.value_or(false))
+        decision_->expires=std::min(decision_->expires,i.now+(60-std::fmod(i.utc,60)));
     const bool charging=*v->charging;
     // An acknowledged Start is an outstanding authorization even if the EV
     // has not drawn current yet. Keep checking PV budget and window. Never
@@ -309,7 +324,10 @@ std::optional<Action> Engine::step(const Input &i) {
     if (!candidate_ || *candidate_!=target) { candidate_=target; candidate_since_=i.now; }
     const int delay=!target?*p.pause_seconds:(needs_start?*p.resume_seconds:*p.adjust_seconds);
     status_=!target?Status::Pausing:(needs_start?Status::Resuming:Status::Adjusting);
-    if (i.now-candidate_since_<delay) return {};
+    if (i.now-candidate_since_<delay) {
+        decision_->candidate_due=candidate_since_+delay;
+        return {};
+    }
     if (!target) return issue(Operation::Stop,0,i);
     if (needs_start) return issue(Operation::Start,target,i);
     return issue(Operation::SetCurrent,target,i);

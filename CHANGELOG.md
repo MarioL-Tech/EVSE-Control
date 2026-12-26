@@ -1,5 +1,149 @@
 # Changelog
 
+## 2026-12-26 23:54 (Europe/Vienna)
+
+- Prüfmatrix präzisiert: Der HTTP-Formattest verwendet Start, der durchgängige Bedienlauf prüft auch Stop.
+
+## 2026-12-26 23:52 (Europe/Vienna)
+
+- Hardwarefreie Abnahme von Regleranzeige und Weboverlay in Roadmap und Prüfmatrix belegt. Beide GUI-Nachprüfungen umfassen die schmalen Zeitachsen, getrennte Bedien- und Messdaten sowie den PWA-Wechsel. Reale Abnahmen bleiben offen.
+
+## 2026-12-26 07:47 (Europe/Vienna)
+
+- Die Übersicht benennt die geprüfte Bedienverbindung ausdrücklich und erklärt, dass Messwerte getrennt abgerufen werden. Beide GUI-Durchgänge prüfen die Rückmeldung zusammen mit „Live“ bzw. „Offline“ und erreichbarem Stop. PWA v48.
+
+## 2026-12-26 07:41 (Europe/Vienna)
+
+- Alte Tabs behalten bei aktiver Automatik die vertraute Schlüsselliste. Nur kompatible Anzeige-GETs fordern die Entscheidung an; HTTP-/MQTT-Test für Versionswechsel und Schreibvorprüfung ergänzt. Schmale Zeitachsen nutzen den freien Rand, der Browsertest wartet beim Wechsel auf 320 px auf das Resize-Ereignis. PWA v47.
+
+## 2026-12-26 07:26 (Europe/Vienna)
+
+- Unabhängige Abnahme der schreibfreien Vorschau mit Referenzwerten,
+  Quellenverlust und Wiederkehr belegt. Den geprüften mobilen Vergleich
+  mit Kurzfassung der Reglerentscheidung verlinkt.
+
+## 2026-12-26 07:22 (Europe/Vienna)
+
+- In der einspaltigen Übersicht Reglerziel, Pausengrund und laufende
+  Frist direkt an der Leistung anzeigen. Dieselbe Beobachtung und Ablaufzeit
+  wie im Detail, kein zusätzlicher Abruf. Sichtbereich, Ausfall und Wechsel
+  zur historischen Anzeige in der Browsermatrix prüfen. PWA v46.
+
+## 2026-12-26 07:16 (Europe/Vienna)
+
+- Die Kalenderansicht nennt die erfasste Dauer einmal für den
+  Wallbox-Datenstrom, nicht bei jedem Feld mit fehlenden Werten. NULL-Fall
+  und unverdeckte Vorschau-Ergebnisse im sichtbaren Bereich prüfen. PWA v45.
+
+## 2026-12-26 07:13 (Europe/Vienna)
+
+- Anleitungen für untere Navigation, Stop-Rückmeldung, Messwertauswahl,
+  Schloss und Diagnose an die tatsächlichen Ansichten angepasst. Prüfmatrix
+  um Bedienwege, durchgängigen Reglerpfad und Offlinegrenzen ergänzt.
+
+## 2026-12-26 07:08 (Europe/Vienna)
+
+- Verspätetes ESP32-Skript im Test asynchron zulassen, simulierten
+  unbekannten Ausgang vor dem Stop-ACK zurücksetzen und Vertrag für die
+  Moduswahl präzisieren. Gesamtprüfung schließt den Entwurfsvergleich ein.
+
+## 2026-12-26 07:06 (Europe/Vienna)
+
+- Reglerfristen bei bekanntem Messausfall verwerfen. Am Moduswechsel
+  Start und Übernehmen sperren, Stop unabhängig halten. Spät geladene
+  Schlossbedienung mit der Modusanzeige abgleichen. Reale Testkette bis
+  zur PV-Anzeige, Gegenproben und Bildnachweise erweitern. PWA v44.
+
+## 2026-12-26 07:00 (Europe/Vienna)
+
+- Asynchrone Browser-Gegenprobe für verzögerte Messquellen korrigiert;
+  Fehler erst beim nächsten vollständigen Anfragenpaar einspeisen.
+
+## 2026-12-26 06:59 (Europe/Vienna)
+
+- Die Live-Vorschau verwirft Ausfälle sofort und stoppt bei Uhrfehlern,
+  auch bei hängender zweiter Quelle. Modusbeobachtung vor Inspect registrieren,
+  inaktive Korrekturfelder nach Fokuswechsel ausblenden und Farbwechsel bei
+  reduzierter Bewegung ohne Zwischenfarben prüfen. PWA v43.
+
+## 2026-12-26 06:48 (Europe/Vienna)
+
+- 3A-Reglerpunkte 3 und 4 nach Korrektur der Inspect-Priorität
+  unabhängig hardwarefrei bestätigt. Reader-Matrix und PTY-Nachweise zugeordnet.
+
+## 2026-12-26 06:46 (Europe/Vienna)
+
+- Stack-Prüfung wählt die PV-Grenze vor der Eingabe. Zweiphasige
+  8-A-Vorschau vor dem PHP-Speichern sowie Lifecycle, erneute Verbindung
+  und Neuladen während der Wiederaufnahmefrist gesondert absichern.
+
+## 2026-12-26 06:42 (Europe/Vienna)
+
+- Fällige Stromsenkungen und Budgetpausen gegenüber passiven Inspects
+  schützen. PTY-Überlagerungen mit 230/260 V, unabhängige Sollstufen und
+  Fristen für alle Vergleichsverläufe sowie HOUSE-Anlauf in der Browseruhr prüfen.
+
+## 2026-12-26 06:36 (Europe/Vienna)
+
+- 3C mit Original-Logo unabhängig bestätigt. Unklaren Auftragsausgang oben
+  zeigen und Rücklesung statt Start hervorheben. Palettenprüfungen aktualisiert,
+  GUI-Nachweise auch bei separatem Testfehler sammeln; PWA v42.
+
+## 2026-12-26 06:33 (Europe/Vienna)
+
+- Fälligen Schutz-Stop bei Messausfall nicht durch Anzeige-Inspect
+  verdrängen lassen. PTY-Fall: Inspect während ausgefallener Spannungsmessung.
+
+## 2026-12-26 06:30 (Europe/Vienna)
+
+- Stop-Rückmeldung direkt beim Knopf, Pausengründe aus dem Reader und
+  Moduswahl-Sprungziel. Manuelle Ansicht und Minuteninspektion korrigiert.
+  Hausfluss bei Ablauf zurücksetzen. Browser-Matrix aus Engine-Vektoren, PWA v41.
+
+## 2026-12-26 06:25 (Europe/Vienna)
+
+- Phase 3: Neue Übersicht mit getrennten Messpfaden und Stop im Kopfbereich,
+  mobile Navigation, Diagnose, Diagramminspektion und Wochenplanung. PWA v40.
+  Regleranzeige nur auf Anforderung, alte Inspect-Antwort erhalten. Frischeprüfung
+  der Vorschau und Vergleichsvektoren für Zeitfenster und Messlücken erweitert.
+
+## 2026-12-26 06:14 (Europe/Vienna)
+
+- Die Entwürfe verwenden auf Desktop und Mobilgeräten das vorhandene
+  blau-grüne EVSE-Schild. Logo, Favicons und PWA-Symbole bleiben unverändert.
+
+## 2026-12-26 06:10 (Europe/Vienna)
+
+- Die Vergleichsserie prüft den manuellen 10-A-Entwurf sowie Netzleistung
+  und Richtung vor der Aufnahme. Vorschau, Datenquellen und Gestaltungsentscheidung dokumentiert.
+
+## 2026-12-26 06:08 (Europe/Vienna)
+
+- Im Designvergleich vor jeder Aufnahme auch auf die unabhängige
+  Hausmessung, Moduswahl und gegebenenfalls Reglerbeobachtung warten.
+
+## 2026-12-26 06:06 (Europe/Vienna)
+
+- Vergleich der bisherigen Übersicht mit beiden Entwürfen für dieselben
+  vier Zustände ergänzt. Modusgrenzen, Fehlerhinweise und Erreichbarkeit
+  beim Scrollen in der Entwurfsansicht nachgeschärft.
+
+## 2026-12-26 06:04 (Europe/Vienna)
+
+- Regelvorschau im Browser mit lokalen Testwerten oder optionalen Messwerten,
+  zeitlich begrenzte Reglerbeobachtung und Vergleich mit synthetischen
+  Tagesverläufen und dem nativen Reader ergänzt. PWA v39.
+
+## 2026-12-26 06:01 (Europe/Vienna)
+
+- Zwei statische Webentwürfe mit identischen Beispieldaten, vier Seiten
+  und vier Betriebszuständen für die unabhängige Designbewertung ergänzt.
+
+## 2026-12-26 05:56 (Europe/Vienna)
+
+- Roadmap: schreibfreie Simulation und Regleranzeige vor Entwurf und
+  Umsetzung des Weboverlay-Redesigns eingeplant. Reale Abnahmen getrennt.
+
 ## 2026-12-26 04:50 (Europe/Vienna)
 
 - Die Layoutprüfung erwartet den Ausleseknopf ausschließlich auf der Diagnoseseite.

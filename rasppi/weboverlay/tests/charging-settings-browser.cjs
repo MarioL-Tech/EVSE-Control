@@ -154,13 +154,22 @@ const defaults = () => {
     }
     await page.locator('#charging-pv-max_import_w').fill('123');
     await page.locator('#charging-pv-max_current_ma').fill('10');
-    await page.locator('#charging-custom-use_schedule').selectOption('true');
+    const timed = page.locator('#charging-custom-use_schedule'), pv = page.locator('#charging-custom-pv_enabled');
+    const watts = page.locator('#charging-custom-max_import_w'), schedule = page.locator('#charging-schedule');
+    assert(await watts.isHidden() && await schedule.isHidden());
+    await timed.selectOption('true');
     assert(await page.locator('#charging-save').isEnabled(), 'Missing activation prerequisites (days/windows) alone do not invalidate a saved draft');
-    await page.locator('#charging-custom-pv_enabled').selectOption('true');
+    await pv.selectOption('true'); await watts.fill('-1'); await pv.selectOption('false');
+    assert(await watts.isVisible() && await page.locator('#charging-save').isDisabled(), 'Invalid import stays editable even with PV off');
+    await watts.fill('0'); await watts.press('Enter');
+    await pv.selectOption('true'); assert.equal(await watts.inputValue(), '0');
     await page.locator('#charging-custom-outside_window').selectOption('pause');
-    await page.locator('#charging-day-1').check(); await page.locator('#charging-day-5').check();
+    await page.locator('#charging-day-1').press('Space'); await page.keyboard.press('Tab');
+    assert(await page.locator('#charging-day-2').evaluate(el => el === document.activeElement));
+    await page.locator('#charging-day-5').check();
     for (const [from, to] of [['07:15', '09:00'], ['22:30', '06:00']]) {
-      await page.locator('#charging-add-window').click();
+      await page.locator('#charging-add-window').press('Enter');
+      assert(await page.locator('.charging-window').last().locator('[data-time=from]').evaluate(el => el === document.activeElement));
       assert(await page.locator('#charging-save').isDisabled(), 'New incomplete window is a genuinely invalid draft');
       const examples = page.locator('.charging-window').last().locator('.time-example:visible');
       assert.equal(await examples.count(), 2);
@@ -172,6 +181,9 @@ const defaults = () => {
     const secondWindow = page.locator('.charging-window').last();
     await secondWindow.locator('[data-time="to"]').fill('22:30');
     assert.match(await secondWindow.locator('.setting-error:visible').innerText(), /verschieden/);
+    await timed.selectOption('false');
+    assert(await secondWindow.isVisible(), 'A disabled schedule must not hide a blocking error');
+    assert.equal(await page.locator('#charging-week .week-track').count(), 0, 'No stale week when input is invalid');
     assert(await page.locator('#charging-save').isDisabled(), 'Equal endpoints block saving');
     await secondWindow.locator('[data-time="from"]').fill('07:15');
     await secondWindow.locator('[data-time="to"]').fill('09:00');
@@ -179,7 +191,23 @@ const defaults = () => {
     assert(await page.locator('#charging-save').isDisabled(), 'Duplicate windows block saving');
     await secondWindow.locator('[data-time="from"]').fill('22:30');
     await secondWindow.locator('[data-time="to"]').fill('06:00');
+    await secondWindow.locator('[data-time="to"]').press('Enter');
+    await timed.selectOption('true');
     assert.equal(await secondWindow.locator('.setting-error:visible').count(), 0);
+    assert(await secondWindow.locator('.next-day').isVisible());
+    const tracks = page.locator('#charging-week .week-track');
+    assert.equal(await tracks.count(), 7);
+    assert.equal(await tracks.nth(0).getAttribute('title'), '07:15–09:00, 22:30–24:00');
+    assert.equal(await tracks.nth(1).getAttribute('title'), '00:00–06:00');
+    assert(await tracks.nth(1).evaluate(track => Math.abs(track.firstElementChild.getBoundingClientRect().width / track.getBoundingClientRect().width - 0.25) < 0.001));
+    await pv.focus(); await pv.selectOption('false');
+    await timed.focus(); await timed.selectOption('false');
+    assert(await watts.isHidden() && await schedule.isHidden() && await page.locator('#charging-custom-outside_window').isHidden());
+    assert.match(await page.locator('#charging-context').innerText(), /Netzbezugswert.*Zeitplan/);
+    const inactive = await page.evaluate(() => window.EvseChargingDraft().custom);
+    assert.equal(inactive.max_import_w, 0); assert.equal(inactive.outside_window, 'pause');
+    assert.deepEqual(inactive.weekdays, [1, 5]); assert.deepEqual(inactive.windows[1], { from: '22:30', to: '06:00' });
+    await timed.selectOption('true'); await pv.selectOption('true');
     assert(await page.locator('#charging-save').isEnabled(), 'Correcting schedules restores save without requiring optional fields');
     assert.equal(posts, 0, 'Configuration editing has no write until Save');
     await page.locator('#charging-save').click();
@@ -192,6 +220,8 @@ const defaults = () => {
     for (const summary of await page.locator('details.charging-profile > summary').all()) await summary.click();
     assert.equal(await page.locator('#charging-pv-max_import_w').inputValue(), '123');
     assert.equal(await page.locator('.charging-window').count(), 2); assert.equal(posts, 1);
+    await timed.selectOption('false'); await timed.selectOption('true');
+    assert(await page.locator('#charging-save').isDisabled(), 'Restoring the rule preserves its windows and original dirty state');
     for (const [width, colorScheme] of [[1440, 'dark'], [390, 'light'], [320, 'light']]) {
       await page.setViewportSize({ width, height: 1000 }); await page.emulateMedia({ colorScheme });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -203,11 +233,22 @@ const defaults = () => {
         inputs.every(input => parseFloat(getComputedStyle(input).fontSize) >= 16)), 'Touch editing text is at least 16px');
       fs.mkdirSync('/artifacts', { recursive: true });
       await page.screenshot({ path: `/artifacts/charging-settings-${width}-${colorScheme}.png`, fullPage: true });
+      await page.locator('#charging-week').evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await page.screenshot({ path: `/artifacts/charging-week-${width}-${colorScheme}.png` });
     }
     // Exercise actual focus, scrolling, wrapping and hit targets in a short
     // mobile viewport, rather than accepting a full-page screenshot as proof.
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 480 });
+      const lastHelp = secondWindow.locator('.setting-help').last();
+      await lastHelp.locator('summary').evaluate(el => el.scrollIntoView({ block: 'start' }));
+      await lastHelp.locator('summary').hover();
+      assert(await lastHelp.locator('.setting-tip').evaluate(tip => {
+        const r = tip.getBoundingClientRect(), nav = document.querySelector('.sidebar nav');
+        return r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth &&
+          r.bottom <= (getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight);
+      }), 'Time field explanation fits above the dock, even at the top of a short viewport');
+      await page.keyboard.press('Escape');
       const uid = page.locator('#esp32-uid');
       await page.mouse.move(1, 1);
       await uid.focus();

@@ -12,6 +12,9 @@
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/shell.css">
+  <link rel="stylesheet" href="/static/plots.css">
+  <link rel="stylesheet" href="/static/diagnostics.css">
   <script src="/static/charts.js" defer></script>
   <script src="/static/history.js" defer></script>
   <script src="/static/newcalendar.js" defer></script>
@@ -39,28 +42,63 @@
       <header class="page-header"><h1>Diagnose</h1><span class="readonly">Nur lesen</span></header>
       <p id="wallbox-warning" class="warning-message" data-tone="warning" role="status" hidden></p>
       <section class="status-panel current-data" aria-labelledby="current-data-heading">
+        <p class="eyebrow">Telemetrie · MQTT</p>
         <h2 id="current-data-heading">Aktuelle Wallbox-Messdaten</h2>
         <div class="status-line" role="status"><span id="status" class="badge" data-tone="muted">Warten auf Daten</span><span id="reason">Verbindung zur Anzeige wird hergestellt.</span></div>
-        <div class="metadata"><span>MQTT-Broker <strong id="broker">Unbekannt</strong></span><span>Telemetrie <strong id="availability">Unbekannt</strong></span><span>Restgültigkeit <strong id="freshness">—</strong></span><span>Letzte Messung <strong id="timestamp">—</strong></span></div>
+        <div class="metadata">
+          <span>MQTT-Broker verbunden <strong id="broker">Unbekannt</strong></span>
+          <span>Telemetrie <strong id="availability">Unbekannt</strong></span>
+          <span>Restgültigkeit <strong id="freshness">—</strong></span>
+        </div>
+        <dl class="facts timestamps">
+          <div><dt>Messung oder Lesefehler</dt><dd id="timestamp">—</dd></div>
+          <div><dt>Letzte gültige Abfrage</dt><dd id="last-success">—</dd></div>
+          <div><dt>Lesefehler</dt><dd id="read-error">—</dd></div>
+        </dl>
+        <p class="diagnosis-next"><strong>Bei fehlenden Daten:</strong> Broker und Telemetrie prüfen. Wann war die letzte gültige Abfrage? Liegt ein Lesefehler vor?</p>
+        <p class="diagnosis-note">Zeitangaben in der lokalen Browserzeit. „—“ bedeutet „keine Angabe“, nicht 0.</p>
       </section>
-      <section class="details-grid" aria-label="Technische Diagnose">
-        <article class="card"><h2>Wallbox-Diagnose</h2><p id="wallbox-error" class="diagnostic">—</p>
-          <dl class="facts"><div><dt>Ladezustand</dt><dd id="charging-state">—</dd></div><div><dt>Ladezustand (Rohwert)</dt><dd id="charging-raw">—</dd></div><div><dt>Wallbox-Buchse (Rohwert)</dt><dd id="lock">—</dd></div><div><dt>Unter Sollstrom</dt><dd id="below">Unbekannt</dd></div></dl>
+      <section class="details-grid diagnosis-readings" aria-label="Technische Diagnose">
+        <article class="card">
+          <p class="eyebrow">Statusregister</p>
+          <h2>Wallbox-Diagnose</h2>
+          <p id="wallbox-error" class="diagnostic">—</p>
+          <p class="diagnosis-next"><strong>Fehlercode prüfen:</strong> Code und Messzeit notieren und im Wallbox-Handbuch nachschlagen.</p>
+          <dl class="facts">
+            <div><dt>Ladezustand</dt><dd id="charging-state">—</dd></div>
+            <div><dt>Ladezustand (Rohwert)</dt><dd id="charging-raw">—</dd></div>
+            <div><dt>Wallbox-Buchse (Rohwert)</dt><dd id="lock">—</dd></div>
+            <div><dt>Unter Sollstrom (Statusbit)</dt><dd id="below">Unbekannt</dd></div>
+          </dl>
         </article>
-        <article class="card"><h2>Datenprotokoll</h2><dl class="facts timestamps"><div><dt>Letzte gültige Abfrage</dt><dd id="last-success">—</dd></div><div><dt>Lesefehler</dt><dd id="read-error">—</dd></div></dl></article>
+        <article class="card">
+          <p class="eyebrow">Wallbox · Telemetrie</p>
+          <h2>Phasenmessung</h2>
+          <table aria-label="Spannung und Strom je Phase">
+            <thead><tr><th scope="col">Phase</th><th scope="col">Spannung</th><th scope="col">Strom</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">L1</th><td id="voltage-0">—</td><td id="current-0">—</td></tr>
+              <tr><th scope="row">L2</th><td id="voltage-1">—</td><td id="current-1">—</td></tr>
+              <tr><th scope="row">L3</th><td id="voltage-2">—</td><td id="current-2">—</td></tr>
+            </tbody>
+          </table>
+          <dl class="facts"><div><dt>Gemeldetes Stromlimit</dt><dd id="limit">—</dd></div></dl>
+          <p class="diagnosis-note">Das Limit begrenzt den Strom. Wie viel tatsächlich fließt, zeigen die Phasenwerte.</p>
+        </article>
       </section>
       <section id="limit-check" class="card" aria-labelledby="limit-heading">
         <div class="section-heading">
-          <h2 id="limit-heading">Stromlimit prüfen</h2>
+          <div><p class="eyebrow">Separate Abfrage · Modbus</p><h2 id="limit-heading">Stromlimit prüfen</h2></div>
           <button type="button" id="read-limits">Werte auslesen</button>
         </div>
         <p id="limit-status" role="status">Einmalige Abfrage ohne Änderung der Stromvorgabe.</p>
+        <p class="diagnosis-next"><strong>Antwort unklar?</strong> Wirksames Limit auslesen und mit dem letzten Sendeversuch vergleichen. Vorgabe nicht erneut senden.</p>
         <div id="limit-values" hidden>
           <div class="details-grid">
             <dl class="facts">
-              <div><dt>Zuletzt angefordert</dt><dd id="diag-request"></dd></div>
+              <div><dt>Letzter Sendeversuch des Readers</dt><dd id="diag-request"></dd></div>
               <div><dt>Wirksames Limit</dt><dd id="diag-effective"></dd></div>
-              <div><dt>Differenz zur Vorgabe</dt><dd id="diag-difference"></dd></div>
+              <div><dt>Limit minus Sendeversuch</dt><dd id="diag-difference"></dd></div>
             </dl>
             <dl class="facts">
               <div><dt>Geräteobergrenze</dt><dd id="diag-max"></dd></div>
@@ -69,6 +107,7 @@
             </dl>
           </div>
           <p id="diag-source" class="notice"></p>
+          <p class="diagnosis-note">Der Reader liest die Wallbox-Register nacheinander aus. Eine Abweichung erklärt nicht die Ursache. Gleiche Werte bestätigen den Auftrag nicht.</p>
         </div>
       </section>
       <section class="history-section" aria-labelledby="history-heading">

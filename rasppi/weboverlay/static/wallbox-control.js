@@ -113,6 +113,10 @@
   const root = document.getElementById('wallbox-control');
   if (!root) return;
   const get = id => document.getElementById(`control-${id}`);
+  function emphasizeUncertainty(unknown) {
+    root.toggleAttribute('data-uncertain', unknown);
+    if (unknown) get('stop').after(get('result'));
+  }
   const text = (id, value) => {
     const el = get(id);
     if (el && el.textContent !== value) el.textContent = value;
@@ -121,6 +125,8 @@
   const disabled = (id, value) => { const el = get(id); if (el.disabled !== value) el.disabled = value; };
   let inspection = null, csrf = null, ready = false, draft = null, busy = false;
   let mode = 'manual', reportedBusy = null, draftEdited = false, configuredCurrentMa = null;
+  let activationPending = false;
+  const manualAllowed = () => mode === 'manual' && !activationPending;
   let activeGet = null, activePost = null, timer = null, generation = 0, suspended = document.hidden;
   function render() {
     const limits = bounds(inspection), usable = ready && !!csrf && !busy && !document.hidden && !suspended;
@@ -132,8 +138,8 @@
     const fill = `${editing.max > editing.min ? (draft - editing.min) / (editing.max - editing.min) * 100 : 0}%`;
     if (range.style.getPropertyValue('--control-fill') !== fill) range.style.setProperty('--control-fill', fill);
     disabled('current', busy || document.hidden || suspended || editing.max === editing.min);
-    disabled('apply', !usable || !limits || mode !== 'manual');
-    disabled('start', !usable || !limits || mode !== 'manual');
+    disabled('apply', !usable || !limits || !manualAllowed());
+    disabled('start', !usable || !limits || !manualAllowed());
     if (reportedBusy !== busy) {
       reportedBusy = busy;
       window.dispatchEvent(new CustomEvent('evse:wallbox-busy', { detail: { busy } }));
@@ -142,6 +148,7 @@
     disabled('stop', !usable);
     text('draft', limits ? `${draft} A` : `${draft} A · Entwurf`);
     const blocked = busy ? 'Auftrag läuft.' : document.hidden || suspended ? 'Bedienung pausiert.' :
+      activationPending ? 'Moduswahl wird geprüft.' :
       mode !== 'manual' ? 'Manuelle Stromvorgaben nur im Modus Manuell.' :
       !ready || !csrf ? 'Keine geprüfte Bedienverbindung.' : limits ? '' : limitReason(inspection);
     text('hint', blocked || (limits?.max === 6 ? 'Nur 6 A zulässig – nicht verstellbar.' : `6–${limits.max} A`));
@@ -150,7 +157,7 @@
       if (button.title !== blocked) button.title = blocked;
     }
   }
-  function accept(body) {
+  function accept(body, started = null) {
     inspection = body.inspection;
     if (!draftEdited && configuredCurrentMa !== null) {
       const configured = configuredDraft({ manual: { current_ma: configuredCurrentMa } }, draftBounds(inspection));
@@ -158,9 +165,10 @@
     }
     csrf = body.csrf;
     ready = body.status === 'ok' && inspection?.status === 'ok';
-    text('status', ready ? 'Verbindung geprüft.' : 'Bedienverbindung nicht verfügbar.');
+    text('status', ready ? 'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.' : 'Bedienverbindung nicht verfügbar.');
     window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: {
       automation: body.command?.automation ?? body.inspection?.automation ?? null,
+      started: ready && !body.command_sent ? started : null,
       limitIssue: !inspection || bounds(inspection) ? null :
         (integer(inspection.installation_max_ma) && inspection.installation_max_ma >= 6000 && inspection.installation_max_ma <= 32000 ? 'hardware' : 'installation')
     } }));
@@ -170,13 +178,15 @@
     clearTimeout(timer);
     const controller = new AbortController(), token = generation;
     activeGet = controller;
+    const started = { wall: Date.now(), mono: performance.now() };
     const timeout = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
     try {
-      const response = await fetch(ENDPOINT, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
+      const headers = root.dataset.decisionFormat === '1' ? { 'X-EVSE-Decision': '1' } : {};
+      const response = await fetch(ENDPOINT, { method: 'GET', headers, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
       if (!response.ok) throw new Error('http');
-      accept(body);
+      accept(body, started);
     } catch (_) {
       if (token === generation) {
         ready = false; csrf = null; text('status', 'Bedienprüfung fehlgeschlagen. Letztes Auftragsergebnis bleibt erhalten.');
@@ -191,7 +201,7 @@
   }
   async function send(operation) {
     if (busy || document.hidden || suspended || !ready || !csrf) return;
-    if (mode !== 'manual' && operation !== 'stop') return;
+    if (operation !== 'stop' && !manualAllowed()) return;
     const payload = commandBody(operation, draft, bounds(inspection));
     if (!payload) return;
     busy = true;
@@ -201,6 +211,12 @@
     const controller = new AbortController();
     activePost = controller;
     const token = generation;
+    // Keep the one live region with the action that produced it. Stop can be
+    // invoked at either end of the dashboard, far from the current editor.
+    const result = get('result');
+    emphasizeUncertainty(false);
+    if (operation === 'stop') get('stop').after(result);
+    else get('hint').after(result);
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
     render();
     const timeout = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);
@@ -210,10 +226,14 @@
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
       accept(body);
+      emphasizeUncertainty(body.status === 'outcome_unknown' ||
+        (body.command_sent && body.command?.operation !== operation) ||
+        [body.command, body.command?.write, body.command?.preparation].some(step => step?.status === 'outcome_unknown'));
       text('result', resultText(body, payload));
 
     } catch (_) {
       if (token === generation) {
+        emphasizeUncertainty(true);
         text('result', 'Ausgang unbekannt – nicht automatisch wiederholt. Livewerte prüfen; Browserabbruch ist kein Hardware-Storno.');
       }
     } finally {
@@ -232,6 +252,8 @@
     if (!['manual', 'pv', 'custom'].includes(event.detail?.mode)) return;
     const changed = mode !== event.detail.mode;
     mode = event.detail.mode;
+    // Generic pending also covers passive mode reads, which must not block manual control.
+    activationPending = event.detail.activating === true;
     if (changed)
     window.dispatchEvent(new CustomEvent('evse:manual-mode', { detail: { manual: mode === 'manual' } }));
     render();
@@ -245,6 +267,7 @@
     if (activeGet) { activeGet.abort(); activeGet = null; }
     if (activePost) {
       activePost.abort();
+      emphasizeUncertainty(true);
       text('result', 'Ausgang unbekannt – nicht automatisch wiederholt. Browserabbruch ist kein Hardware-Storno.');
     }
     render();

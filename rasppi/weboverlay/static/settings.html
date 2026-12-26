@@ -11,11 +11,13 @@
   <script src="/static/settings-ui.js" defer></script>
   <script src="/static/env-settings.js" defer></script>
   <script src="/static/charging-settings.js" defer></script>
+  <script src="/static/preview.js" defer></script>
   <script src="/static/esp32.js" defer></script>
   <title>Settings · EVSE Control</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/shell.css">
   <link rel="stylesheet" href="/static/settings.css">
 </head>
 <body>
@@ -41,13 +43,56 @@
       <div class="settings-placeholder">
         <details open class="card setting-category">
           <summary><h2 id="charging-heading">Ladeprofile</h2></summary>
-          <p class="section-intro">Speichern aktiviert keinen Modus. Die Auswahl erfolgt auf der Übersicht.</p>
-          <p id="charging-status" role="status">Lade Einstellungen …</p>
+          <p class="section-intro">Hier bearbeitest du Vorlagen. Leere Felder bleiben offen. Den Modus wählst du separat auf der Übersicht.</p>
           <form id="charging-form" autocomplete="off">
             <fieldset id="charging-fields" disabled><legend class="sr-only">Moduskonfiguration</legend></fieldset>
-            <div class="settings-actions"><button id="charging-save" type="submit" disabled>Regeln speichern</button>
+            <p id="charging-save-note">Speichern aktiviert keinen Modus. Alle Profile werden zusammen gespeichert.</p>
+            <p id="charging-status" role="status">Lade Einstellungen …</p>
+            <div class="settings-actions"><button id="charging-save" type="submit" aria-describedby="charging-save-note charging-status" disabled>Regeln speichern</button>
               <button id="charging-reload" type="button" disabled>Neu laden</button></div>
           </form>
+          <section id="preview" aria-labelledby="preview-heading">
+            <h3 id="preview-heading" class="settings-group-title">Vorschau des Entwurfs</h3>
+            <p class="section-intro">Nur hier im Browser. Die Vorschau speichert nichts, aktiviert keinen Modus und sendet keine Befehle.</p>
+            <div class="charging-profile-fields charging-installation">
+              <label class="setting-field" for="preview-mode">Profil
+                <select id="preview-mode" autocomplete="off"><option value="pv">PV-Regelung</option><option value="custom">Benutzerdefiniert</option></select>
+              </label>
+              <label class="setting-field" for="preview-source">Eingang
+                <select id="preview-source" autocomplete="off"><option value="off">Aus</option><option value="synthetic">Eigene Testwerte</option><option value="live">Livewerte lesen</option></select>
+              </label>
+            </div>
+            <div id="preview-body" hidden>
+              <p>Angenommen: Ein ladebereites Fahrzeug folgt jedem Ziel sofort. Auch ohne Fahrzeug zeigt die Rechnung das Potenzial, nicht den tatsächlichen Ladestrom. Zeiten gelten für Wien.</p>
+              <p>Beide Grenzen sind lokale Annahmen, keine ausgelesenen oder geprüften Werte.</p>
+              <div class="charging-profile-fields charging-installation">
+                <label class="setting-field" for="preview-installation">Installation (A)<input id="preview-installation" autocomplete="off" type="number" min="6" max="32" step="0.001" placeholder="6–32"></label>
+                <label class="setting-field" for="preview-hardware">Gerät (A)<input id="preview-hardware" autocomplete="off" type="number" min="6" max="32" step="0.001" placeholder="6–32"></label>
+              </div>
+              <div id="preview-synthetic" hidden>
+                <p>Testwerte bleiben bis zur Änderung konstant. Netzleistung: positiv für Bezug, negativ für Einspeisung. Bei mitgemessener Wallbox deren Anteil angeben, auch bei 0 W.</p>
+                <div class="charging-profile-fields">
+                  <label class="setting-field" for="preview-voltage">Spannung je Phase (V)<input id="preview-voltage" autocomplete="off" type="number" min="150" max="300" step="any" placeholder="150–300"></label>
+                  <label class="setting-field" for="preview-grid">Netzleistung (W)<input id="preview-grid" autocomplete="off" type="number" step="any"></label>
+                  <label class="setting-field" for="preview-wallbox">Wallboxanteil (W)<input id="preview-wallbox" autocomplete="off" type="number" min="0" step="any"></label>
+                </div>
+              </div>
+              <p id="preview-live" hidden>Live: Spannungen und bei Bedarf Wallboxleistung sowie Netzleistung. Einspeisung ist keine Messung der PV-Erzeugung. Simulierte Last fließt nicht in die Messwerte ein.</p>
+            </div>
+            <p id="preview-status" role="status">Vorschau aus.</p>
+            <p id="preview-countdown" hidden></p>
+            <dl id="preview-results" class="facts" hidden>
+              <div><dt>Netzleistung</dt><dd id="preview-flow"></dd></div>
+              <div><dt>Erlaubter Netzbezug</dt><dd id="preview-import"></dd></div>
+              <div><dt>Wallbox hinzugerechnet</dt><dd id="preview-credit"></dd></div>
+              <div><dt>Leistungsbudget</dt><dd id="preview-budget"></dd></div>
+              <div><dt>Rechenbasis</dt><dd id="preview-basis"></dd></div>
+              <div><dt>Begrenzung</dt><dd id="preview-cap"></dd></div>
+              <div><dt>Zielstrom (Vorschau)</dt><dd id="preview-target"></dd></div>
+              <div><dt>Mögliche Zielleistung</dt><dd id="preview-power"></dd></div>
+              <div><dt>Simulierter Strom</dt><dd id="preview-current"></dd></div>
+            </dl>
+          </section>
         </details>
         <details open class="card setting-category" id="esp32-rfid">
           <summary><h2 id="esp32-rfid-heading">RFID-Karten</h2></summary>

@@ -1,3 +1,11 @@
+#preview { margin-top: 20px; padding: clamp(14px, 2vw, 22px); border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+#preview input { font: inherit; border: 1px solid var(--border); padding: 10px; min-height: 44px; border-radius: 8px; color: var(--text); background: var(--surface); }
+#preview p { font-size: .84rem; margin-block: 8px; color: var(--muted); max-width: 76ch; }
+#preview #preview-status, #preview-target { font-weight: 650; color: var(--accent); }
+#preview-results > div { flex-wrap: wrap; gap: 6px 12px; }
+#preview-results dd { margin-inline-start: auto; }
+#preview-results dt { overflow-wrap: anywhere; min-width: 0; }
+#preview-countdown { font-variant-numeric: tabular-nums; }
 /* Scoped to Settings; display preferences and the mobile theme switch stay independent. */
 .settings-main .section-intro { color: var(--muted); margin: .35rem 0 1rem; max-width: 70ch; }
 .settings-main .eyebrow { color: var(--blue); }
@@ -12,7 +20,18 @@
 .settings-main .settings-actions button { margin: 0; min-height: 44px; }
 .settings-main [type=submit]:enabled, .settings-main #esp32-enroll:enabled { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 650; }
 .settings-main button:disabled { opacity: .62; cursor: not-allowed; }
-.settings-main .charging-profile, .settings-main .env-group { border: 1px solid var(--border); border-radius: 7px; margin-top: 8px; padding: 0 14px; background: var(--surface); }
+.settings-main .charging-profile, .settings-main .env-group { border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; padding: 0 14px; background: var(--surface); }
+.settings-main .charging-profile[open] { border-color: var(--accent); }
+.charging-profile > summary .profile-hint { display: inline-block; font-weight: 450; color: var(--muted); margin-inline-start: 1rem; font-size: .85rem; }
+.charging-profile > summary .setting-error { display: inline-block; margin-inline-start: 1rem; }
+#charging-save-note, #charging-context, #charging-schedule p { color: var(--muted); font-size: .85rem; }
+#charging-status { font-weight: 650; }
+#charging-context { grid-column: 1 / -1; border-inline-start: 3px solid var(--accent); padding: 8px 12px; background: var(--accent-soft); color: var(--text); }
+#charging-form :is(input, select), #charging-week { font-variant-numeric: tabular-nums; }
+#charging-form .settings-grid-caption { font-size: .85rem; color: var(--accent); }
+.settings-main #env-services { gap: 0; }
+.settings-main #env-services .env-service-category { margin-top: 4px; }
+.settings-main #env-services .env-service-category > summary { padding-block: 10px; }
 .settings-main .charging-profile[open], .settings-main .env-group[open] { padding-bottom: 14px; }
 .settings-main .charging-profile > summary, .settings-main .env-group > summary, .settings-main .env-service-category > summary { cursor: pointer; padding: 12px 0; font-weight: 650; min-height: 46px; }
 .settings-main .env-service-category { border: 1px solid var(--border); border-radius: 7px; margin-top: 7px; padding: 0 12px; background: var(--surface); }
@@ -32,14 +51,15 @@
 .settings-main .setting-help > summary::-webkit-details-marker { display: none; }
 .settings-main .setting-help > summary::before { content: 'i'; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; width: 16px; height: 16px; font: bold 13px/1 Georgia, serif; }
 .settings-main .setting-help[open] > summary::before { color: var(--on-accent); background: var(--accent); }
-/* JS reserves the measured help height below the heading. The trigger stays
-   in place on hover; explanations never overlay adjacent controls. */
-.settings-main .setting-tip { position: absolute; z-index: 3; bottom: 100%; left: 0; width: 100%; padding: 10px 12px; background: var(--sidebar); color: var(--text); border: 1px solid var(--blue); border-radius: 6px; box-shadow: var(--shadow); font-size: .83rem; line-height: 1.45; overflow-wrap: anywhere; }
+/* Ordinary tips flip around the heading. The UID explanation instead reserves
+   its own space below both actions so neither can ever be obscured. */
+.settings-main .setting-tip { position: absolute; z-index: 3; bottom: 100%; left: 0; width: min(22rem, 100vw - 32px); padding: 10px 12px; background: var(--sidebar); color: var(--text); border: 1px solid var(--blue); border-radius: 6px; box-shadow: var(--shadow); font-size: .83rem; line-height: 1.45; overflow-wrap: anywhere; pointer-events: none; }
+.settings-main .setting-help[data-below] .setting-tip { top: 100%; bottom: auto; }
 .settings-main .setting-help:not([open]) .setting-tip { display: none; }
-.settings-main [data-setting-info="esp32-uid"] .setting-tip { bottom: 0; }
+.settings-main [data-setting-info="esp32-uid"] .setting-tip { bottom: 0; width: 100%; }
 .settings-main .esp32-revoke { position: relative; }
 .settings-main [data-setting-info="esp32-uid"] { position: static; }
-.settings-main .setting-field, .settings-main .esp32-revoke { scroll-margin-block: 16px; }
+.settings-main :is(.setting-field, .esp32-revoke, .setting-tip, .charging-days label) { scroll-margin-block: 16px calc(16px + var(--dock-space, 0px)); }
 .settings-main .setting-field input:not([type=checkbox]), .settings-main .setting-field select { width: 100%; min-width: 0; min-height: 44px; }
 .settings-main .setting-field input::placeholder, .settings-main #esp32-uid::placeholder { color: var(--muted); opacity: 1; }
 .settings-main .setting-field input[aria-invalid=true], .settings-main .setting-field select[aria-invalid=true], .settings-main #esp32-uid[aria-invalid=true] { border-color: var(--bad) !important; }
@@ -49,10 +69,21 @@
 .settings-main .setting-error { color: var(--bad); font-size: .83rem; }
 .settings-main .env-clear { display: flex; align-items: center; gap: 6px; font-size: .8rem; min-height: 44px; }
 .settings-main .schedule-heading { margin-top: 18px; }
-.settings-main .charging-days { gap: 6px; margin-top: 4px; }
+.settings-main .charging-days { gap: 6px; margin-top: 10px; }
+.charging-days input { margin: 0; accent-color: var(--accent); }
+.charging-days label:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
 .settings-main .charging-days label { border: 1px solid var(--border); border-radius: 5px; padding: 6px 10px; min-height: 44px; cursor: pointer; }
 .settings-main .charging-days label:has(:checked) { background: var(--accent-soft); border-color: var(--accent); }
-.settings-main .charging-window { display: grid; grid-template-columns: repeat(2,minmax(0,12rem)) auto; align-items: end; justify-content: start; }
+.settings-main .charging-window { display: grid; grid-template-columns: repeat(2,minmax(0,13rem)) auto; align-items: start; justify-content: start; border-top: 1px solid var(--border); padding-block: 6px; }
+.settings-main .charging-window button { margin-top: 48px; }
+.settings-main .charging-window label { flex-wrap: wrap; gap: 0 5px; }
+#charging-week { margin: 16px 0 0; background: var(--bg); padding: 12px; border-radius: 10px; }
+#charging-week figcaption { font-size: .85rem; font-weight: 600; }
+.week-axis { display: flex; justify-content: space-between; margin: 10px 0 3px 2.25rem; color: var(--muted); font-size: .75rem; }
+.week-day { display: grid; grid-template-columns: 2.25rem 1fr; align-items: center; min-height: 24px; font-size: .8rem; }
+.week-track { position: relative; height: 14px; background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 25%) var(--surface-top); border-radius: 3px; overflow: hidden; }
+.week-track span { position: absolute; inset-block: 1px; min-width: 1px; border-radius: 2px; background: var(--accent); }
+@media (forced-colors: active) { .week-track span { border: 2px solid Highlight; } }
 .settings-main #esp32-rfid .esp32-revoke > .setting-heading { grid-column: 1/-1; }
 .settings-main #esp32-rfid .esp32-actions { margin: 4px 0 12px; }
 .settings-main #esp32-rfid .facts { margin: 12px 0; }
@@ -68,5 +99,11 @@
 @media (max-width: 650px) {
   .settings-main .settings-grid, .settings-main .charging-profile-fields { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .settings-main .charging-window { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .settings-main .charging-window button { grid-column: 1/-1; justify-self: start; }
+  .settings-main .charging-window button { grid-column: 1/-1; justify-self: start; margin-top: 0; }
+  .charging-profile > summary .profile-hint { display: block; }
+}
+@media (max-width: 420px) {
+  .settings-main .charging-window { grid-template-columns: minmax(0,1fr); }
+  .settings-main .charging-profile { padding-inline: 10px; }
+  .settings-main .setting-category { padding: 14px; }
 }

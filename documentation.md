@@ -749,6 +749,130 @@ Feste Enginestatuscodes: `awaiting_activation`, `manual`, `manual_override`,
 - Der Owner meldet die ausgewertete Plan-ID mit dem zugehörigen Reglerstatus,
   nicht eine zwischenzeitlich eingetroffene, noch nicht verarbeitete HTTP-Absicht.
 
+### Weboverlay: Entwurfsentscheidung
+
+[Die beiden statischen Entwürfe](docs/web-entwuerfe.html) zeigen dieselben
+Beispieldaten, keine Livewerte. A priorisiert Ladeleistung und Flussrichtung,
+B erleichtert den Vergleich vieler Zahlen. **A für Orientierung und Bedienung,
+B für Messwertlisten.** Im bisherigen Dashboard lagen bei 390 px die Aktionen
+unter vier Messkarten und drei großen Modusschaltern. Das neue Layout soll
+den Weg zu Status und Stop verkürzen, ohne zusätzliche Steuerwege einzubauen.
+
+| Situation | Was erkennbar sein muss | Sichere nächste Aktion |
+| --- | --- | --- |
+| Laden | Modus, gemessene Leistung und Limit getrennt | Weiter beobachten oder gezielt stoppen |
+| Pause | Pausengrund, keine Energie zum Fahrzeug vortäuschen | Frist bzw. ausreichendes Budget abwarten |
+| Daten fehlen | Betroffenen Messpfad markieren, keine Nullwerte erfinden | Zu Diagnose wechseln |
+| Unklarer Ausgang | Letzter Auftrag und unabhängige Messung, keine Erfolgsmeldung | Rücklesung prüfen, nicht automatisch erneut senden |
+
+**Gestaltungsregeln:** Petrol als Akzent, kontrastreiche Texte auf ruhigen
+Flächen, tabellarische Ziffern mit Einheit, eindeutige Titel und wiederkehrende
+Abstände. Touchziele mindestens 44 px hoch. Der erreichbare Stop bleibt die
+bestehende Aktion der Übersicht, kein Fernbefehl aus den Leseseiten. Nur
+frisch belegte Flussrichtungen animieren; bei reduzierter Bewegung statisch
+und bei Messlücken keine Richtung. Netzeinspeisung ist kein PV-Ertragswert.
+Die untere Mobilnavigation darf weder Tastaturfokus noch das Seitenende verdecken.
+
+Die Docker-Prüfung in `docs/web-entwuerfe.cjs` vergleicht Seiten, Zustände
+und Scrollpositionen. `docs/web-entwuerfe-vergleich.cjs` zeigt die jeweilige
+Produktübersicht im selben Testaufbau. Es werden ausschließlich synthetische
+HTTP-Antworten geliefert. Die statischen Entwürfe sind keine Bedienfreigabe.
+
+### Vorschau und Reglerbeobachtung
+
+**Vorschau:** `static/preview.js` arbeitet im Browser außerhalb des
+Speicherformulars. Es gibt keine MQTT-Verbindung, Lease, Aktivierung oder
+Schreibschnittstelle. Die Eingaben sind Kopien des lokalen Profilentwurfs und
+explizite Testgrenzen. Nur der Live-Eingang liest `/api/state` sowie bei
+PV-Bezug `/api/smartmeter`. Die simulierte Aufnahme verändert weder Quelle
+noch Budget. Frische, Uhr und eindeutige Beobachtungen begrenzen die Laufzeit
+der Daten. Bei einer Messlücke verfällt der simulierte Zustand sofort, auch
+wenn die andere Abfrage noch läuft. Ein gemeldeter Uhrfehler beendet die
+Vorschau. Nur gemeinsam nochmals geprüfte Antworten führen sie fort.
+
+Die Vorschau bildet die Zielberechnung, Wiener Zeitfenster und Kandidatenfristen
+des Readers für ein hypothetisches, sofort folgendes Fahrzeug nach. Sie ist
+keine Simulation von Busbestätigung, Fehlerverriegelung oder Fahrzeugladeende.
+`tests/preview_vectors.cpp` im Reader erzeugt mit dem produktiven Engine-Code
+Eingaben und Erwartungen für `tests/preview-parity.cjs` im Weboverlay. Dazu
+kommen unabhängige Tagesverläufe im Engine-Test und Browserprüfungen mit
+abgefangenen Anfragen. Ein rechnerischer Zielstrom ist weder ein gesendeter
+Auftrag noch eine Messung.
+
+**Aktiver Regler:** Nur bei `inspect` ist in `automation` ein zusätzliches
+`decision` zulässig. Fehlend oder null bedeutet: keine aktuelle Berechnung
+verfügbar. Felder: `budget_w` (abgerundet) und `max_import_w` (beide null
+ohne PV-Grenze), `target_ma` (0 bedeutet Pause), `remaining_ms` (nur während
+einer laufenden Frist) und `valid_for_ms`. Gültigkeit höchstens bis zur
+nächsten Reglerauswertung, Quellgrenze oder Frist. Die Momentaufnahme ist
+an die vorhandene Bedienprüfung gekoppelt, nicht an einen neuen Abfragetakt.
+Der Browser zieht die Anfragedauer ab. Weder ein abgelaufener Countdown noch
+ein ACK hebt eine Sperre auf. Der Schreibkern bleibt unverändert.
+Erst der installierte Anzeige-Listener signalisiert dem GET-Client, dass er
+`X-EVSE-Decision: 1` senden darf. Nur dann fordert PHP das Feld über den
+[Inspect-Präfix](docs/mqtt-protocol.md) an. Alte Tabs, unbekannte Versionen
+und Schreibvorprüfungen behalten die bisherige Schlüsselliste (`control-http.cjs`).
+Nach Ablauf verschwindet die Liveansicht samt Countdown. Bis höchstens 15 s
+ab Abfrage bleibt eine ausdrücklich nicht mehr aktuelle, datierte Momentaufnahme
+ohne Restzeit. Eine neue Beobachtung ersetzt sie, auch bei fehlenden Werten.
+Bekannter Wallbox-Messausfall, fehlende benötigte HOUSE-Daten und Offline
+verwerfen die Anzeige sofort. Die Rückkehr einer Quelle allein belebt die
+Frist nicht wieder. Die Modusmeldung beschreibt den letzten Reader-Stand.
+Der aktive Modus bestimmt die Sichtbarkeit der Schlossbedienung auch bei
+spät geladenem ESP32-Skript. Während einer Moduswahl bleiben Start und
+Übernehmen gesperrt, nicht jedoch Stop. Ein rein lesender Profilabruf hat
+diese Sperrwirkung nicht.
+Das optionale Feld `decision.reason` unterscheidet `current` (positives Ziel),
+`budget` (Budget unter 6 A) und `schedule` (Zeitfenster geschlossen, Vorrang
+auch bei gleichzeitig niedrigem Budget). Fehlt das Feld, keinen Grund ableiten.
+
+Auf verbundenem Bus außerhalb einer nötigen Transportwiederherstellung
+haben bereits fällige Stops (auch Budgetpause oder Messausfall) und
+nachweisliche Stromsenkungen Vorrang vor passiver Bedienprüfung. Diese
+behält ihre ursprüngliche Frist. Die
+Prüfung darf weder ein Schreibticket erzeugen noch dessen Gültigkeit
+verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
+
+### Phase 3 – Prüfmatrix ohne Hardware
+
+| Prüfziel | Gegenprobe und Nachweisgrenze |
+| --- | --- |
+| Tageslast und Grenzen | `rasppi/wallbox/tests/automation_test.cpp`: vier synthetische Tage im 2-s-Takt. Die Tabelle gibt die erwarteten Aktionszeitpunkte und angenommenen tatsächlichen Leistungen getrennt vor. Ein zusätzlicher 720-W-Verbrauch kompensiert im zweiten Fall die erlaubten 720 W Bezug; die Variante ohne Wallboxanteil muss dieselben Entscheidungen treffen. |
+| Schutz und Bedienpriorität | [Reader-Docker-CI auf 23bcdf5](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51904467681): Bookworm und Trixie, x86 und ARM64. `automation_owner_test.py` stellt nur HTTP, Broker und serielle Gegenstelle nach. Unter anderem: 16 auf 14 A, Budgetpause und Spannungsverlust jeweils während Inspect, Schutz-Stop vor dessen Antwort, getrennt davon Hausverlust bei Broker-Ausfall. Kein Nachweis an der ABB. |
+| Vergleich von Reader und Vorschau | `preview_vectors.cpp` liefert 96 Zweisenkundenschritte je Verlauf. `preview-parity.cjs` prüft zusätzlich anhand von Zeitpunkten und fest berechneten Stufen: 3 × 240 V, 4.319 W reichen nicht für 6 A, 4.320 W genau; 500 W Zuschlag erhöhen die ganzen Ampere auf diesen Stufen um 2/1/0 bei 1/2/3 Phasen. Über Mitternacht zählt der Starttag, beide Herbststunden werden separat geprüft. |
+| Sichtbare Entscheidung | `decision-matrix.cjs` nimmt einzelne Punkte aus denselben Engine-Verläufen. Synthetische HTTP-Antworten, kein schnelleres Abfragen der Bedienverbindung. Die Browserprüfung kontrolliert die Anzeige, nicht den MQTT-Transport. Dessen getrennte Gegenproben liegen in `control_channel_test.cpp`, `automation_owner_test.py` und `control.php`. |
+| Isolation der Vorschau | `preview-browser.cjs` fängt Anfragen auf der Einstellungsseite ab. Das unbenutzte ESP32-Bedienfeld liest unabhängig seinen Zustand; die Vorschau darf ausschließlich Messwerte lesen. Die Gegenprobe für echte Schreibtelegramme läuft separat an einer PTY. |
+| Durchgängiger Reglerpfad | `control-mode-e2e-browser.cjs` und `control-e2e.py`: 10 A im benutzerdefinierten Betrieb, danach PV mit 10.000 W erlaubtem Bezug und 0 W Hauslast ohne Wallbox. Bei 3 × 230 V begrenzt das Profil auf 8 A. Aktivierungs-ID, Anzeige und Restzeit vor der Senkung prüfen. Erst das 8-A-Telegramm löst den Ausfall der simulierten HOUSE-Quelle aus. |
+| Einstellungen und Bedienung | `tests/stack/settings-input-browser.cjs`: ungespeicherte Zweiphasen-Vorschau, danach PHP-Speicherung und erneutes Lesen ohne Aktivierung. `charging-settings-browser.cjs`: inaktive Regeln, Korrektur, Nachtfenster und Wochenansicht. `wallbox-control-browser.cjs`: blockierte Moduswahl und weiter erreichbarer Stop. |
+| Diagramme und Diagnose | `charts-browser.cjs`, `history-browser.cjs` und `house-history-browser.cjs`: Live- und Archivpunkte, Auswahl per Tastatur und Touch, Lücken und unbekannte Zustände. `gui-evidence-browser.cjs` unterscheidet zwei Bildserien mit getrennten Browserkontexten für vier Seiten, zwei Farbschemata und zwei Breiten je Serie. Die visuelle Prüfung ist ein eigener Schritt. |
+| Navigation und Offlinebetrieb | `theme-browser.cjs` und `layout-browser.cjs`: erreichbares Seitenende, Fokus und Bedienung beim Scrollen. `pwa-generation-browser.cjs` und `pwa-browser.cjs`: Shellwechsel, Offline-Seite, Wiederverbindung und Cachegrenzen. Kein Nachweis an einem realen Telefon. |
+
+**Integrierter Nachweis auf `bd3e003` (Docker-CI, simulierte Anlage):**
+
+- **3A/B:** [Reader](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325157) und [Web](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933):
+  vier Reader-Plattformen mit Owner- und Sanitizer-Tests. Je Weblauf 14.976
+  Vergleichsschritte, 26 Anzeigepunkte bei 390 und 1440 px, im durchgängigen
+  PV-Fall jeweils 10.000 W Budget und Bezugsgrenze, 8 A Ziel und 9 s Restzeit
+  beim Ablesen. 13 erwartete Schreibtelegramme im getrennten Bedienlauf, keine
+  Wiederholung nach unklarem Ausgang. `control-http.cjs` prüft das alte Schema,
+  die Formatwahl im Anzeige-GET und die unveränderte Vorprüfung beim Start-POST.
+  Stop wird separat im durchgängigen Bedienlauf geprüft.
+- **3C/D:** [Entwurfsvergleich](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325131) und zwei unabhängige
+  Sichtprüfungen: [vorher](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51892796179) auf `f48ea21` (gleicher Dateibaum
+  wie `ff26815`), nach dem Umbau auf `e76c67c`, mit gezielter Nachprüfung der
+  Änderungen auf `bd3e003`. [Durchgang 1](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933/job/160497052343)
+  (Artefakt `17898473159`): Live, befülltes Archiv, bestätigter Stop und
+  Speicherkonflikt. [Durchgang 2](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933/job/160497052196)
+  (`17898582116`): Offline, leeres oder nicht verfügbares Archiv, unklare
+  Ergebnisse und Wiederkehr. Je 16 Seiten-/Theme-/Gerätekombinationen,
+  ausgewählte Bilder tatsächlich gesichtet. Beide Läufe prüfen Zeitbeschriftungen
+  auch bei 320 px und die Erreichbarkeit von Stop nach dem Scrollen.
+  Der PWA-Wechseltest ersetzt nicht den HTTP-Test für alte Tabs.
+- **Regression:** [Stack](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324951) mit Profilen, SQL-Ausfall und
+  zwei Docker-Daemon-Kaltstarts (kein Pi-Neustart), [Storage](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324937)
+  mit je 181 Tests auf drei MariaDB-Versionen, [UART](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325218)
+  mit 54 Tests und [ESP32](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324949) mit 42 nativen Fällen und Firmware-Build ohne Flash.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien
@@ -839,7 +963,10 @@ Kein zweiter Besitzer dieser Radios; keine zusätzliche Freischalttaste.
 
 ### Ereignisse auf `window`
 
-* Eingang `evse:automation-observation`, Detail `{automation: object|null}`:
+* Eingang `evse:automation-observation`, Detail `{automation: object|null, started, limitIssue}`:
+  `started` enthält nur bei einer erfolgreichen Leseprüfung den lokalen
+  Anfragestart (Systemzeit und monotone Zeit); `limitIssue` trennt fehlende
+  Installations- und Hardwaregrenzen.
   Wallboxclient liefert bevorzugt `command.automation`, sonst
   `inspection.automation`. Exakt validierte Readerdaten; nicht das PHP-Flag
   `automation_available`. Fehlende/ungültige Erweiterung bedeutet Legacyreader:
@@ -847,8 +974,10 @@ Kein zweiter Besitzer dieser Radios; keine zusätzliche Freischalttaste.
 * Eingang `evse:wallbox-busy`, Detail `{busy:boolean}`: manueller Auftrag sperrt
   Karten und bricht eine laufende Modusanfrage lokal ab. Stop bleibt immer
   unabhängig bedienbar und erhält durch den Reader einen neuen kausalen Guard.
-* Ausgang `evse:automation-mode`, Detail `{mode,supported,pending}`: Start und
-  Übernehmen nur bei `mode === 'manual' && !pending` UND bisherigen technischen
+* Ausgang `evse:automation-mode`, Detail `{mode,supported,pending,activating}`:
+  `pending` umfasst auch passive Abrufe, `activating` nur die explizite
+  Moduswahl. Start und Übernehmen nur bei `mode === 'manual' && !activating`
+  UND bisherigen technischen
   Grenzen freigeben. Stop niemals an diese Bedingung koppeln. Parent erzeugt
   `evse:manual-mode` für ESP32-Sichtbarkeit; ESP32-Ausfälle sperren Stop nicht.
 * Ausgang `evse:refresh-control`: nach einer expliziten Anfrage einmalige

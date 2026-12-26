@@ -10,6 +10,9 @@ const session = 'b'.repeat(32), lease = 'c'.repeat(32);
 const diagnostics = { timeout_s: 65535, effective_ma: 7100, requested_ma: 8200,
   source: 'automation', acknowledged: false, age_s: 0 };
 const string = text => { const b = Buffer.from(text); const n = Buffer.alloc(2); n.writeUInt16BE(b.length); return Buffer.concat([n, b]); };
+const automation = { schema_version: 1, guard: 'a'.repeat(32), requested_mode: 'pv', activation_id: session,
+  config_revision: 'c'.repeat(64), state: 'charging', plan: 'ok', house: 'ok' };
+const displayPrefix = '6576736564656331';
 function frame(type, body) {
   let n = body.length; const length = [];
   do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; length.push(b); } while (n);
@@ -55,6 +58,10 @@ function result(id, operation) {
           else { assert.equal(s, session); assert.equal(l, lease); }
           if (mode === 'disconnect-command' && operation !== 'inspect') { socket.destroy(); continue; }
           const r = result(id, operation);
+          if (operation === 'inspect') {
+            r.automation = { ...automation };
+            if (id.startsWith(displayPrefix) || mode === 'unexpected-field') r.automation.decision = null;
+          }
           if (operation === 'diagnose') {
             Object.assign(r, { status: 'ok', reason: 'read_only_inspection', read_only: true, diagnostics });
             if (mode === 'diagnosis-failed') Object.assign(r, { status: 'unavailable', reason: 'inspection_read_failed', diagnostics: null });
@@ -95,6 +102,16 @@ function result(id, operation) {
     const cookie = cookieHeader.split(';')[0], data = await get.json();
     assert.match(data.csrf, /^[a-f0-9]{64}$/); assert.equal(data.command_sent, false);
     assert.equal(data.command, null); assert.equal(data.inspection.read_only, true);
+    assert.deepEqual(data.inspection.automation, automation, 'old tabs require the exact PV observation');
+    assert(!data.inspection.id.startsWith(displayPrefix));
+    for (const version of ['1', '2']) {
+      const current = await (await request({ headers: { 'X-EVSE-Decision': version } })).json();
+      assert.equal(current.inspection.id.startsWith(displayPrefix), version === '1');
+      assert.deepEqual(current.inspection.automation, version === '1' ? { ...automation, decision: null } : automation);
+    }
+    mode = 'unexpected-field';
+    assert.deepEqual((await (await request()).json()).inspection.automation, automation);
+    mode = 'normal';
     const headers = { Cookie: cookie, Origin: origin, 'X-CSRF-Token': data.csrf, 'Content-Type': 'application/json' };
     const body = JSON.stringify({ operation: 'start', current_ma: 6000 });
     const post = (h = headers, b = body) => request({ method: 'POST', headers: h, body: b });
@@ -120,10 +137,12 @@ function result(id, operation) {
     assert.equal(unavailable.status, 503); assert.deepEqual(await unavailable.json(), { status: 'unavailable' });
     assert.equal(commands.length, before + 1);
     mode = 'normal'; before = commands.length;
-    const response = await post(); assert.equal(response.status, 200);
+    const response = await post({ ...headers, 'X-EVSE-Decision': '1' }); assert.equal(response.status, 200);
     const sent = await response.json(); assert.equal(sent.status, 'ok'); assert.equal(sent.command_sent, true);
     assert.equal(commands.length, before + 2); assert.equal(commands.at(-1).socket, commands.at(-2).socket);
     assert.notEqual(sent.command.id, sent.inspection.id);
+    assert(!sent.inspection.id.startsWith(displayPrefix));
+    assert.deepEqual(sent.inspection.automation, automation);
     before = commands.length;
     assert.equal((await post({ ...headers, Origin: 'http://foreign.invalid' })).status, 403);
     const noOrigin = { ...headers }; delete noOrigin.Origin;

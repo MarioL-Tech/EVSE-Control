@@ -22,6 +22,24 @@ test('automation exact shape and fixed state/HTTP vocabularies', () => {
   for (const state of api.STATES) assert.ok(api.automation(observation({ state })));
   for (const value of api.HTTP) assert.ok(api.automation(observation({ house: value, plan: value })));
 });
+test('reader decisions are bounded observations, never a new command shape', () => {
+  const d = { target_ma: 9000, budget_w: 6300, max_import_w: 300, valid_for_ms: 1700, remaining_ms: 7600 };
+  const make = fields => observation({ state: 'adjusting', decision: { ...d, ...fields } });
+  assert.deepEqual(api.automation(make({})), make({}));
+  for (const reason of ['budget','schedule']) {
+    const paused = observation({ requested_mode: 'custom', state: 'pausing', decision: { ...d, target_ma: 0, reason } });
+    if (reason === 'schedule') assert.equal(api.automation({ ...paused, requested_mode: 'pv' }), null);
+    assert.deepEqual(api.automation(paused), paused);
+    assert.equal(api.automation(make({reason})), null);
+  }
+  assert.equal(api.automation(make({reason:'current', target_ma:0})), null);
+  assert.equal(api.automation(make({reason:'unknown'})), null);
+  assert.deepEqual(api.automation(observation({ decision: null })), observation({ decision: null }));
+  for (const fields of [{ target_ma: 6001 }, { target_ma: 5900 }, { target_ma: 33000 }, { budget_w: '6300' },
+    { valid_for_ms: 0 }, { valid_for_ms: 10001 }, { max_import_w: -1 }, { remaining_ms: 0 }, { extra: 'write' }])
+    assert.equal(api.automation(make(fields)), null);
+  assert.equal(api.automation(observation({ decision: d })), null);
+});
 test('mode response validates activation intent, not actual charging', () => {
   assert.equal(api.modeResponse(mode()).semantics, 'activation_requested');
   for (const overrides of [{ schema_version: 2 }, { csrf: 'token' }, { semantics: 'active' },
@@ -83,6 +101,7 @@ test('actual mode controller: disabled URL, stale support, draft recovery and ma
     return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
   });
   assert.equal(detail.mode, 'manual'); assert(!radio('manual').disabled, 'passive GET does not gate the independent manual choice');
+  assert.equal(detail.activating, false);
   await settle(); observe(); assert(radio('pv').disabled); assert(!radio('manual').disabled);
   assert.equal(status.textContent, 'Reader: Manuell · Automatik nicht eingerichtet.'); assert.match(link.getAttribute('href'), /#env-heading$/);
   await choose('manual'); assert.equal(calls.length, 1, 'disabled reader needs no mode API for hand control');
@@ -105,12 +124,14 @@ test('actual mode controller: disabled URL, stale support, draft recovery and ma
   reader = observation({ activation_id: h(32, 'd') }); observe(); assert(radio('pv').checked);
   draft = mode({ status: 'disabled', csrf: null }); await choose('manual'); observe();
   assert(radio('manual').checked); assert.equal(detail.mode, 'manual');
-  assert.match(feedback.textContent, /Wechsel des Reglers nicht bestätigt/); assert.match(status.textContent, /Regler meldet Ladebetrieb/);
+  assert.match(feedback.textContent, /Wechsel des Reglers nicht bestätigt/); assert.match(status.textContent, /letzter Stand.*Regler meldet Ladebetrieb/);
   assert.equal(calls.filter(c => c[1] === 'POST').length, 1, 'local manual fallback sends no hardware or mode write');
   draft = mode(); let release;
   holdNextControl = new Promise(resolve => { release = resolve; });
   radio('pv').dispatchEvent(new Event('click')); assert(detail.pending);
+  assert.equal(detail.activating, true);
   await choose('manual'); release(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(detail.activating, false);
   assert.equal(calls.filter(c => c[1] === 'POST').length, 2, 'manual can preempt held PV lookup; no deferred PV POST');
   assert(radio('manual').checked);
   assert(!calls.some(c => c[0].endsWith('wallbox-control') && c[1] === 'POST'));
