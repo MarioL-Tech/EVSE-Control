@@ -179,9 +179,9 @@ final class ControlMqttTransport
     }
 
     /** command=null is inspection only; command shape is revalidated at this boundary. */
-    public function exchange(?array $command = null): array
+    public function exchange(?array $command = null, bool $observe = false): array
     {
-        return $this->run('inspect', $command);
+        return $this->run('inspect', $command, $observe && $command === null);
     }
 
     public function diagnose(): ?\stdClass
@@ -191,7 +191,7 @@ final class ControlMqttTransport
         return $result['status'] === 'ok' && $reply?->status === 'ok' ? $reply : null;
     }
 
-    private function run(string $operation, ?array $command): array
+    private function run(string $operation, ?array $command, bool $observe = false): array
     {
         $result = ['status' => 'unavailable', 'inspection' => null, 'command' => null, 'command_sent' => false];
         $client = null;
@@ -200,7 +200,7 @@ final class ControlMqttTransport
             $started = hrtime(true) / 1e9;
             // Reserve two seconds for the adapter's longest blocking socket read.
             $deadline = $started + 10;
-            $id = $operation === 'inspect' ? self::inspectId($command === null) : bin2hex(random_bytes(16));
+            $id = $operation === 'inspect' ? self::inspectId($observe) : bin2hex(random_bytes(16));
             $topic = $this->config->prefix . '/control/result/' . $id;
             $acked = false; $reply = null; $published = false;
             $config = new Config($this->config->host, $this->config->port, $this->config->prefix,

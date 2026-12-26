@@ -3,9 +3,27 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const { METRICS, GROUPS, MAX_POINTS, RETENTION_MS, createHistory, buildPlot, observationIndex,
+const { METRICS, GROUPS, MAX_POINTS, RETENTION_MS, createHistory, buildPlot, observationIndex, timeTicks,
   defaults, normalizePreferences, loadPreferences, savePreferences, editPreferences, readings } = require('../static/charts.js');
 const epoch = Date.parse('2026-10-04T12:00:00Z');
+test('live time labels fit even at the minimum uint32 plot width across midnight', () => {
+  const end = new Date(2026, 9, 4, 0, 0, 58).getTime();
+  for (const left of [54, 64, 108]) for (const width of [240, 550]) {
+    const right = width - 18;
+    const ticks = timeTicks(end - 60000, end, { width, left, right });
+    assert(ticks.length >= (width >= 550 ? 5 : 2));
+    assert.deepEqual([ticks[0].text, ticks.at(-1).text], ['23:59:58', '00:00:58']);
+    assert.deepEqual([ticks[0].x, ticks.at(-1).x], [left, right]);
+    // Synthetic wide font: reserve eight units for every digit and colon.
+    let previous = -Infinity;
+    for (const { text, anchor, x } of ticks) {
+      const size = text.length * 8;
+      const start = x - size * { start: 0, middle: .5, end: 1 }[anchor];
+      assert(start >= 0 && start + size <= width && start > previous, `${width}/${left}: ${text}`);
+      previous = start + size;
+    }
+  }
+});
 test('inspection uses half-open real intervals, never evenly spaced indexes or a nearby reading in a long gap', () => {
   const iso = minutes => new Date(epoch + minutes * 60000).toISOString();
   const bins = [[0, 3], [3, 63], [90, 92]].map(([from, to]) => ({ from: iso(from), to: iso(to) }));

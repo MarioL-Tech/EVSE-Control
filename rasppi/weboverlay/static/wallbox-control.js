@@ -181,7 +181,8 @@
     const started = { wall: Date.now(), mono: performance.now() };
     const timeout = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
     try {
-      const response = await fetch(ENDPOINT, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
+      const headers = root.dataset.decisionFormat === '1' ? { 'X-EVSE-Decision': '1' } : {};
+      const response = await fetch(ENDPOINT, { method: 'GET', headers, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
       if (!response.ok) throw new Error('http');

@@ -435,6 +435,8 @@
     win.addEventListener('online', () => availability('network', true));
     win.addEventListener('pagehide', () => { suspended = true; cancel(); });
     win.addEventListener('pageshow', () => { suspended = doc.hidden; if (!suspended) void run(); });
+    // The listener, not the HTML version, determines the accepted wire format.
+    if (panel) root.dataset.decisionFormat = '1';
     render(); if (!suspended) void run();
     return { refresh: () => run() };
   }

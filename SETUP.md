@@ -201,6 +201,8 @@ Moduswahl erfolgt ausschließlich auf der Übersicht. Bei einem Update zuerst
 das Weboverlay und dann den Reader aktualisieren. Die Regleranzeige benötigt
 beide neuen Versionen. Eine alte Gegenstelle verwendet weiterhin den
 [klassischen Inspect](docs/mqtt-protocol.md) ohne die Zusatzdaten.
+Bereits geöffnete alte Tabs erhalten weiter das bisherige Antwortformat.
+Für die neue Anzeige alle Tabs und PWA-Fenster schließen und neu öffnen.
 
 #### Optionalen Hintergrundregler vorbereiten
 

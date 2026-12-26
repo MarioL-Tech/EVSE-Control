@@ -808,7 +808,10 @@ nächsten Reglerauswertung, Quellgrenze oder Frist. Die Momentaufnahme ist
 an die vorhandene Bedienprüfung gekoppelt, nicht an einen neuen Abfragetakt.
 Der Browser zieht die Anfragedauer ab. Weder ein abgelaufener Countdown noch
 ein ACK hebt eine Sperre auf. Der Schreibkern bleibt unverändert.
-Nur Anzeige-Inspects mit [Präfix](docs/mqtt-protocol.md) fordern das Feld an.
+Erst der installierte Anzeige-Listener signalisiert dem GET-Client, dass er
+`X-EVSE-Decision: 1` senden darf. Nur dann fordert PHP das Feld über den
+[Inspect-Präfix](docs/mqtt-protocol.md) an. Alte Tabs, unbekannte Versionen
+und Schreibvorprüfungen behalten die bisherige Schlüsselliste (`control-http.cjs`).
 Nach Ablauf verschwindet die Liveansicht samt Countdown. Bis höchstens 15 s
 ab Abfrage bleibt eine ausdrücklich nicht mehr aktuelle, datierte Momentaufnahme
 ohne Restzeit. Eine neue Beobachtung ersetzt sie, auch bei fehlenden Werten.

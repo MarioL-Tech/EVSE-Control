@@ -358,9 +358,13 @@
     const format = period === 'custom' && end - start < 86400000 ? 'hour' : period;
     const short = format && format !== 'custom';
     const steps = span >= 420 ? 4 : span >= (short ? 145 : 235) ? 2 : 1;
+    // At minimum width the uint32 gutter leaves just 114 units for two
+    // HH:mm:ss labels. Centre the first over its tick to use the empty
+    // gutter below the value axis (allow 64 units per label plus a gap).
+    const firstAnchor = span < 2 * 64 + 8 && left >= 32 ? 'middle' : 'start';
     return Array.from({ length: steps + 1 }, (_, i) => {
       const t = start + (end - start) * i / steps;
-      return { t, x: left + span * i / steps, anchor: !i ? 'start' : i === steps ? 'end' : 'middle',
+      return { t, x: left + span * i / steps, anchor: !i ? firstAnchor : i === steps ? 'end' : 'middle',
         text: archive ? root.OverlayCalendar.axisLabel(t, format, archive.range.timezone, true) : timeFmt.format(t) };
     });
   }

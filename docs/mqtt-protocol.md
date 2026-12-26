@@ -19,7 +19,10 @@ mechanische Verriegelung. Der [Regler](../documentation.md#automation-contract)
 liest seinen Plan per HTTP und arbeitet im Reader, nicht als weiterer MQTT-Client
 für manuelle Aufträge.
 
-Für die Anzeige reserviert der neue Webclient bei `inspect` in der
+Nur bei `GET /api/wallbox-control` mit `X-EVSE-Decision: 1` fordert PHP
+das neue Anzeigeformat an. Ohne diese Angabe fehlt `decision` in der
+HTTP-Antwort vollständig, auch wenn der Reader das Feld als null liefert.
+Für die Anzeige reserviert PHP bei `inspect` in der
 Korrelations-ID das Präfix `6576736564656331` plus 16 zufällige Hexzeichen.
 Das ist Formatwahl, keine Berechtigung. Alte Reader ignorieren das Präfix.
 Klassische Inspects (auch Schreibvorprüfungen) erhalten unveränderte Antworten.

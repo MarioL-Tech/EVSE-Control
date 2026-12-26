@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 07:41 (Europe/Vienna)
+
+- Alte Tabs behalten bei aktiver Automatik die vertraute Schlüsselliste. Nur kompatible Anzeige-GETs fordern die Entscheidung an; HTTP-/MQTT-Test für Versionswechsel und Schreibvorprüfung ergänzt. Schmale Zeitachsen nutzen den freien Rand, der Browsertest wartet beim Wechsel auf 320 px auf das Resize-Ereignis. PWA v47.
+
 ## 2026-12-26 07:26 (Europe/Vienna)
 
 - Unabhängige Abnahme der schreibfreien Vorschau mit Referenzwerten,
