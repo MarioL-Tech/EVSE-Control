@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 07:47 (Europe/Vienna)
+
+- Die Übersicht benennt die geprüfte Bedienverbindung ausdrücklich und erklärt, dass Messwerte getrennt abgerufen werden. Beide GUI-Durchgänge prüfen die Rückmeldung zusammen mit „Live“ bzw. „Offline“ und erreichbarem Stop. PWA v48.
+
 ## 2026-12-26 07:41 (Europe/Vienna)
 
 - Alte Tabs behalten bei aktiver Automatik die vertraute Schlüsselliste. Nur kompatible Anzeige-GETs fordern die Entscheidung an; HTTP-/MQTT-Test für Versionswechsel und Schreibvorprüfung ergänzt. Schmale Zeitachsen nutzen den freien Rand, der Browsertest wartet beim Wechsel auf 320 px auf das Resize-Ereignis. PWA v47.

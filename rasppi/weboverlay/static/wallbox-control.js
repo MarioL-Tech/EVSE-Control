@@ -165,7 +165,7 @@
     }
     csrf = body.csrf;
     ready = body.status === 'ok' && inspection?.status === 'ok';
-    text('status', ready ? 'Verbindung geprüft.' : 'Bedienverbindung nicht verfügbar.');
+    text('status', ready ? 'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.' : 'Bedienverbindung nicht verfügbar.');
     window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: {
       automation: body.command?.automation ?? body.inspection?.automation ?? null,
       started: ready && !body.command_sent ? started : null,

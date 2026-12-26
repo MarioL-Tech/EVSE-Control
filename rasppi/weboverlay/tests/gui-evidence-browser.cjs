@@ -307,7 +307,12 @@ async function interactions(page, name, observed, shot, touch) {
         if (name === 'diagrams') await page.waitForFunction(() => document.getElementById('grid-status').textContent !== 'Warten');
         else if (name !== 'settings') await page.waitForFunction(expected => document.getElementById('status').textContent === expected, negative ? 'Offline' : 'Live');
         else await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
-        if (name === 'overview') await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
+        if (name === 'overview') {
+          await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
+          assert.equal(await page.locator('#control-status').textContent(),
+            'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.');
+          assert.equal(await page.locator('#status').textContent(), negative ? 'Offline' : 'Live');
+        }
         if (name === 'diagrams' && !negative) await page.waitForFunction(() => document.querySelector('#chart-grid .chart-line') && document.querySelector('#chart-house .chart-line'));
         await shot(negative ? 'offline-empty' : 'live-default');
         if (name === 'overview') {
