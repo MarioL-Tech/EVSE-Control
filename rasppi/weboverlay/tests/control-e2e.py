@@ -107,6 +107,8 @@ class Simulator:
                             words = [0] * 24
                             words[5], words[7] = self.state << 8, self.limit
                             if self.mode_test:
+                                # L1 measurement is independent of the effective limit.
+                                words[9] = 4250 if self.state == 4 else 0
                                 words[15], words[17], words[19] = 2300, 2300, 2300
                         else:
                             raise AssertionError('Unexpected read register range')
@@ -123,6 +125,14 @@ class Simulator:
                                 os.write(self.master, response + crc(response))
                                 continue
                             self.limit = target
+                            if self.mode_test and target == 12000:
+                                # Valid FC16 ACK but the effective limit is too high.
+                                self.limit = 13000
+                            if self.mode_test and target == 14000:
+                                # Valid CRC, wrong echoed quantity: not a confirmation.
+                                response = frame[:5] + bytes([1])
+                                os.write(self.master, response + crc(response))
+                                continue
                             if self.mode_test and target == 8000:
                                 # The station observed the actual PV setpoint. Remove
                                 # HOUSE now; neither HTTP client controls this fault.
@@ -242,9 +252,10 @@ def main():
                 cur = lambda ma: bytes.fromhex('09104100000204') + struct.pack('>I', ma)
                 stop, start = bytes.fromhex('090641050001'), bytes.fromhex('090641050000')
                 with simulator.lock:
-                    check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(9000), cur(9000),
-                          start, cur(11000), stop], 'Unexpected PTY write or missing/retried command')
-                print('Automatic and manual UI: all nine PTY frames in order including protective Stop, no replay after lost ACK')
+                    check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(12000),
+                          cur(9000), cur(9000), start, cur(11000), stop, cur(14000)],
+                          'Unexpected PTY write or missing/retried command')
+                print('Browser: 11 exact PTY writes; no Start after excessive limit, no replay after lost or wrong ACK')
                 return
             check(automation['plan'] == automation['house'] == 'disabled' and automation['activation_id'] is None,
                   'Empty reader URL must report disabled, not an active/staged automation')

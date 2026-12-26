@@ -69,13 +69,43 @@
     if (step.status === 'rejected_by_device') return 'Vom Gerät abgelehnt';
     return step.attempted ? 'Keine bestätigte Ausführung' : 'Nicht gesendet / technisch abgelehnt';
   }
-  function resultText(body) {
+  function resultText(body, request) {
     if (body.status === 'outcome_unknown') return 'Ausgang unbekannt – nicht automatisch wiederholt. Livewerte prüfen; Browserabbruch ist kein Hardware-Storno.';
     if (!body.command_sent) return 'Kein Schreibauftrag versendet. Verbindung und technische Voraussetzungen prüfen.';
     const c = body.command;
     if (!c) return 'Auftrag versendet, Ergebnis unbekannt – nicht automatisch wiederholt.';
-    const prep = c.operation === 'start' ? `Stromvorbereitung: ${stepText(c.preparation)}. ` : '';
-    return `${prep}${c.operation === 'start' ? 'Start' : c.operation === 'stop' ? 'Stop' : 'Stromvorgabe'}: ${stepText(c.write)}.`;
+    if (request && request.operation !== c.operation) return 'Ausgang unbekannt – nicht automatisch wiederholt.';
+    const parts = [];
+    if (c.operation !== 'stop') {
+      const step = c.operation === 'start' ? c.preparation : c.write;
+      const label = c.operation === 'start' ? 'Stromvorbereitung' : 'Stromvorgabe';
+      const ack = step?.status === 'acknowledged' && step.acknowledged;
+      parts.push(`${label}: ${ack ? 'Protokoll-ACK' : stepText(step)}.`);
+      if (request) parts.push(`Angefordert: ${amp(request.current_ma)}.`);
+      if (ack) {
+        const limit = step.effective_current_ma;
+        if (!integer(limit)) parts.push('Limit nicht zurückgelesen.');
+        else {
+          parts.push(`Limit zurückgelesen: ${amp(limit)}.`);
+          if (limit > request?.current_ma || step.reason === 'effective_limit_above_request')
+            parts.push('Achtung: Limit über Vorgabe!');
+        }
+      }
+    }
+    if (c.operation === 'start' || c.operation === 'stop') {
+      const label = c.operation === 'start' ? 'Start' : 'Stop';
+      const step = c.write;
+      if (step?.status === 'acknowledged' && step.acknowledged) {
+        const observed = step.charging_observed;
+        parts.push(`${label}: Protokoll-ACK. Laden bei Rücklesung: ${observed === true ? 'Ja' : observed === false ? 'Nein' : 'unbekannt'}.`);
+      } else {
+        parts.push(`${label}: ${stepText(step)}.`);
+        // A second check immediately before Start can invalidate a good preparation.
+        if (step?.reason === 'effective_limit_above_request')
+          parts.push(`Achtung: Limit vor Start über Vorgabe (${amp(step.effective_current_ma)})!`);
+      }
+    }
+    return parts.join(' ');
   }
   const api = { bounds, draftBounds, limitReason, configuredDraft, draftAmps, commandBody, parseResponse, stepText, resultText, measuredAmp, GET_TIMEOUT_MS, POST_TIMEOUT_MS, REFRESH_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -180,7 +210,7 @@
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
       accept(body);
-      text('result', resultText(body));
+      text('result', resultText(body, payload));
 
     } catch (_) {
       if (token === generation) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 02:57 (Europe/Vienna)
+
+- Phase 1: Manuelle Aufträge zeigen die angeforderte Stromgrenze, getrennte
+  Rücklesewerte und fehlende oder abweichende Bestätigungen. Live-Messwerte
+  bleiben unabhängig. PWA-Shell v37 und erweiterte Browser-/PTY-Prüfungen.
+
 ## 2026-12-26 02:54 (Europe/Vienna)
 
 - Wallboxsteuerung in der Roadmap priorisiert: hardwarefreie Handbedienung,

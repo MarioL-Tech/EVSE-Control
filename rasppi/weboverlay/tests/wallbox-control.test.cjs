@@ -6,6 +6,22 @@ const inspection = (extra = {}) => ({ schema_version: 1, status: 'ok', minimum_m
   hardware_max_ma: 22000, installation_max_ma: 13700, effective_max_ma: 13700, firmware_raw: 123, write: null, preparation: null, ...extra });
 const envelope = (extra = {}) => ({ status: 'ok', csrf: 'test-csrf', inspection: inspection(), command: null, command_sent: false, ...extra });
 const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
+test('Request, effective limit and immediate charging observation stay separate', () => {
+  const command = { operation: 'start', preparation: { ...ack, effective_current_ma: 7500 },
+    write: { ...ack, charging_observed: false } };
+  const result = () => resultText(envelope({ command_sent: true, command }), { operation: 'start', current_ma: 9000 });
+  assert.match(result(), /Angefordert: 9 A.*Limit zurückgelesen: 7,5 A.*Start: Protokoll-ACK.*Laden bei Rücklesung: Nein/);
+  command.write.charging_observed = null;
+  assert.match(result(), /Laden bei Rücklesung: unbekannt/);
+  command.write = { status: 'preflight_failed_not_sent', reason: 'effective_limit_above_request',
+    attempted: false, acknowledged: false, effective_current_ma: 10000 };
+  assert.match(result(), /Start: Nicht gesendet.*Limit vor Start über Vorgabe \(10 A\)/);
+  command.write = null;
+  command.preparation.effective_current_ma = null;
+  assert.match(result(), /Limit nicht zurückgelesen.*Start: Nicht gesendet/);
+  command.preparation.effective_current_ma = 0;
+  assert.match(result(), /Limit zurückgelesen: 0 A/);
+});
 test('API parser preserves nullable maxima and separate steps', () => {
   const body = envelope({ inspection: inspection({ installation_max_ma: null, effective_max_ma: null }) });
   assert.equal(parseResponse(body), body);
