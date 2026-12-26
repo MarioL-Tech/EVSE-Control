@@ -62,6 +62,9 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await context.route('**/api/wallbox-control', async route => {
       if (route.request().method() === 'GET') {
         getCount++;
+        if (getFailure === 403 || getFailure === 503) return route.fulfill({ status: getFailure, json: {
+          status: getFailure === 403 ? 'forbidden' : 'unavailable',
+          csrf: null, inspection: null, command: null, command_sent: false } });
         if (getFailure) return route.abort();
         return route.fulfill({ json: envelope() });
       }
@@ -283,6 +286,18 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert.equal(await page.locator('#control-result').textContent(), retained, 'GET failure retains last command outcome');
     assert(await page.locator('#control-stop').isDisabled());
     assert(!await range.isDisabled(), 'Failed inspection still allows local draft, never a write');
+    for (const [code, reason] of [[403, /Zugriff gesperrt.*403.*Webadresse/], [503, /nicht verfügbar.*503/]]) {
+      getFailure = code;
+      await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await untilText('control-status', reason);
+      for (const action of ['apply', 'start', 'stop']) {
+        const button = page.locator('#control-' + action);
+        assert(await button.isDisabled());
+        await button.dispatchEvent('click');
+      }
+      assert.equal(await page.locator('#control-result').textContent(), retained);
+      assert.equal(postCount, 5);
+    }
     await range.focus(); await page.keyboard.press('ArrowRight');
     assert.equal(postCount, 5);
     await page.evaluate(() => {

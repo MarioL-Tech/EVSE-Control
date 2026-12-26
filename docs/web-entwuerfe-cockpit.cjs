@@ -37,8 +37,8 @@ async function checkDesign(browser, design, width, height, colorScheme) {
       await scenario.selectOption(state);
       await text('#power', power);
       assert.equal(await page.locator('#stop').isDisabled(), state === 'blocked', '#stop');
-      if (state === 'blocked' || state === 'missing') {
-        for (const id of ['#apply', '#start']) assert(await page.locator(id).isDisabled(), id);
+      for (const id of ['#apply', '#start']) {
+        assert.equal(await page.locator(id).isDisabled(), state === 'blocked' || state === 'missing', id);
       }
       const logo = page.locator('img#logo');
       assert(await logo.isVisible(), 'Logo nicht sichtbar');
@@ -49,6 +49,11 @@ async function checkDesign(browser, design, width, height, colorScheme) {
       assert.equal(await page.evaluate(() => scrollY), 0, 'Ansicht gescrollt');
       const name = [design, state, width, colorScheme].join('-');
       await page.screenshot({ path: `/out/${name}.png`, fullPage: false, animations: 'disabled' });
+      if (state === 'missing') {
+        await activate(page.locator('#stop'));
+        await text('#power', '—');
+        await text('#notice', 'Stop bestätigt · Messung fehlt.');
+      }
       assert.deepEqual(errors, []);
     }
 

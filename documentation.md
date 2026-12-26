@@ -873,6 +873,13 @@ verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
   mit je 181 Tests auf drei MariaDB-Versionen, [UART](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325218)
   mit 54 Tests und [ESP32](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324949) mit 42 nativen Fällen und Firmware-Build ohne Flash.
 
+**Bedienung über einen Tunnel:** `control-http.cjs` vergleicht dieselbe
+TCP-Gegenstelle mit passendem Host, abweichendem Namen und abweichendem
+Port. Ein abgelehnter Host darf weder eine Sitzung anlegen noch MQTT erreichen.
+`wallbox-control-browser.cjs` prüft die getrennten Hinweise für 403 und 503,
+gesperrte Aktionen und den Erhalt eines unklaren Auftragsergebnisses.
+Das simuliert die HTTP-Seite, nicht den SSH-Zugang einer konkreten Anlage.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

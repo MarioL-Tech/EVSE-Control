@@ -73,7 +73,7 @@ footer{border-top:1px solid var(--line);padding:16px 0;font-size:14px}
 .studio .hero{text-align:left}
 .studio .car{display:block;width:99%;margin:12px 0 0 -3%}
 .studio .value{font-size:clamp(84px,9vw,140px);font-family:Georgia,serif;letter-spacing:-.07em}
-.studio .value small{font:400 .21em Arial,sans-serif}
+.studio .value small{font:400 max(16px,.21em) Arial,sans-serif}
 .studio .controls{border:none}
 .studio .facts{border-bottom:1px solid var(--line);padding-bottom:24px}
 .studio .step button{background:none;border:1px solid var(--line)}
@@ -125,7 +125,8 @@ h2{font-size:clamp(32px,5vw,64px);letter-spacing:-.05em;margin-bottom:24px}
   aside{gap:3px;font-size:13px}
   aside b{font-size:10px;letter-spacing:.7px}
   aside select{padding:0 4px;max-width:40vw}
-  footer{margin:18px 0 calc(72px + env(safe-area-inset-bottom));font-size:13px}
+  footer{margin:0 0 calc(72px + env(safe-area-inset-bottom));font-size:13px;padding:8px 0}
+  #plot text{font-size:26px}
 }
 @media(max-width:370px){
   nav button{padding:0 3px;font-size:12px}
@@ -161,7 +162,7 @@ h2{font-size:clamp(32px,5vw,64px);letter-spacing:-.05em;margin-bottom:24px}
         <path id="arc" d="M66 301A166 166 0 1 1 334 301" pathLength="100" stroke="currentColor"/>
       </g>
       <g id="ticks" stroke="var(--muted)"></g>
-      <g font-size="13" fill="var(--muted)" text-anchor="middle"><text x="88" y="291">0</text><text x="312" y="291">11</text></g>
+      <g font-size="17" fill="var(--muted)" text-anchor="middle"><text x="101" y="307">0</text><text x="299" y="307">11</text></g>
     </svg>
     <div class="readout"><h1 id="state"></h1><div class="value"><span id="power"></span><small>kW</small></div></div>
     <img class="car" src="web-entwuerfe-studio.svg" alt="">
@@ -233,8 +234,8 @@ function render(message) {
   const locked = missing || blocked;
   byId('increase').disabled = locked || draft===16;
   byId('decrease').disabled = locked || draft===6;
-  byId('apply').disabled = locked || draft===limit;
-  byId('start').disabled = locked || running;
+  byId('apply').disabled = locked;
+  byId('start').disabled = locked;
   byId('stop').disabled = blocked;
   byId('notice').classList.toggle('warn',locked);
   show('notice', blocked?'Bedienung gesperrt · Adresse nicht freigegeben.':

@@ -180,16 +180,23 @@
     activeGet = controller;
     const started = { wall: Date.now(), mono: performance.now() };
     const timeout = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
+    let failure = 'Bedienprüfung fehlgeschlagen.';
     try {
       const headers = root.dataset.decisionFormat === '1' ? { 'X-EVSE-Decision': '1' } : {};
       const response = await fetch(ENDPOINT, { method: 'GET', headers, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
-      if (!response.ok) throw new Error('http');
+      if (!response.ok) {
+        if (response.status === 403 && body.status === 'forbidden')
+          failure = 'Zugriff gesperrt (403). Freigegebene Webadresse prüfen.';
+        else if (response.status === 503 && body.status === 'unavailable')
+          failure = 'Bedienverbindung nicht verfügbar (503).';
+        throw new Error('http');
+      }
       accept(body, started);
     } catch (_) {
       if (token === generation) {
-        ready = false; csrf = null; text('status', 'Bedienprüfung fehlgeschlagen. Letztes Auftragsergebnis bleibt erhalten.');
+        ready = false; csrf = null; text('status', failure);
         window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: { automation: null } }));
       }
     } finally {

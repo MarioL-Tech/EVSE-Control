@@ -1178,6 +1178,21 @@ Dann http://127.0.0.1:8081 öffnen. Ist Port 8080 hingegen **auf dem Pi** belegt
 und auch das rechte Tunnelziel auf `127.0.0.1:8081` ändern. Vorhandene Dienste
 nicht stoppen/ersetzen, um den Port frei zu machen.
 
+**Anzeige erreichbar, Bedienung gesperrt?** Das rechte Tunnelziel muss der
+tatsächlichen Docker-Bindung entsprechen. SSH leitet TCP weiter, ändert aber
+nicht die Webadresse im Browser. `localhost`, `127.0.0.1`, ein anderer Port
+oder ein Wechsel von HTTPS zu HTTP sind unterschiedliche Origins.
+Die Beispiele oben zeigen den Anzeigezugriff, nicht automatisch die Bedienfreigabe.
+
+In den Browser-Entwicklertools unter Netzwerk die Übersicht neu laden und
+nur den Status des GET auf `/api/wallbox-control` prüfen. Bei 403 die genutzte
+Adresse samt Protokoll und Port lokal mit der freigegebenen
+`WEB_CONTROL_ORIGIN` vergleichen. Bei 503 ist die Bedienprüfung nicht verfügbar;
+das allein beweist keinen Reader-Ausfall. Fehlt der GET, den Ladestatus von
+`wallbox-control.js` prüfen. Bei 200 den sichtbaren Bedienhinweis beachten.
+Keine Antwortinhalte, Cookies oder Header weitergeben. Keine Testbefehle senden,
+keine Origin-Prüfung abschalten und keine zusätzlichen Ports freigeben.
+
 ### Direkter Zugriff im vertrauenswürdigen LAN
 
 Separat autorisierter Zugang ohne SSH-/WireGuard-Tunnel: **eine Einstellung in

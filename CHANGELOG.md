@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27 00:40 (Europe/Vienna)
+
+- Cockpit-Entwürfe: Skala vom letzten Teilstrich abgesetzt und manuelle Aktionen auch bei laufendem Ladevorgang wie im Bestand verfügbar. Test für Stop bei fehlender Messung im Demoablauf ergänzt.
+
+## 2026-12-27 00:39 (Europe/Vienna)
+
+- Die Bedienprüfung unterscheidet gesperrten Zugriff (403) von fehlender Verfügbarkeit (503). Tunnelhinweise und Tests für Host, Port und gesperrte Aktionen ergänzt. Keine Freigabe geändert. PWA v49.
+
 ## 2026-12-27 00:38 (Europe/Vienna)
 
 - Phase 3E: Drei getrennt gestaltete, lokal bedienbare Cockpit-Studien mit simulierten Zuständen und eigenem Docker-Browsertest ergänzt. Keine Änderung der laufenden Website oder ihrer Zugriffsregeln.

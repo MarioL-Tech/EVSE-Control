@@ -158,10 +158,15 @@ function result(id, operation) {
     assert.equal((await fetch(`${endpoint}?x=1`)).status, 400);
     assert.equal((await fetch(`${endpoint}?x=1`, { method: 'POST', headers, body })).status, 400);
     assert.equal((await request({ headers: { Origin: 'http://foreign.invalid' } })).status, 403);
-    const foreignHost = await new Promise((resolve, reject) => {
-      const r = http.get(endpoint, { headers: { Host: 'foreign.invalid' } }, res => { res.resume(); resolve(res.statusCode); });
-      r.on('error', reject);
-    }); assert.equal(foreignHost, 403);
+    // Forwarding TCP does not rewrite HTTP Host, even for the same loopback IP.
+    for (const host of ['foreign.invalid', `localhost:${port}`, `127.0.0.1:${port === 8081 ? 8082 : 8081}`]) {
+      const denied = await new Promise((resolve, reject) => {
+        const r = http.get(endpoint, { headers: { Host: host } }, res => { res.resume(); resolve(res); });
+        r.on('error', reject);
+      });
+      assert.equal(denied.statusCode, 403);
+      assert.equal(denied.headers['set-cookie'], undefined);
+    }
     assert.equal(commands.length, before, 'invalid HTTP requests never contact control channel');
     const head = await request({ method: 'HEAD', headers: { Cookie: cookie } });
     assert.equal(head.status, 200); assert.equal(await head.text(), '');
