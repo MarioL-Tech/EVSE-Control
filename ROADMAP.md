@@ -95,13 +95,13 @@ Automatikfreigabe.
   und bei fehlenden oder veralteten Eingangswerten die Berechnung aussetzen.
   Eine simulierte Last nicht als gemessenen Verbrauch zurückführen.
 
-- [ ] Die [PV-Regelung](documentation.md#automation-contract) mit realistischen
+- [x] Die [PV-Regelung](documentation.md#automation-contract) mit realistischen
   Lastverläufen simulieren: wechselnde Hauslast, PV-Spitzen und Werte knapp
   ober- und unterhalb des Mindeststroms. Stromanpassung, Verzögerungen,
   Pause und Wiederaufnahme prüfen und bei Abweichungen korrigieren. Netzbezug
   mit 0 W und einstellbaren positiven Grenzen testen. Bei mitgemessener Wallbox
   deren Leistung nur einmal berücksichtigen.
-- [ ] Benutzerdefinierte Profile mit und ohne PV-Grenze sowie Zeitfenster
+- [x] Benutzerdefinierte Profile mit und ohne PV-Grenze sowie Zeitfenster
   über Mitternacht und bei Zeitumstellung prüfen. Manuelle Priorität und
   Schutz-Stop auch bei ausbleibenden Messwerten simulieren. MQTT-Ausfall,
   ausbleibende Antwort und ACK mit abweichendem Limit getrennt prüfen.
@@ -109,6 +109,11 @@ Automatikfreigabe.
 **Abnahme:** Für jeden Lastverlauf Sollwerte, Wartezeiten und Entscheidungen
 mit unabhängig berechneten Erwartungen vergleichen. Die Vorschau bleibt
 schreibfrei; im getrennten Modbus-Test die tatsächlichen Telegramme prüfen.
+
+Reglerpunkte 3 und 4 unabhängig hardwarefrei bestätigt:
+[Reader-Matrix auf 23bcdf5](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51904467681).
+Die [Prüfmatrix](documentation.md#phase-3--prüfmatrix-ohne-hardware) trennt
+Tagesverläufe, serielle Gegenstelle und Browser-Vorschau.
 
 #### 3B – Regelentscheidungen sichtbar machen
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 06:48 (Europe/Vienna)
+
+- 3A-Reglerpunkte 3 und 4 nach Korrektur der Inspect-Priorität
+  unabhängig hardwarefrei bestätigt. Reader-Matrix und PTY-Nachweise zugeordnet.
+
 ## 2026-12-26 06:46 (Europe/Vienna)
 
 - Stack-Prüfung wählt die PV-Grenze vor der Eingabe. Zweiphasige
