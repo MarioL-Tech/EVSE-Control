@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 06:14 (Europe/Vienna)
+
+- Die Entwürfe verwenden auf Desktop und Mobilgeräten das vorhandene
+  blau-grüne EVSE-Schild. Logo, Favicons und PWA-Symbole bleiben unverändert.
+
 ## 2026-12-26 06:10 (Europe/Vienna)
 
 - Die Vergleichsserie prüft den manuellen 10-A-Entwurf sowie Netzleistung

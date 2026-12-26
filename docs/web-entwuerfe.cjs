@@ -7,8 +7,14 @@ const assert = require('node:assert/strict');
   try {
     for (const width of [1440,390]) for (const colorScheme of ['light','dark']) {
       const page = await browser.newPage({ viewport: { width, height: 980 }, colorScheme });
-      await page.route('**/*', route => route.abort());
-      await page.setContent(require('node:fs').readFileSync('/design.html','utf8'));
+      await page.route('**/*', route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === '/docs/web-entwuerfe.html') return route.fulfill({ path: '/design.html' });
+        if (path === '/rasppi/weboverlay/static/icon.svg') return route.fulfill({ path: '/static/icon.svg' });
+        return route.abort();
+      });
+      await page.goto('http://127.0.0.1/docs/web-entwuerfe.html');
+      assert(await page.locator('.brand img').evaluate(img => img.naturalWidth > 0 && img.offsetHeight > 0));
       for (const variant of ['a','b']) for (const route of ['uebersicht','diagramme','diagnose','einstellungen']) {
         await page.evaluate(id => { location.hash = id; }, variant + '-' + route);
         for (const state of ['laden','pause','fehlt','fehler']) {
