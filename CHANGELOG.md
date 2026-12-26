@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 07:16 (Europe/Vienna)
+
+- Die Kalenderansicht nennt die erfasste Dauer einmal für den
+  Wallbox-Datenstrom, nicht bei jedem Feld mit fehlenden Werten. NULL-Fall
+  und unverdeckte Vorschau-Ergebnisse im sichtbaren Bereich prüfen. PWA v45.
+
 ## 2026-12-26 07:13 (Europe/Vienna)
 
 - Anleitungen für untere Navigation, Stop-Rückmeldung, Messwertauswahl,

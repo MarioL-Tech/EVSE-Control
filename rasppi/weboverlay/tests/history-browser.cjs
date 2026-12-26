@@ -348,7 +348,10 @@ const { FIELDS } = require('../static/newcalendar.js');
         }
         await assertIdleArchive('#chart-diagnostics-grid', 5);
         await page.locator('#chart-flags svg').press('Home');
-        assert.match(await page.locator('#chart-flags-inspection').innerText(), /Lädt tatsächlich: 0 Werte; .*letzter Wert unbekannt/);
+        const flagsText = await page.locator('#chart-flags-inspection').innerText();
+        assert.match(flagsText, /Wallbox-Daten: 3600 s erfasst \(nicht je Messwert\)/);
+        assert.match(flagsText, /Lädt tatsächlich: 0 Werte; .*letzter Wert unbekannt/);
+        assert.doesNotMatch(flagsText, /Lädt tatsächlich:[^\n]*\d+ s\b/);
         await page.locator('#chart-flags').screenshot({ path: '/artifacts/diagnostic-null-inspection.png' });
         await page.screenshot({ path: '/artifacts/calendar-diagnostics-week.png', fullPage: true });
         await switchArchive('/diagramme', period, 168);

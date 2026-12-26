@@ -483,6 +483,7 @@ test('categorical unknown, partial and pre-data intervals stay distinct in every
       assert.equal(unknown.path, ''); assert.deepEqual(unknown.stateMarkers, []);
       assert.deepEqual(unknown.qualityPaths.map(p => p.kind), ['unknown']);
       assert.match(unknown.labelAt(0), /0 Werte.*letzter Wert unbekannt/);
+      assert.doesNotMatch(unknown.labelAt(0, true), /\d+ s\b/, 'No bucket-wide coverage attributed to an unknown flag');
       b.buckets[0].samples = 0; b.buckets[0].metrics = metrics(0); b.buckets[0].coverage_seconds = 0;
       const empty = summary(b, field);
       assert.equal(empty.labelAt(0), null); assert.equal(empty.path, '');

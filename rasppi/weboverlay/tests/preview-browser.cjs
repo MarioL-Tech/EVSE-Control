@@ -65,6 +65,15 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
       await page.setViewportSize({width,height:1000}); await page.emulateMedia({colorScheme});
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.locator('#preview').screenshot({ path: '/artifacts/preview-' + width + '.png', animations: 'disabled' });
+      // The fixed dock can cross a stitched full-section screenshot. Also
+      // check the actual viewport after scrolling to the calculation.
+      await field('results').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      assert(await field('results').evaluate(el => {
+        const box = el.getBoundingClientRect(), nav = document.querySelector('.sidebar nav');
+        const bottom = getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;
+        return box.top >= 0 && box.bottom <= bottom && box.height > 0;
+      }), 'All calculation rows visible above navigation at ' + width);
+      await page.screenshot({ path: '/artifacts/preview-results-' + width + '.png', animations: 'disabled' });
     }
     // Neither an offline report nor a clock error may wait for the other
     // source's 3 s timeout. The previous pair would still be fresh for 8 s.

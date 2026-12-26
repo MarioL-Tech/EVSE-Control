@@ -171,7 +171,7 @@
           const mean = isMean ? stat.mean : typeof stat.last === 'boolean' ? Number(stat.last) : stat.last;
           const format = v => v === null ? 'unbekannt' : CODES.includes(field) ? String(v) : valueFormat.format(v / m.divisor);
           const unit = mean === null ? '' : group.boolean ? mean ? ' (Ja)' : ' (Nein)' : ` ${group.unit}`;
-          labels.set(index, `${stat.count} Werte; Min ${format(stat.min)}, Max ${format(stat.max)}, ${isMean ? 'Stichprobenmittel' : 'letzter Wert'} ${format(mean)}${unit}; belegte Dauer ${bin.coverage_seconds} s${stat.mixed ? ', gemischt' : ''}${bin.has_gap || !bin.complete || stat.nulls > 0 ? ', Lücken / unvollständig' : ''}`);
+          labels.set(index, `${stat.count} Werte; Min ${format(stat.min)}, Max ${format(stat.max)}, ${isMean ? 'Stichprobenmittel' : 'letzter Wert'} ${format(mean)}${unit}${stat.mixed ? ', gemischt' : ''}${bin.has_gap || !bin.complete || stat.nulls > 0 ? ', Lücken / unvollständig' : ''}`);
         }
         return `${m.label}${sharedTime ? '' : ` · ${prepared.labels.get(index)}`}: ${labels.get(index)}`;
       };

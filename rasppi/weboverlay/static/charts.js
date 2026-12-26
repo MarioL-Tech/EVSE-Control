@@ -675,7 +675,9 @@
           describe(row, i) {
             if (archived) {
               if (!row.samples) return 'Intervall ohne Messwerte';
-              return (plot.stateObservations ? 'Letzte beobachtete Intervallwerte\n' : '') +
+              // Coverage belongs to the stream, not to an individual field.
+              return `Wallbox-Daten: ${row.coverage_seconds} s erfasst (nicht je Messwert)\n` +
+                (plot.stateObservations ? 'Letzte beobachtete Intervallwerte\n' : '') +
                 plot.paths.map(s => s.labelAt(i, true)).join('\n');
             }
             return plot.metrics.map(m => {
