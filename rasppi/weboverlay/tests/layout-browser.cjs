@@ -465,24 +465,24 @@ async function skipLinkState(page, visible) {
       } finally { await context.close(); }
     }
     // Actual keyboard and pointer input; no focus/CSS injection or screenshot masking.
-    // The isolated HTTP Stop fixture never reaches MQTT or hardware.
+    // The isolated HTTP controls never reach MQTT or hardware.
     for (const width of [320, 390, 1440]) for (const scheme of ['light', 'dark']) {
-      const run = await setup(browser, { viewport: { width, height: 844 }, colorScheme: scheme });
+      const run = await setup(browser, { viewport: { width, height: 844 }, colorScheme: scheme,
+        hasTouch: width < 768, serviceWorkers: 'block' });
       const { page, context } = run;
-      let stops = 0;
+      const payloads = [];
       const inspection = { schema_version: 1, status: 'ok', minimum_ma: 6000, software_max_ma: 32000,
         id: 'a'.repeat(32), operation: 'inspect', reason: 'read_only_inspection', session: 'b'.repeat(32),
         lease: 'c'.repeat(32), fresh_for_seconds: 8, read_only: true, hardware_max_ma: 16000,
         installation_max_ma: 16000, effective_max_ma: 16000, firmware_raw: 123, write: null, preparation: null };
       await context.route('**/api/wallbox-control', route => {
         const post = route.request().method() === 'POST';
-        if (post) {
-          assert.deepEqual(route.request().postDataJSON(), { operation: 'stop', current_ma: 0 });
-          stops++;
-        }
+        const payload = post ? route.request().postDataJSON() : null;
+        if (post) payloads.push(payload);
+        const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
         return route.fulfill({ json: { status: 'ok', csrf: 'fixture-csrf', inspection, command_sent: post,
-          command: post ? { ...inspection, operation: 'stop', write: {
-            status: 'acknowledged', attempted: true, acknowledged: true } } : null } });
+          command: post ? { ...inspection, operation: payload.operation, write: ack,
+            preparation: payload.operation === 'start' ? ack : null } : null } });
       });
       try {
         await page.goto(new URL('/', base).href); await live(page);
@@ -508,7 +508,8 @@ async function skipLinkState(page, visible) {
         }), 'Original Stop remains reachable at page end');
         await page.locator('#control-stop').click();
         await page.waitForFunction(() => document.getElementById('control-result').textContent.includes('Protokoll-ACK'));
-        assert.equal(stops, 1, 'Exactly one synthetic Stop');
+        const expected = [{ operation: 'stop', current_ma: 0 }];
+        assert.deepEqual(payloads, expected, 'Exactly one synthetic Stop');
         assert(await page.locator('#control-result').evaluate(el => {
           const r = el.getBoundingClientRect();
           return r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + 8, r.y + 8) === el;
@@ -524,6 +525,26 @@ async function skipLinkState(page, visible) {
         await skipLinkState(page, false);
         await page.screenshot({ path: `/artifacts/skip-after-stop-${scheme}-${width}.png`, fullPage: true });
         await skipLinkState(page, false);
+        // Verify native activation (not DOM dispatch) at the original viewport.
+        const ready = () => page.waitForFunction(() => !document.getElementById('control-start').disabled);
+        await ready();
+        await page.locator('#control-current').fill('9');
+        for (const input of width < 768 ? ['touch'] : ['mouse', 'keyboard']) {
+          for (const [id, operation, label] of [['apply', 'set_current', 'Stromvorgabe'],
+            ['start', 'start', 'Start'], ['stop', 'stop', 'Stop']]) {
+            const button = page.locator('#control-' + id);
+            if (id !== 'stop') await button.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            if (input === 'touch') await button.tap();
+            else if (input === 'keyboard') await button.press('Enter');
+            else await button.click();
+            await page.waitForFunction(name => document.getElementById('control-result').textContent
+              .includes(name + ': Protokoll-ACK'), label);
+            await ready();
+            expected.push({ operation, current_ma: id === 'stop' ? 0 : 9000 });
+            assert.deepEqual(payloads, expected, `${width} ${scheme} ${input} ${id}`);
+          }
+          console.log('Control targets:', width, scheme, input, 'apply/start/stop');
+        }
         // Also exercise an explicitly expanded layout viewport, independent of
         // which Chrome version implements fullPage via resize versus captureBeyondViewport.
         const height = await page.evaluate(() => document.documentElement.scrollHeight);

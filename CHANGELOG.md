@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 00:46 (Europe/Vienna)
+
+- Die isolierte Layoutprüfung betätigt Übernehmen, Start und Stop zusätzlich per Touch, Maus und Tastatur und vergleicht jeden simulierten HTTP-Auftrag mit dem erwarteten Wert.
+
 ## 2026-12-27 00:44 (Europe/Vienna)
 
 - Die drei Cockpit-Studien sind unabhängig als Auswahlvorlage bestätigt. Bei HTTP 200 unterscheidet die Übersicht nun fehlende Bediensitzung, ausgelasteten Reader und fehlgeschlagene Wallbox-Abfrage. Zugriffsschutz unverändert, PWA v50.
