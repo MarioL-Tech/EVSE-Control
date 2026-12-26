@@ -190,6 +190,9 @@
   svg.setAttribute('viewBox', '0 0 500 225'); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Haus-Netzleistung in kW: Bezug positiv, Einspeisung negativ');
   svg.setAttribute('aria-describedby', description.id);
+  const inspect = root.OverlayCharts.bindInspection(figure, svg, 'chart-house', svg.getAttribute('aria-label'));
+  const powerFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 6 });
+  const powerLabel = watts => watts === null ? 'unbekannt' : `${powerFormat.format(watts / 1000)} kW`;
   // Page-local preference only. Never persist measurements or alter wallbox preferences.
   checkbox.checked = true;
   function draw(now = Date.now()) {
@@ -227,7 +230,7 @@
       complete: snapshot ? snapshot.complete && (!archive || Object.values(snapshot.progress).every(Boolean)) : false,
       hasSnapshot: !!snapshot, checked: checkbox.checked });
     svg.replaceChildren();
-    if (svg.hidden) return;
+    if (svg.hidden) { inspect(null); return; }
     svg.append(node('path', { d: `M${geometry.left},${geometry.top}V${geometry.bottom}H${geometry.right}`, fill: 'none', stroke: 'currentColor', 'stroke-opacity': '.3' }));
     // Reference only, never a measurement or a bridge across missing values.
     // Keep it behind the curve and neutral in both themes.
@@ -244,15 +247,25 @@
     const markerPath = plot.markers.map(p => `M${Number(p.x) - 2},${p.y}a2,2 0 1,0 4,0a2,2 0 1,0 -4,0`).join('');
     svg.append(node('path', { d: markerPath, class: 'chart-dot series-0', 'data-house-markers': '' }));
     const fmt = n => new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 3 }).format(n);
-    svg.append(node('text', { x: 2, y: geometry.top + 4, class: 'chart-axis' }, `${fmt(plot.hi)} kW`),
-      node('text', { x: 2, y: geometry.bottom, class: 'chart-axis' }, fmt(plot.lo)));
-    const time = t => archive && matches && root.OverlayCalendar?.axisLabel
-      ? root.OverlayCalendar.axisLabel(t, batch.selection.period, batch.range.timezone, true)
-      : new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(t);
+    // On a single-sign plot, zero can be only a few pixels from an extreme.
+    for (const [value, y] of [[plot.hi, geometry.top], [plot.lo, geometry.bottom]]) {
+      if (Math.abs(plot.zeroY - y) >= 18)
+        svg.append(node('text', { x: geometry.left - 8, y: y + 4, 'text-anchor': 'end', class: 'chart-axis' }, fmt(value)));
+    }
     const first = archive && matches ? timestamp(batch.range.from) : now - ([1, 5, 15].includes(minutes) ? minutes : 5) * 60000;
     const last = archive && matches ? timestamp(batch.range.to) : now;
-    svg.append(node('text', { x: geometry.left, y: height - 10, class: 'chart-axis' }, time(first)),
-      node('text', { x: geometry.right, y: height - 10, 'text-anchor': 'end', class: 'chart-axis' }, time(last)));
+    for (const tick of root.OverlayCharts.timeTicks(first, last, geometry, batch))
+      svg.append(node('text', { x: tick.x, y: height - 10, 'text-anchor': tick.anchor, class: 'chart-axis chart-time' }, tick.text));
+    const cursor = node('line', { y1: geometry.top, y2: geometry.bottom, class: 'plot-cursor' });
+    svg.append(cursor);
+    inspect({ start: first, end: last, geometry, cursor, archive: batch, rows: batch?.buckets || points,
+      describe(row) {
+        if (!batch) return `Netzleistung: ${powerLabel(row.power_w)}`;
+        if (!row.samples) return 'Intervall ohne Messwerte';
+        const m = row.metrics.power_w;
+        return `Stichprobenmittel: ${powerLabel(m.mean)} · ${m.count} Werte\nMin ${powerLabel(m.min)} · Max ${powerLabel(m.max)}` +
+          ` · belegte Dauer ${row.coverage_seconds} s${m.nulls || row.has_gap || !row.complete ? ', Lücken / unvollständig' : ''}`;
+      } });
   }
   api.observe = view => {
     const revision = history.revision;

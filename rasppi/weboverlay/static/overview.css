@@ -1,0 +1,70 @@
+/* Overview: two independent measured paths, never a calculated PV source. */
+.page-header {
+  position: sticky; top: 0; z-index: 4; background: var(--bg);
+  padding-block: 10px; align-items: center; gap: 8px 14px;
+}
+.page-header h1 { margin-right: auto; }
+#control-stop { min-width: 5rem; min-height: 48px; font-weight: 700; }
+#control-stop:enabled { color: white; background: #b31f39; border-color: #b31f39; }
+#control-stop:enabled:hover { background: #94182c; }
+#control-stop:disabled { color: var(--muted); border-style: dashed; }
+main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
+.dashboard { display: grid; gap: 18px; align-items: start; }
+.dashboard > * { min-width: 0; }
+.dashboard .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dashboard .power-card, .dashboard .vehicle-card { grid-column: 1 / -1; }
+.dashboard .summary-card { min-height: 0; overflow-wrap: anywhere; }
+.dashboard .summary-card .card-top { flex-wrap: wrap; }
+.dashboard .power-card { background: var(--accent-soft); border: none; padding: clamp(16px, 2vw, 32px); }
+.power-card .card-top .eyebrow { font-size: .85rem; }
+.dashboard .power-card .hero-value { font-size: clamp(2.4rem, 5vw, 4.5rem); color: var(--accent); }
+.dashboard .power-card .metric-icon { color: var(--accent); background: var(--surface); }
+.dashboard .vehicle-card { border-left: 5px solid var(--border); }
+.dashboard .vehicle-card[data-charging] { border-left-color: var(--accent); }
+.dashboard .vehicle-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem),1fr)); }
+.dashboard .vehicle-facts dt { font-size: .82rem; }
+.paths { display: grid; gap: 10px; }
+.paths div { display: grid; align-items: center; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; }
+.paths span:last-child { text-align: right; }
+.paths i { position: relative; border-top: 2px dashed var(--muted); opacity: .45; }
+.paths :is([data-flow=import],[data-flow=export],.car-path[data-flow]) i {
+  border-top: 2px solid var(--accent); opacity: 1;
+}
+.paths .grid-path[data-flow=export] i { transform: rotate(180deg); }
+.paths i::after, .paths i::before { position: absolute; top: -1px; color: var(--accent); }
+.paths :is([data-flow=import],[data-flow=export],.car-path[data-flow]) i::after {
+  content: ""; right: 0; width: 9px; height: 9px; border: solid currentColor; border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paths :is([data-flow=import],[data-flow=export],.car-path[data-flow]) i::before {
+    content: ""; background: currentColor; width: 8px; height: 8px; border-radius: 50%;
+    transform: translate(-50%,-50%); animation: travel 2.4s linear infinite;
+  }
+}
+@keyframes travel { from { left: 3%; } to { left: 94%; } }
+.dashboard .wallbox-controls { display: block; margin-top: 0; }
+.dashboard .esp32-panel { margin-top: 18px; }
+.dashboard .control-editor { grid-template-columns: minmax(0,1fr); }
+.dashboard .control-actions { grid-column: 1; grid-row: auto; display: flex; }
+.dashboard .control-actions button { flex: 1 1 8rem; padding-inline: 8px; overflow-wrap: anywhere; }
+.dashboard .control-mode-options { gap: 6px; }
+.dashboard .control-mode-options label { padding: 10px; box-shadow: none; min-height: 80px; font-size: .86rem; }
+#automation-status:not(:empty), #reg-history:not(:empty) { padding: 12px; background: var(--blue-soft); border-radius: 10px; }
+#reg-history { margin-top: 14px; color: var(--muted); }
+#regulation .control-facts > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
+#regulation :is(dt,dd) { font-size: .9rem; margin: 0; }
+#reg-delay { margin-top: 10px; }
+@media (min-width: 1201px) {
+  .dashboard { grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); }
+}
+@media (max-width: 480px) {
+  .page-header h1 { font-size: 1.25rem; }
+  .page-header h1::before { display: none; }
+  .page-header #status { order: 2; }
+  .page-header { gap: 6px; }
+}
+@media (max-height: 440px) {
+  .page-header { position: static; }
+  main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 1rem; }
+}

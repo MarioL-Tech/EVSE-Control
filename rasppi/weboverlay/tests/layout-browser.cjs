@@ -8,14 +8,14 @@ const titles = { '/': 'Übersicht', '/diagramme': 'Diagramme', '/diagnose': 'Dia
 const electrical = ['power', 'energy', 'limit', 'current-0', 'current-1', 'current-2', 'voltage-0', 'voltage-1', 'voltage-2'];
 const diagnostic = ['plugged', 'charging', 'below', 'wallbox-error', 'charging-state', 'charging-raw', 'lock'];
 const palettes = {
-  dark: { bg: '#0c151c', surface: '#121f28', 'surface-top': '#192934', border: '#2b404c',
-    text: '#eef5f8', muted: '#adc0ca', accent: '#61d9b8', 'on-accent': '#062b22',
-    blue: '#8bc7ec', 'blue-soft': '#1b3341', 'power-top': '#173c50',
-    'power-bg': '#10232e', 'power-text': '#d0f1fc' },
-  light: { bg: '#f3f6f8', surface: '#ffffff', 'surface-top': '#ffffff', border: '#d7e1e8',
-    text: '#172a38', muted: '#526979', accent: '#087c68', 'on-accent': '#ffffff',
-    blue: '#176f9d', 'blue-soft': '#e7f1f7', 'power-top': '#d9edf7',
-    'power-bg': '#eaf5fa', 'power-text': '#123b54' }
+  dark: { bg: '#0c1a21', surface: '#142831', 'surface-top': '#19313a', border: '#334952',
+    text: '#edfaf9', muted: '#abc1c6', accent: '#76e5cf', 'on-accent': '#0c1a21',
+    blue: '#8bc7ec', 'blue-soft': '#1b3646', 'power-top': '#183f40',
+    'power-bg': '#143438', 'power-text': '#edfaf9' },
+  light: { bg: '#edf3f2', surface: '#ffffff', 'surface-top': '#ffffff', border: '#cfdddc',
+    text: '#102d38', muted: '#506871', accent: '#006e69', 'on-accent': '#ffffff',
+    blue: '#16638e', 'blue-soft': '#e3f0f7', 'power-top': '#d5f3eb',
+    'power-bg': '#e4f7f2', 'power-text': '#102d38' }
 };
 
 async function compactTheme(page, scheme) {
@@ -94,10 +94,12 @@ async function layoutFreeze(page, width, route) {
     // auto-fit reports collapsed empty tracks as 0px; they are not visible columns.
     const columns = grid => grid.gridTemplateColumns.trim().split(/\s+/)
       .filter(track => parseFloat(track) > 0).length;
-    assert.equal(columns(layout.overview), width > 1200 ? 4 : 2, 'Four/two summary columns');
+    assert.equal(columns(layout.overview), 2, 'Full-width measured power above paired facts');
+    const panels = await page.locator('.dashboard > section').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+    assert(width > 1200 ? panels[0].right < panels[1].left : panels[0].bottom < panels[1].top, 'Controls never overlap measurements');
     assert.equal(layout.overview.gap, width > 480 ? '16px' : '10px');
-    assert.equal(layout.summary.minHeight, width > 480 ? '150px' : '0px');
-    if (width <= 480) {
+    assert.equal(layout.summary.minHeight, '0px');
+    {
       const [power, vehicle, energy, limit] = await page.locator('.summary-card').evaluateAll(cards => cards.map(card => {
         const { left, right, top, bottom } = card.getBoundingClientRect(); return { left, right, top, bottom };
       }));
@@ -499,6 +501,11 @@ async function skipLinkState(page, visible) {
         await page.keyboard.press('Tab');
         assert(await page.locator('#main-content').evaluate(el => el.contains(document.activeElement)),
           'Tab after skip activation continues inside main, bypassing navigation');
+        await page.evaluate(() => scrollTo({top: document.body.scrollHeight, behavior:'instant'}));
+        assert(await page.locator('#control-stop').evaluate(button => {
+          const r = button.getBoundingClientRect();
+          return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button;
+        }), 'Original Stop remains reachable at page end');
         await page.locator('#control-stop').click();
         await page.waitForFunction(() => document.getElementById('control-result').textContent.includes('Protokoll-ACK'));
         assert.equal(stops, 1, 'Exactly one synthetic Stop');

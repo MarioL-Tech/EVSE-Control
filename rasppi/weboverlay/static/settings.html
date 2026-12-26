@@ -17,6 +17,7 @@
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/shell.css">
   <link rel="stylesheet" href="/static/settings.css">
 </head>
 <body>
@@ -42,11 +43,12 @@
       <div class="settings-placeholder">
         <details open class="card setting-category">
           <summary><h2 id="charging-heading">Ladeprofile</h2></summary>
-          <p class="section-intro">Speichern aktiviert keinen Modus. Die Auswahl erfolgt auf der Übersicht.</p>
-          <p id="charging-status" role="status">Lade Einstellungen …</p>
+          <p class="section-intro">Hier bearbeitest du Vorlagen. Leere Felder bleiben offen. Den Modus wählst du separat auf der Übersicht.</p>
           <form id="charging-form" autocomplete="off">
             <fieldset id="charging-fields" disabled><legend class="sr-only">Moduskonfiguration</legend></fieldset>
-            <div class="settings-actions"><button id="charging-save" type="submit" disabled>Regeln speichern</button>
+            <p id="charging-save-note">Speichern aktiviert keinen Modus. Alle Profile werden zusammen gespeichert.</p>
+            <p id="charging-status" role="status">Lade Einstellungen …</p>
+            <div class="settings-actions"><button id="charging-save" type="submit" aria-describedby="charging-save-note charging-status" disabled>Regeln speichern</button>
               <button id="charging-reload" type="button" disabled>Neu laden</button></div>
           </form>
           <section id="preview" aria-labelledby="preview-heading">

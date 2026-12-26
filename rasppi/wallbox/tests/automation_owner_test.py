@@ -17,6 +17,8 @@ import uuid
 from mqtt_test import Broker
 from write_test import Parser, check, framed, pair, read_response
 
+DECISION_PREFIX = "6576736564656331"
+
 
 def wait(predicate, message, seconds=7):
     deadline = time.monotonic() + seconds
@@ -235,7 +237,8 @@ class Fixture:
             self.errors.append(str(error))
 
     def command(self, operation="inspect", current=0, queue_at=None, identity=None):
-        identity = identity or uuid.uuid4().hex
+        if identity is None:
+            identity = DECISION_PREFIX + os.urandom(8).hex() if operation == "inspect" else uuid.uuid4().hex
         passive = operation in ("inspect", "diagnose")
         session = "-" if passive else self.reply["session"]
         lease = "-" if passive else self.reply["lease"]
@@ -259,7 +262,8 @@ class Fixture:
             check(sub.returncode == 0, "no correlated owner reply: " + error)
             reply = json.loads(output)
             if reply.get("automation") is not None:
-                check(("decision" in reply["automation"]) == (operation == "inspect"), "inspect-only observation")
+                observe = operation == "inspect" and identity.startswith(DECISION_PREFIX)
+                check(("decision" in reply["automation"]) == observe, "observation without opt-in or missing field")
             if operation != "diagnose":
                 self.reply = reply
             return reply
@@ -408,6 +412,11 @@ def run(binary, directory):
         replay = f.command(identity=original["id"])
         check(replay["lease"] == original["lease"] and replay["automation"]["decision"] is None,
               "duplicate Inspect renewed observation or lease")
+        legacy = f.command(identity=uuid.uuid4().hex)
+        check(set(legacy["automation"]) == {"schema_version", "guard", "requested_mode", "activation_id",
+                                           "config_revision", "state", "plan", "house"},
+              "legacy web client rejects extra automation keys during charging")
+        check(f.command(identity=legacy["id"]) == legacy, "classic Inspect replay changed")
         d = f.command("diagnose")["diagnostics"]
         check(d["requested_ma"] == 6000 and d["source"] == "automation" and d["acknowledged"] is True
               and d["age_s"] >= 10, "automatic Start preparation missing or timestamp refreshed")
@@ -596,7 +605,8 @@ def slow_cap(binary, directory):
         check(invalid["status"] == "ok" and invalid["hardware_max_ma"] == 0, "invalid cap not exercised")
         check(invalid["automation"]["decision"] is None, "expired poll or invalid cap kept decision")
         wait(lambda: any(t > start and r == stop for t, r in f.writes), "cap refresh starved protective Stop")
-        check(f.command(queue_at=f.gate_poll.set)["status"] == "ok", "optional cap starved manual pre-Stop Inspect")
+        check(f.command(queue_at=f.gate_poll.set, identity=uuid.uuid4().hex)["status"] == "ok",
+              "optional cap starved classic pre-Stop Inspect")
         check(f.command("stop")["status"] == "acknowledged", "manual Stop lost after Inspect")
         check([r for t, r in f.writes if t > start] == [stop, stop], "unexpected slow-cap writes")
         check(sum(t > start and a == 0x4004 for t, a in f.reads) == 2,

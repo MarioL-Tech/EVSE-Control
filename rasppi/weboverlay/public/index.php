@@ -29,6 +29,9 @@ $assets['preview.js'] = 'text/javascript';
 $assets['charging-settings.js'] = 'text/javascript';
 $assets['settings-ui.js'] = 'text/javascript';
 $assets['settings.css'] = 'text/css';
+foreach (['shell.css', 'overview.css', 'plots.css', 'diagnostics.css'] as $stylesheet) {
+    $assets[$stylesheet] = 'text/css';
+}
 $assets['esp32.js'] = 'text/javascript';
 $assets['charging-mode.js'] = 'text/javascript';
 $rootAssets = ['/manifest.webmanifest' => ['manifest.webmanifest', 'application/manifest+json'],

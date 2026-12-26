@@ -144,10 +144,33 @@ test('read-only live inputs: round trip, original deadlines, timestamps, offline
   assert.equal(liveSample(box, null, false, at(0), at(1)).values.power_w, null);
   assert.equal(liveSample(box, meter, true, at(0), at(3)), null);
   assert.equal(liveSample(box, meter, true, at(4), at(5)), null);
-  assert.equal(liveSample({ ...box, fresh_for_seconds: 60 }, { ...meter, fresh_for_seconds: 60 }, true, at(3), at(4), last), null);
+  const renewed = { ...meter, age_seconds: 3, fresh_for_seconds: 60 };
+  const newerBox = { ...box, fresh_for_seconds: 60 };
+  assert.ok(liveSample(newerBox, renewed, true, at(3), at(4)));
+  assert.equal(liveSample(newerBox, renewed, true, at(3), at(4), { house: last.house }), null);
   for (const patch of [{ power_w: null }, { age_seconds: null }, { status: 'offline' }, { read_only: false },
     { fresh_for_seconds: 0 }, { fetched_at: '2026-01-05T12:00:10Z' }, { fetched_at: null }])
     assert.equal(liveSample(box, { ...meter, ...patch }, true, at(0), at(1)), null);
   for (const patch of [{ broker_connected: false }, { status: 'stale' }, { values: null }, { availability: 'offline' }])
     assert.equal(liveSample({ ...box, ...patch }, meter, true, at(0), at(1)), null);
+});
+
+test('HOUSE: microsecond future bound, age at receipt and full RTT debit', () => {
+  const timestamp = '2026-01-05T12:00:00Z';
+  const meta = { schema_version: 1, status: 'live', read_only: true, fresh_for_seconds: 10, age_seconds: 0 };
+  const box = { ...meta, timestamp, last_success_at: timestamp, broker_connected: true, availability: 'online',
+    values: { error_code: 0, voltage_v: [230, 231, 232], active_power_w: 0 } };
+  const sample = (patch, wall = 1, mono = wall) => liveSample(box, { ...meta, fetched_at: timestamp, power_w: 0, ...patch },
+    true, { now: 0, utc: start }, { now: mono, utc: start + wall });
+  assert.ok(sample({ fetched_at: '2026-01-05T12:00:01.250000Z' }));
+  assert.equal(sample({ fetched_at: '2026-01-05T12:00:01.250001Z' }), null);
+  assert.ok(sample({}, 2));
+  assert.equal(sample({}, 2.001), null);
+  assert.ok(sample({ age_seconds: 3 }));
+  assert.equal(sample({ age_seconds: 3.001 }), null);
+  assert.equal(sample({ fresh_for_seconds: 120.0001 }), null);
+  assert.equal(sample({ age_seconds: 2, fresh_for_seconds: 1 }, 0.5, 1), null);
+  assert.equal(sample({ age_seconds: 2, fresh_for_seconds: 1 }, 1, 0.5), null);
+  assert.equal(sample({ age_seconds: 1 }, 1, 1.5).house.now, 10);
+  assert.equal(sample({ age_seconds: 1 }, 1.5, 1).house.now, 9.5);
 });

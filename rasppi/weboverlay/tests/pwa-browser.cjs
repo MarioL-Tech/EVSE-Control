@@ -190,7 +190,7 @@ async function networkPhase(request, confirmed) {
     assert.equal(swHeaders.allowed, '/'); assert.equal(swHeaders.cache, 'no-store');
     let entries = await cacheEntries(page);
     assert.deepEqual(entries[CACHE_NAME], [...STATIC_PATHS].sort());
-    for (const path of ['/static/settings-ui.js', '/static/settings.css']) assert(entries[CACHE_NAME].includes(path), path);
+    for (const path of ['/static/settings-ui.js', '/static/settings.css', '/static/shell.css', '/static/overview.css', '/static/plots.css', '/static/diagnostics.css']) assert(entries[CACHE_NAME].includes(path), path);
     assert(!entries[CACHE_NAME].includes('/diagnose'), 'Diagnostic page must not be in the shell');
     // Verify the installed bytes, not just an allowlist of cache keys: a 200
     // fallback document or stale asset must not masquerade as a valid shell.

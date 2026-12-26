@@ -65,6 +65,12 @@ const origin = 'http://127.0.0.1:8080';
         assert.equal(await page.locator('#grid-power').innerText(),
           state==='fehlt'?'—':state==='pause'?'-1,38 kW':'-0,14 kW');
         assert.equal(await page.locator('#grid-direction').innerText(), state==='fehlt'?'Unbekannt':'Einspeisung');
+        assert.equal(await page.locator('.grid-path').getAttribute('data-flow'), state==='fehlt'?'':'export');
+        assert.equal(await page.locator('.car-path').evaluate(el=>el.hasAttribute('data-flow')), ['laden','fehler'].includes(state));
+        assert.equal(await page.locator('.brand-logo').getAttribute('src'), '/static/icon.svg');
+        await page.emulateMedia({reducedMotion:'reduce'});
+        assert(await page.locator('.paths i').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el,'::before').animationName==='none')));
+        await page.emulateMedia({reducedMotion:'no-preference'});
         await page.waitForFunction(expected => document.querySelector('#control-mode-'+expected).checked,
           state==='fehler'?'manual':'pv');
         if (state==='laden' || state==='pause') await page.locator('#regulation').waitFor();

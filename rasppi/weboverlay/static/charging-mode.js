@@ -152,11 +152,13 @@
     const setupLink = doc.getElementById('automation-setup-link');
     const profileLink = doc.getElementById('automation-profile-link');
     const panel = doc.getElementById('regulation');
+    const history = doc.getElementById('reg-history');
     let sampleStart = null, expiryTimer;
     function hideDecision() {
       if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
       expiryTimer = undefined;
       if (panel) panel.hidden = true;
+      if (history) { history.hidden = true; history.textContent = ''; }
       sampleStart = null;
     }
     // Display only an actual inspect observation. Charge the whole HTTP
@@ -168,8 +170,24 @@
           (d.budget_w !== null && observed.house !== 'ok')) return hideDecision();
       const wall = Date.now() - sampleStart.wall, mono = win.performance.now() - sampleStart.mono;
       const age = Math.max(wall, mono);
-      if (!(wall >= 0 && mono >= 0 && age < d.valid_for_ms)) return hideDecision();
+      if (!(wall >= 0 && mono >= 0 && Math.abs(wall - mono) < 1000 && age < 15000)) return hideDecision();
       const watts = value => value === null ? 'Ohne PV-Grenze' : value.toLocaleString('de-DE') + ' W';
+      // Inspect also mints a lease. Never increase its frequency to animate a
+      // countdown. After expiry keep only a dated, non-live observation.
+      if (history) history.hidden = true;
+      if (age >= d.valid_for_ms) {
+        panel.hidden = true;
+        if (!history) return hideDecision();
+        const time = new Date(sampleStart.wall).toLocaleTimeString('de-DE');
+        const target = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
+        history.textContent = 'Nicht mehr aktuell · Abfrage ' + time + ': Ziel ' + target +
+          (d.budget_w === null ? ' ohne PV-Grenze.' : ', Budget ' + watts(d.budget_w) +
+            ', erlaubter Netzbezug ' + watts(d.max_import_w) + '.') + ' Keine Ladebestätigung.';
+        history.hidden = false;
+        if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
+        expiryTimer = win.setTimeout(hideDecision, Math.ceil(15000 - age));
+        return;
+      }
       doc.getElementById('reg-budget').textContent = watts(d.budget_w);
       doc.getElementById('reg-import').textContent = watts(d.max_import_w);
       doc.getElementById('reg-target').textContent = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
@@ -357,6 +375,7 @@
       // Refresh after a rejected selection must not immediately erase its
       // actionable feedback. New reader epochs supersede old setup messages.
       if (!uncertain && !active && next && (next.guard !== observed?.guard || next.activation_id !== observed?.activation_id || next.plan !== observed?.plan)) notice('');
+      hideDecision();
       observed = next;
       sampleStart = event.detail?.started;
       if (!next || !desired || next.guard !== desired.activation.guard || next.activation_id === desired.activation.id ||

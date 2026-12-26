@@ -806,6 +806,10 @@ nächsten Reglerauswertung, Quellgrenze oder Frist. Die Momentaufnahme ist
 an die vorhandene Bedienprüfung gekoppelt, nicht an einen neuen Abfragetakt.
 Der Browser zieht die Anfragedauer ab. Weder ein abgelaufener Countdown noch
 ein ACK hebt eine Sperre auf. Der Schreibkern bleibt unverändert.
+Nur Anzeige-Inspects mit [Präfix](docs/mqtt-protocol.md) fordern das Feld an.
+Nach Ablauf verschwindet die Liveansicht samt Countdown. Bis höchstens 15 s
+ab Abfrage bleibt eine ausdrücklich nicht mehr aktuelle, datierte Momentaufnahme
+ohne Restzeit. Eine neue Beobachtung ersetzt sie, auch bei fehlenden Werten.
 
 ### Änderungs-/Prüfledger
 

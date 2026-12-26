@@ -124,15 +124,22 @@
 
   // Both APIs give a remaining lifetime, not a TTL starting on receipt.
   // Keep the first deadline for repeated samples, even across a failed poll.
-  function deadline(data, timestamp, sent, received, last) {
-    const stamp = Date.parse(timestamp) / 1000;
+  function deadline(data, timestamp, sent, received, last, house = false) {
+    // Date.parse truncates HOUSE microseconds, including at the +250 ms boundary.
+    if (typeof timestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(timestamp) ||
+        (house && !timestamp.endsWith('Z'))) return null;
+    const seconds = timestamp.slice(0, 19), base = Date.parse(seconds + 'Z');
+    if (!Number.isFinite(base) || new Date(base).toISOString().slice(0, 19) !== seconds) return null;
+    const stamp = base / 1000 + Number(timestamp.match(/\.\d+/)?.[0] ?? 0);
     const age = data?.age_seconds, remaining = data?.fresh_for_seconds;
     if (data?.schema_version !== 1 || data.read_only !== true || data.status !== 'live' ||
-        typeof timestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$/.test(timestamp) ||
-        !Number.isFinite(stamp) || new Date(Date.parse(timestamp)).toISOString().slice(0, 19) !== timestamp.slice(0, 19) ||
-        stamp > received.utc + 5 || !Number.isFinite(age) || age < 0 || !Number.isFinite(remaining) || remaining <= 0 ||
+        stamp > received.utc + (house ? 0.25 : 5) || !Number.isFinite(age) || age < 0 || !Number.isFinite(remaining) || remaining <= 0 ||
         age + remaining < 2.999 || age + remaining > 120.001 || !coherent(sent, received) ||
         (last && stamp < last.stamp)) return null;
+    // Like automation_http::meter, check age at receipt, without adding RTT
+    // to the tolerance. Deduct the full round trip from the reported lifetime.
+    if (house && (stamp < 0 || age > 120 || remaining > 120 || received.utc - stamp > 120 ||
+        Math.abs(received.utc - stamp - age) > 2)) return null;
     const elapsed = Math.max(received.now - sent.now, received.utc - sent.utc);
     const life = Math.min(remaining - elapsed, stamp + age + remaining - received.utc);
     if (elapsed >= 3 || life <= 0) return null;
@@ -147,7 +154,7 @@
     if (!box || state.broker_connected !== true || state.availability !== 'online' || state.last_success_at !== state.timestamp ||
         v?.error_code !== 0 || !Array.isArray(v.voltage_v) || v.voltage_v.length !== 3 ||
         !v.voltage_v.every(n => Number.isFinite(n) && n >= 0) || !range(v.active_power_w, 0, 4294967295)) return null;
-    const house = needsHouse ? deadline(meter, meter?.fetched_at, sent, received, last.house) : null;
+    const house = needsHouse ? deadline(meter, meter?.fetched_at, sent, received, last.house, true) : null;
     if (needsHouse && (!house || !Number.isFinite(meter.power_w))) return null;
     return { box, house, values: { voltage_v: v.voltage_v, active_power_w: v.active_power_w,
       power_w: needsHouse ? meter.power_w : null } };

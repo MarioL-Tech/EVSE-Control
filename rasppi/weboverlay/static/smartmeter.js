@@ -95,6 +95,12 @@
       if (element && element.textContent !== value) element.textContent = value;
     }
     const badge = document.getElementById('grid-status');
+    const path = document.querySelector('.grid-path');
+    if (path) {
+      const direction = view.status !== 'live' || !finite(view.power_w) || !view.power_w
+        ? '' : view.power_w > 0 ? 'import' : 'export';
+      if (path.dataset.flow !== direction) path.dataset.flow = direction;
+    }
     const tone = view.status === 'live' ? 'good' : ['disabled', 'waiting'].includes(view.status) ? 'muted' : 'warning';
     if (badge && badge.dataset.tone !== tone) badge.dataset.tone = tone;
   }

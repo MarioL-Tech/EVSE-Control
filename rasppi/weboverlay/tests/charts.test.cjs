@@ -3,9 +3,19 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const { METRICS, GROUPS, MAX_POINTS, RETENTION_MS, createHistory, buildPlot,
+const { METRICS, GROUPS, MAX_POINTS, RETENTION_MS, createHistory, buildPlot, observationIndex,
   defaults, normalizePreferences, loadPreferences, savePreferences, editPreferences, readings } = require('../static/charts.js');
 const epoch = Date.parse('2026-10-04T12:00:00Z');
+test('inspection uses half-open real intervals, never evenly spaced indexes or a nearby reading in a long gap', () => {
+  const iso = minutes => new Date(epoch + minutes * 60000).toISOString();
+  const bins = [[0, 3], [3, 63], [90, 92]].map(([from, to]) => ({ from: iso(from), to: iso(to) }));
+  for (const [minute, expected] of [[-1, -1], [1, 0], [3, 1], [62, 1], [63, -1], [80, -1], [91, 2], [92, -1]])
+    assert.equal(observationIndex(bins, epoch + minute * 60000, true), expected);
+  const raw = [{ t: epoch, power_w: null }, { t: epoch + 30000, power_w: 1000 }];
+  assert.equal(observationIndex(raw, epoch, false), 0, 'NULL itself stays selectable');
+  assert.equal(observationIndex(raw, epoch + 15000, false), -1);
+  assert.equal(observationIndex(raw, epoch + 29999, false), 1);
+});
 test('hidden chart mount queues no frames; live pointer movement reads no inspection geometry', () => {
   const nodes = [], listeners = {}, frames = [];
   let geometryReads = 0;

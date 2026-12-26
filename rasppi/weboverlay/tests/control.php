@@ -97,9 +97,20 @@ $diagnose->diagnostics = (object) ['timeout_s' => null, 'effective_ma' => null, 
 check($valid($diagnose));
 $diagnose->automation = $automatic;
 $view = clone $inspect;
+$view->id = ControlMqttTransport::inspectId(true);
+check(preg_match('/\A6576736564656331[0-9a-f]{16}\z/', $view->id) === 1);
+check($view->id !== ControlMqttTransport::inspectId(true));
+$preflight = ControlMqttTransport::inspectId(false);
+check(ControlMqttTransport::validId($preflight) && !str_starts_with($preflight, '6576736564656331'));
+// Even readers predating automation echo the marked ID in a normal v1 result.
+check(ControlMqttTransport::validateResult($encode($view), $view->id, 'inspect')?->lease === $inspect->lease);
 $view->automation = clone $automatic;
-$accept = static fn(object $v): bool => ControlMqttTransport::validateResult($encode($v), $id, $v->operation) !== null;
+$accept = static fn(object $v): bool => ControlMqttTransport::validateResult($encode($v), $v->id, $v->operation) !== null;
 check($accept($view)); // Legacy automation without a decision.
+$classic = clone $view;
+$classic->id = $preflight;
+check($accept($classic));
+check(ControlMqttTransport::validateResult($encode($classic), $view->id, 'inspect') === null);
 $a = $view->automation;
 $a->decision = null;
 check($accept($view));

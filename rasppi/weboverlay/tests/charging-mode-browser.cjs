@@ -15,13 +15,13 @@ const draft = overrides => ({ schema_version: 1, status: 'ok', csrf: H(64), mode
 const control = automation => ({ status: 'ok', csrf: H(64), command_sent: false, command: null, inspection: {
   schema_version: 1, id: H(32), operation: 'inspect', status: 'ok', reason: 'read_only_inspection',
   session: H(32), lease: H(32), fresh_for_seconds: 8, read_only: true, minimum_ma: 6000, software_max_ma: 32000,
-  hardware_max_ma: 32000, installation_max_ma: null, effective_max_ma: null, firmware_raw: null,
+  hardware_max_ma: 32000, installation_max_ma: 16000, effective_max_ma: 16000, firmware_raw: null,
   write: null, preparation: null, ...(automation ? { automation } : {}) } });
 async function dashboardReaderFeedback(browser) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:8080';
   let reader = auto({ requested_mode: 'pv', state: 'adjusting', decision: {
-    budget_w: 6300, max_import_w: 300, target_ma: 9000, remaining_ms: 9000, valid_for_ms: 4000
+    budget_w: 6300, max_import_w: 300, target_ma: 9000, remaining_ms: 9000, valid_for_ms: 2000
   } }), choose = false, failDraft = false, profileStatus, release;
   const gate = new Promise(resolve => { release = resolve; });
   const writes = [];
@@ -55,10 +55,13 @@ async function dashboardReaderFeedback(browser) {
     assert.match(first, /Stromanpassung in ca\./);
     await page.waitForFunction(t => document.querySelector('#reg-delay').textContent !== t, first);
     await page.locator('#regulation').waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#reg-history').innerText(), /Nicht mehr aktuell.*9 A.*6.300 W.*300 W/);
+    assert.doesNotMatch(await page.locator('#reg-history').innerText(), /in ca\./);
     reader = { ...reader, decision: null };
     choose = true; await page.locator('#control-mode-custom').click();
     await region('automation-feedback', /Benutzerdefiniert.*Zeitfenster/);
     await region('automation-status', /Kein frischer Hauswert für PV/);
+    assert(await page.locator('#reg-history').isHidden());
     assert(await page.locator('#control-mode-pv').isChecked());
     for (const [id, fragment] of [['automation-setup-link', 'env-heading'], ['automation-profile-link', 'charging-heading']]) {
       const link = page.locator(`#${id}`); assert(await link.isVisible());

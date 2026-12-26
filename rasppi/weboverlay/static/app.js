@@ -104,6 +104,7 @@
     const readings = !!document.getElementById('status');
     const timing = !!document.getElementById('freshness');
     const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
+    const carPath = document.querySelector?.('.car-path');
     const warning = document.getElementById('wallbox-warning');
     const write = values => {
       for (const [id, value] of Object.entries(values)) {
@@ -122,6 +123,8 @@
         previous.status !== view.status || previous.reason !== view.reason;
       if (changed) {
         if (vehicle) vehicle.toggleAttribute('data-charging', view.status === 'live' && view.values?.charging === true);
+        carPath?.toggleAttribute('data-flow', view.status === 'live' && view.values?.charging === true &&
+          view.values.plugged_in === true && view.values.active_power_w > 0);
         if (readings) {
           write(formatStatic(view));
           tone('status', view.status === 'live' ? 'good' : ['waiting', 'offline'].includes(view.status) ? 'offline' : 'warning');

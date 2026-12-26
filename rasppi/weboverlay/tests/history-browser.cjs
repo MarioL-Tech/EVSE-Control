@@ -7,7 +7,7 @@ const { FIELDS } = require('../static/newcalendar.js');
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, colorScheme: 'dark' });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, colorScheme: 'dark', hasTouch: true });
   // Observe the application's already validated render event on pages without diagnosis fields.
   await page.addInitScript(() => window.addEventListener('evse:state', ({detail}) => {
     window.testView = {status: detail.status, reason: detail.reason, stamp: detail.envelope?.timestamp};
@@ -335,7 +335,7 @@ const { FIELDS } = require('../static/newcalendar.js');
         assert((await page.locator('#chart-error [data-state-last="wallbox-error"]').getAttribute('d')).includes('h4'),
           'Mixed error-code bucket retains a separately marked actual last code');
         assert((await page.locator('#chart-error [data-state-quality="mixed"]').getAttribute('d')).includes('H'));
-        const codeLabels = (await page.locator('#chart-error .chart-axis').allTextContents()).slice(0, -2);
+        const codeLabels = await page.locator('#chart-error .chart-axis:not(.chart-time)').allTextContents();
         assert(codeLabels.every(label => !label.includes(',')), 'Diagnostic codes never have fractional axis labels');
         for (const id of ['flags', 'error', 'state', 'raw', 'lock']) {
           const within = await page.locator(`#chart-${id} svg`).evaluate(svg => {
@@ -347,6 +347,9 @@ const { FIELDS } = require('../static/newcalendar.js');
           assert(within, `${id}: calendar diagnostic axes/quality/last markers are not clipped`);
         }
         await assertIdleArchive('#chart-diagnostics-grid', 5);
+        await page.locator('#chart-flags svg').press('Home');
+        assert.match(await page.locator('#chart-flags-inspection').innerText(), /Lädt tatsächlich: 0 Werte; .*letzter Wert unbekannt/);
+        await page.locator('#chart-flags').screenshot({ path: '/artifacts/diagnostic-null-inspection.png' });
         await page.screenshot({ path: '/artifacts/calendar-diagnostics-week.png', fullPage: true });
         await switchArchive('/diagramme', period, 168);
         await assertIdleArchive('#chart-grid', 4);
@@ -371,6 +374,20 @@ const { FIELDS } = require('../static/newcalendar.js');
         assert(!/[HVZ]/.test(isolated), 'No raw-like ticks, bands or invented samples');
         assert.equal(await page.locator('#chart-power [data-series-marker]').count(), 1, 'Batched small Live-style markers show isolated evidence');
         await page.screenshot({ path: '/artifacts/calendar-hour-gaps-mobile.png', fullPage: true });
+        const plot = page.locator('#chart-power svg');
+        const times = await plot.locator('.chart-time').allTextContents();
+        assert.deepEqual([times[0], times.at(-1)], ['12:00', '13:00'], 'Server range displayed in Vienna time');
+        const position = await plot.evaluate(svg => {
+          const line = svg.querySelector('.chart-gridline').getBoundingClientRect(), box = svg.getBoundingClientRect();
+          return { x: line.left + line.width / 2 - box.left, y: box.height / 2 };
+        });
+        await plot.tap({ position });
+        assert.match(await page.locator('#chart-power-inspection').innerText(), /Intervall ohne Messwerte/);
+        assert.equal(await page.locator('#chart-power .archive-line').getAttribute('d'), isolated);
+        await page.locator('#chart-power').screenshot({ path: '/artifacts/calendar-touch-gap-mobile.png' });
+        await plot.press('Home');
+        assert.match(await page.locator('#chart-power-inspection').innerText(), /30 Werte.*Lücken/);
+        await plot.press('Escape');
         const viewport = page.viewportSize();
         await page.setViewportSize({ width: 1440, height: 1050 });
         await page.evaluate(() => dispatchEvent(new Event('resize')));

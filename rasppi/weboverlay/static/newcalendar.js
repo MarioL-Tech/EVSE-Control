@@ -161,18 +161,19 @@
       const renderPaths = [], runs = [], logical = [], labels = new Map(), stateMarkers = [], quality = new Map();
       const xy = (a, b) => `${a.toFixed(2)},${b.toFixed(2)}`;
       const field = fieldFor(m), isMean = MEANS.includes(field), categorical = FLAGS.includes(field) || CODES.includes(field);
-      const labelAt = index => {
+      const labelAt = (index, sharedTime = false) => {
         const entry = prepared.bins[index];
         if (!entry || !entry.bin.samples) return null;
+        const { bin, from, to } = entry, stat = bin.metrics[field];
+        if (!sharedTime && !prepared.labels.has(index)) prepared.labels.set(index,
+          `${axisLabel(from, 'day', batch.range.timezone)} – ${axisLabel(to, 'day', batch.range.timezone)} · ${batch.range.timezone}`);
         if (!labels.has(index)) {
-          const { bin, from, to } = entry, stat = bin.metrics[field];
-          if (!prepared.labels.has(index)) prepared.labels.set(index,
-            `${axisLabel(from, 'day', batch.range.timezone)} – ${axisLabel(to, 'day', batch.range.timezone)} · ${batch.range.timezone}`);
           const mean = isMean ? stat.mean : typeof stat.last === 'boolean' ? Number(stat.last) : stat.last;
-          const format = v => v === null ? 'unbekannt' : valueFormat.format(v / m.divisor);
-          labels.set(index, `${m.label} · ${prepared.labels.get(index)}: ${stat.count} Werte; Min ${format(stat.min)}, Max ${format(stat.max)}, ${isMean ? 'Stichprobenmittel' : 'letzter Wert'} ${format(mean)} ${group.unit}; belegte Dauer ${bin.coverage_seconds} s${stat.mixed ? ', gemischt' : ''}${bin.has_gap || !bin.complete || stat.nulls > 0 ? ', Lücken / unvollständig' : ''}`);
+          const format = v => v === null ? 'unbekannt' : CODES.includes(field) ? String(v) : valueFormat.format(v / m.divisor);
+          const unit = mean === null ? '' : group.boolean ? mean ? ' (Ja)' : ' (Nein)' : ` ${group.unit}`;
+          labels.set(index, `${stat.count} Werte; Min ${format(stat.min)}, Max ${format(stat.max)}, ${isMean ? 'Stichprobenmittel' : 'letzter Wert'} ${format(mean)}${unit}; belegte Dauer ${bin.coverage_seconds} s${stat.mixed ? ', gemischt' : ''}${bin.has_gap || !bin.complete || stat.nulls > 0 ? ', Lücken / unvollständig' : ''}`);
         }
-        return labels.get(index);
+        return `${m.label}${sharedTime ? '' : ` · ${prepared.labels.get(index)}`}: ${labels.get(index)}`;
       };
       let run = [];
       const finish = () => { if (run.length) runs.push(run); run = []; };

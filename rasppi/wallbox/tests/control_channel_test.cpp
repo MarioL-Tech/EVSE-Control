@@ -175,6 +175,14 @@ void decision_tests() {
     reply.status = "ok";
     reply.automation.emplace(); reply.automation->guard = session;
     auto request = *parse_control_payload(payload("inspect", "0", "-", "-"));
+    const auto classic = serialize(request, reply, session, lease);
+    check(classic.find("decision") == std::string::npos && classic == serialize(request, reply, session, lease, d),
+          "legacy inspect omits decision even with an observation");
+    request.id = "65767365646563300123456789abcdef";
+    check(serialize(request, reply, session, lease, d).find("decision") == std::string::npos, "require full prefix");
+    const auto marked = parse_control_payload("v1|65767365646563310123456789abcdef|-|-|inspect|0");
+    check(marked.has_value(), "decision opt-in uses v1 inspect");
+    request = *marked;
     contains(serialize(request, reply, session, lease), R"("decision":null)");
     for (const auto op : {ControlOperation::Diagnose, ControlOperation::SetCurrent, ControlOperation::Start, ControlOperation::Stop}) {
         request.operation = op;

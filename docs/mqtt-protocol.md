@@ -19,6 +19,13 @@ mechanische Verriegelung. Der [Regler](../documentation.md#automation-contract)
 liest seinen Plan per HTTP und arbeitet im Reader, nicht als weiterer MQTT-Client
 für manuelle Aufträge.
 
+Für die Anzeige reserviert der neue Webclient bei `inspect` in der
+Korrelations-ID das Präfix `6576736564656331` plus 16 zufällige Hexzeichen.
+Das ist Formatwahl, keine Berechtigung. Alte Reader ignorieren das Präfix.
+Klassische Inspects (auch Schreibvorprüfungen) erhalten unveränderte Antworten.
+Alte vollständig zufällige IDs treffen das Präfix mit Wahrscheinlichkeit
+2⁻⁶⁴ je Inspect. Schreib-IDs, Leases und Sitzungen bleiben unverändert.
+
 Nur das Wallbox-Ergebnis von `inspect` kann die optionale
 [Reglerentscheidung](../documentation.md#vorschau-und-reglerbeobachtung)
 in `automation.decision` enthalten. Kein zusätzlicher Steuerkanal oder

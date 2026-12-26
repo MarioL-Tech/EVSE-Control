@@ -10,6 +10,9 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ serviceWorkers: 'block' });
+    // Docker has loopback only. Model a reachable LAN explicitly; the API
+    // remains intercepted and the offline event below must disarm the trial.
+    await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => true }));
     page.setDefaultTimeout(10000);
     const unexpected = [], errors = [], reads = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -32,7 +35,8 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
         values: { voltage_v: [230,230,230], active_power_w: 0, charging: false, plugged_in: false, error_code: 0 } });
     });
     const field = name => page.locator('#preview-' + name);
-    const until = (key, value) => page.waitForFunction(([k,v]) => document.getElementById('preview-' + k).textContent === v, [key,value]);
+    const until = (key, value) => page.waitForFunction(([k,v]) => document.getElementById('preview-' + k).textContent === v, [key,value])
+      .catch(async err => { console.error(key, await field('status').textContent(), reads.length, errors); throw err; });
     await page.goto(base + '/einstellungen');
     await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
     assert.equal(await field('source').inputValue(), 'off');

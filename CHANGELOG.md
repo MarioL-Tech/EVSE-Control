@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 06:25 (Europe/Vienna)
+
+- Phase 3: Neue Übersicht mit getrennten Messpfaden und Stop im Kopfbereich,
+  mobile Navigation, Diagnose, Diagramminspektion und Wochenplanung. PWA v40.
+  Regleranzeige nur auf Anforderung, alte Inspect-Antwort erhalten. Frischeprüfung
+  der Vorschau und Vergleichsvektoren für Zeitfenster und Messlücken erweitert.
+
 ## 2026-12-26 06:14 (Europe/Vienna)
 
 - Die Entwürfe verwenden auf Desktop und Mobilgeräten das vorhandene

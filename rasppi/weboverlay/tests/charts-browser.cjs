@@ -16,12 +16,28 @@ async function liveChartGeometry(page, width, diagnosis) {
     assert(await svg.isVisible(), `${width} ${id}: selected chart is visible, including open diagnostics`);
     const geometry = await svg.evaluate(element => {
       const view = element.viewBox.baseVal;
+      const luminance = color => color.match(/[\d.]+/g).slice(0, 3).reduce((sum, component, i) => {
+        const c = Number(component) / 255;
+        return sum + [.2126, .7152, .0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+      }, 0);
+      const background = luminance(getComputedStyle(element.closest('figure')).backgroundColor);
+      const contrast = color => {
+        const ink = luminance(color);
+        return (Math.max(ink, background) + .05) / (Math.min(ink, background) + .05);
+      };
       return {
+        axisContrast: contrast(getComputedStyle(element.querySelector('.chart-axis')).fill),
         view: { x: view.x, y: view.y, width: view.width, height: view.height },
         axes: element.querySelectorAll('.chart-axis').length,
+        timeLabels: [...element.querySelectorAll('.chart-time')].map(t => {
+          const box = t.getBoundingClientRect(); return { left: box.left, right: box.right, height: box.height };
+        }),
         gridlines: element.querySelectorAll('.chart-gridline').length,
         series: [...element.querySelectorAll('path[data-series]')].map(path => ({
-          id: path.dataset.series, d: path.getAttribute('d'), dash: getComputedStyle(path).strokeDasharray
+          id: path.dataset.series, d: path.getAttribute('d'), dash: getComputedStyle(path).strokeDasharray,
+          color: getComputedStyle(path).stroke,
+          contrast: contrast(getComputedStyle(path).stroke),
+          legend: getComputedStyle(document.getElementById(`show-${path.dataset.series}`).closest('label')).color
         })),
         boxes: [...element.querySelectorAll('.chart-gridline, .chart-axis, .chart-line')].map(node => {
           const box = node.getBBox();
@@ -33,7 +49,15 @@ async function liveChartGeometry(page, width, diagnosis) {
     assert(geometry.view.width > 0 && geometry.view.height > 0, `${width} ${id}: usable viewBox`);
     assert(geometry.axes >= 4 && geometry.gridlines >= 2, `${width} ${id}: numeric/boolean and time axes plus grid exist`);
     assert(geometry.series.length > 0, `${width} ${id}: actual data series exist`);
+    assert.equal(new Set(geometry.series.map(s => s.color)).size, geometry.series.length, 'Distinct strokes per series');
+    assert(geometry.axisContrast >= 4.5, `${id}: axis contrast against the rendered card`);
+    assert(geometry.timeLabels.length >= (geometry.view.width >= 550 ? 5 : 2));
+    geometry.timeLabels.forEach((box, i, all) => {
+      assert(box.height >= 11 && (!i || box.left > all[i - 1].right), `${width} ${id}: rendered time labels legible and separate`);
+    });
     for (const series of geometry.series) {
+      assert.equal(series.color, series.legend, `${id}/${series.id}: stroke matches selected label`);
+      assert(series.contrast >= 3, `${id}/${series.id}: curve contrast against the rendered card`);
       assert(series.d && /[LH]/.test(series.d), `${width} ${id}/${series.id}: collected Live samples form a nonempty line or step`);
       if (id === 'chart-voltage') assert.equal(series.dash, 'none',
         `${width} ${series.id}: actual Live voltage path is solid (not merely the legend)`);
@@ -214,7 +238,15 @@ async function liveChartGeometry(page, width, diagnosis) {
     assert.equal(await page.locator('[data-series="current-1"]').getAttribute('class'), initialColor);
     const energyAxes = (await page.locator('#chart-energy .chart-axis').allTextContents()).slice(0, 2);
     assert.notEqual(energyAxes[0], energyAxes[1], 'Small kWh ranges must not round both axes to zero');
-    await page.locator('#chart-range').selectOption('1');
+    for (const minutes of [15, 5, 1]) {
+      await page.locator('#chart-range').selectOption(String(minutes)); await paint();
+      for (const id of ['chart-house', 'chart-power']) {
+        const times = await page.locator(`#${id} .chart-time`).allTextContents();
+        const seconds = value => value.split(':').reduce((n, part) => 60 * n + Number(part), 0);
+        assert.equal((86400 + seconds(times.at(-1)) - seconds(times[0])) % 86400, minutes * 60,
+          `${id}: rendered live bounds follow ${minutes} min`);
+      }
+    }
 
     // Fast-forward browser timers, not host time: collect multiple real HTTP
     // responses through the chart integration without a long wall-clock test.
@@ -239,6 +271,16 @@ async function liveChartGeometry(page, width, diagnosis) {
     await page.emulateMedia({ colorScheme: 'light' });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Charts overflow mobile width');
     await page.screenshot({ path: '/artifacts/weboverlay-charts-mobile.png', fullPage: true });
+    await liveChartGeometry(page, 390, false);
+    const power = page.locator('#chart-power svg');
+    await power.press('End');
+    const last = await page.locator('#chart-power-inspection').innerText();
+    assert.match(last, /Wirkleistung: .* kW/);
+    await power.press('ArrowLeft');
+    assert.notEqual(await page.locator('#chart-power-inspection').innerText(), last);
+    await page.locator('#chart-power').screenshot({ path: '/artifacts/live-inspection-mobile.png' });
+    await power.press('Escape');
+    assert.equal(await power.locator('.plot-cursor').getAttribute('visibility'), 'hidden');
     offline = true;
     await page.clock.runFor(1100);
     await page.waitForFunction(() => window.testView?.status === 'offline');

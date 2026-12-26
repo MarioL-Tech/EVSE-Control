@@ -32,6 +32,17 @@ final class ControlMqttTransport
 
     public function __construct(private readonly Config $config) {}
 
+    /** Only display inspections request decisions. Legacy readers echo the ID unchanged. */
+    public static function inspectId(bool $observe): string
+    {
+        $prefix = '6576736564656331'; // "evsedec1"; see control_channel.cpp
+        if ($observe) return $prefix . bin2hex(random_bytes(8));
+        $id = bin2hex(random_bytes(16));
+        // Keep command preflight (including Stop) on the classic reply shape.
+        if (str_starts_with($id, $prefix)) $id[0] = '0';
+        return $id;
+    }
+
     public static function validId(mixed $id): bool
     {
         return is_string($id) && preg_match('/\A[0-9a-f]{32}\z/D', $id) === 1;
@@ -182,7 +193,7 @@ final class ControlMqttTransport
             $started = hrtime(true) / 1e9;
             // Reserve two seconds for the adapter's longest blocking socket read.
             $deadline = $started + 10;
-            $id = bin2hex(random_bytes(16));
+            $id = $operation === 'inspect' ? self::inspectId($command === null) : bin2hex(random_bytes(16));
             $topic = $this->config->prefix . '/control/result/' . $id;
             $acked = false; $reply = null; $published = false;
             $config = new Config($this->config->host, $this->config->port, $this->config->prefix,

@@ -24,6 +24,12 @@ bool token(std::string_view value) {
     return value.size() == 32 && value.find_first_not_of("0123456789abcdef") == value.npos;
 }
 
+// v1 has no reserved ID range: an old random Inspect matches "evsedec1"
+// with probability 2^-64. This is format negotiation, never authorization.
+bool wants_decision(const ControlRequest &request) {
+    return request.operation == ControlOperation::Inspect && request.id.compare(0, 16, "6576736564656331") == 0;
+}
+
 // Bounded, nonblocking entropy reads; failure disables this channel, never falls
 // back to a timestamp, PRNG, guessed session or authentication credential.
 std::string nonce() {
@@ -122,7 +128,7 @@ std::string decision_json(const automation::Decision &d, double now, double utc)
         ",\"target_ma\":" + std::to_string(d.target_ma) + ",\"remaining_ms\":" + remaining +
         ",\"valid_for_ms\":" + std::to_string(static_cast<int>(valid)) + "}";
 }
-std::string automation_json(const std::optional<AutomationReply> &value, bool inspect,
+std::string automation_json(const std::optional<AutomationReply> &value, bool include_decision,
                             const std::optional<automation::Decision> &decision) {
     if (!value) return "null";
     const auto hex = [](const std::string &s, std::size_t n) {
@@ -139,7 +145,7 @@ std::string automation_json(const std::optional<AutomationReply> &value, bool in
         "\",\"activation_id\":" + nullable(a.activation_id,32) + ",\"config_revision\":" + nullable(a.config_revision,64) +
         ",\"state\":\"" + automation::status_name(a.state) + "\",\"plan\":\"" + automation::http_status_name(a.plan) +
         "\",\"house\":\"" + automation::http_status_name(a.house) + "\"";
-    if (inspect) {
+    if (include_decision) {
         fields += ",\"decision\":";
         fields += decision ? decision_json(*decision,
             std::chrono::duration<double>(WriteClock::now().time_since_epoch()).count(),
@@ -174,7 +180,7 @@ std::string serialize(const ControlRequest &request, const ControlReply &reply,
         ",\"installation_max_ma\":" + number(reply.installation_max_ma) +
         ",\"effective_max_ma\":" + number(effective) + ",\"firmware_raw\":" + number(reply.firmware_raw) +
         ",\"write\":" + write_json(reply.write) + ",\"preparation\":" + write_json(reply.preparation) +
-        ",\"automation\":" + automation_json(reply.automation, request.operation == ControlOperation::Inspect, decision) +
+        ",\"automation\":" + automation_json(reply.automation, wants_decision(request), decision) +
         (request.operation == ControlOperation::Diagnose ? ",\"diagnostics\":" +
             (reply.status == "ok" && reply.diagnostics ? diagnostics_json(*reply.diagnostics, WriteClock::now()) : "null")
             : "") + "}";
@@ -596,9 +602,9 @@ void ControlChannel::finish(const ControlRequest &request, const ControlReply &r
         auto body = serialize(request, response, impl_->session, lease);
         if (same_session) entry->second.body = body;
         impl_->results.emplace_back(request.id, std::move(body));
-        // Dedupe always replays the original lease with a null decision. Keep
+        // Dedupe replays the original lease (null decision only for opt-in). Keep
         // absolute deadlines through queueing, even behind a delayed PUBACK.
-        if (!lease.empty() && observe && !impl_->manual_override_pending) {
+        if (!lease.empty() && wants_decision(request) && observe && !impl_->manual_override_pending) {
             impl_->results.back().live = [request, response, session=impl_->session, lease, observe=std::move(observe)] {
                 return serialize(request, response, session, lease, observe());
             };
