@@ -879,7 +879,11 @@ Port. Ein abgelehnter Host darf weder eine Sitzung anlegen noch MQTT erreichen.
 `wallbox-control-browser.cjs` prüft die getrennten Hinweise für 403 und 503,
 negative Reader-Prüfungen trotz HTTP 200 (Auslastung, fehlende Verbindung,
 Lesefehler), gesperrte Aktionen und den Erhalt eines unklaren Auftragsergebnisses.
-Das simuliert die HTTP-Seite, nicht den SSH-Zugang einer konkreten Anlage.
+`layout-browser.cjs` bedient Übernehmen, Start und Stop per Touch (320 und
+390 px), Maus und Enter (1440 px). Nach negativer Prüfung werden die
+Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur
+Wiederkehr geprüft. Die Antworten sind simuliert. Der Test belegt weder
+den SSH-Zugang einer konkreten Anlage noch echte Wallbox-Befehle.
 
 ### Änderungs-/Prüfledger
 

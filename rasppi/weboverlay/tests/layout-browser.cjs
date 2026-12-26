@@ -471,6 +471,7 @@ async function skipLinkState(page, visible) {
         hasTouch: width < 768, serviceWorkers: 'block' });
       const { page, context } = run;
       const payloads = [];
+      let blocked = false;
       const inspection = { schema_version: 1, status: 'ok', minimum_ma: 6000, software_max_ma: 32000,
         id: 'a'.repeat(32), operation: 'inspect', reason: 'read_only_inspection', session: 'b'.repeat(32),
         lease: 'c'.repeat(32), fresh_for_seconds: 8, read_only: true, hardware_max_ma: 16000,
@@ -479,6 +480,12 @@ async function skipLinkState(page, visible) {
         const post = route.request().method() === 'POST';
         const payload = post ? route.request().postDataJSON() : null;
         if (post) payloads.push(payload);
+        if (blocked && !post) return route.fulfill({ json: {
+          status: 'ok', csrf: 'fixture-csrf', command_sent: false, command: null,
+          inspection: { ...inspection, status: 'unavailable', reason: 'modbus_unavailable',
+            hardware_max_ma: null, effective_max_ma: null, firmware_raw: null,
+            fresh_for_seconds: 0, lease: null }
+        } });
         const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
         return route.fulfill({ json: { status: 'ok', csrf: 'fixture-csrf', inspection, command_sent: post,
           command: post ? { ...inspection, operation: payload.operation, write: ack,
@@ -550,6 +557,37 @@ async function skipLinkState(page, visible) {
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
         await page.setViewportSize({ width, height });
         await skipLinkState(page, false);
+        // A failed inspection must revoke the earlier successful inspection.
+        // Use coordinates because locator.click/tap would wait for enabled.
+        await page.setViewportSize({ width, height: 844 });
+        blocked = true;
+        await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        await page.waitForFunction(() => document.getElementById('control-status').textContent === 'Keine Verbindung zur Wallbox.');
+        for (const id of ['apply', 'start', 'stop']) {
+          const button = page.locator('#control-' + id);
+          assert(await button.isDisabled());
+          await page.locator('#control-current').focus();
+          assert(await button.evaluate(el => {
+            el.focus();
+            return document.activeElement !== el;
+          }), 'Disabled actions cannot take keyboard focus');
+          await page.keyboard.press('Enter');
+          if (id !== 'stop') await button.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const [x, y, hit] = await button.evaluate(el => {
+            const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+            return [x, y, document.elementFromPoint(x, y) === el];
+          });
+          assert(hit, `Disabled ${id} is not obscured at ${width}px`);
+          if (width < 768) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+        }
+        // Wait for a fresh read as a barrier and check requests as well as replies.
+        blocked = false;
+        await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        await ready();
+        assert.deepEqual(payloads, expected);
+        assert.equal(run.requests.filter(r => r.method === 'POST').length, expected.length);
+        console.log('Blocked controls: no POST', width, scheme);
         assert.deepEqual(run.errors, []);
       } finally { await context.close(); }
     }

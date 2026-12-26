@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 00:49 (Europe/Vienna)
+
+- Die Layoutprüfung testet auch nach einem simulierten Verbindungsverlust alle drei gesperrten Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur Wiederkehr.
+
 ## 2026-12-27 00:46 (Europe/Vienna)
 
 - Die isolierte Layoutprüfung betätigt Übernehmen, Start und Stop zusätzlich per Touch, Maus und Tastatur und vergleicht jeden simulierten HTTP-Auftrag mit dem erwarteten Wert.
