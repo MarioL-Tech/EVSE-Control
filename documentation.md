@@ -408,6 +408,27 @@ Die Phasenströme und der aktuelle Ladezustand kommen weiterhin aus separaten
 Telemetrieabfragen. Sie können zeitlich vor dem Auftrag liegen und klären eine
 verlorene Antwort nicht nachträglich auf. Kein automatischer Neuversuch.
 
+<a id="phase-1-pruefmatrix"></a>
+
+### Phase 1 – Prüfmatrix der manuellen Bedienung
+
+Die [Web-CI](.github/workflows/weboverlay-docker.yml) startet für den
+Browserdurchgang einen eigenen Broker, PHP, den Telemetrie-Subscriber und
+den C++-Reader im isolierten Docker-Netzraum. Nur das simulierte Gerät
+besitzt die Gegenseite des virtuellen seriellen Ports (PTY). Der Browser
+verwendet die echten Steuerungs- und Live-APIs. Die Hausquelle ist simuliert.
+
+| Prüfziel | Konkreter Nachweis |
+| --- | --- |
+| Entwurf und Grenzen | [Browser mit Testantworten](rasppi/weboverlay/tests/wallbox-control-browser.cjs): verspätete Vorlage, Schieben und Reload ohne Schreibauftrag, fehlende Installations- oder Gerätegrenze bei verfügbarem Stop, ESP32 nicht erreichbar. [Schreibkern](rasppi/wallbox/tests/write_test.py): Grenzwechsel, abgelaufene Vorbereitung und exakte Antwortprüfung. |
+| Übernehmen | [Browser bis PTY](rasppi/weboverlay/tests/control-mode-e2e-browser.cjs): 9 A anfordern, ACK und 9 A zurücklesen. Geräteablehnung bei 11 A ändert das Limit nicht. Falsche FC16-Wortzahl trotz gültiger CRC bei 14 A: Ausgang unbekannt, auch wenn die Telemetrie später 14 A zeigt. |
+| Start | [PTY-Gegenstelle](rasppi/weboverlay/tests/control-e2e.py): Auf 12 A folgen 13 A Rücklesung, Warnung und kein Starttelegramm. Bei 9 A folgen Vorbereitung und Start; L1 liefert davon unabhängig 4,25 A (Anzeige 4,3 A). Im letzten Fall wird der simulierte Start ausgeführt, aber der Testbroker vor der Antwort beendet. HTTP 504 darf weder Erfolg noch Nichtversand behaupten. |
+| Stop | Im PV-Ablauf manueller Stop nach Schutz-Stop mit bestätigter Rücklesung. Beim späteren Stop ohne Antwort bleibt der Ausgang unklar. [HTTP bis PTY](rasppi/weboverlay/tests/control-e2e.py) prüft zusätzlich Stop ohne Installationsgrenze nach Readerneustart. |
+| Kein Nachholen | Browser zählt POSTs, die PTY prüft alle Schreibtelegramme in Reihenfolge. [HTTP-/MQTT-Test](rasppi/weboverlay/tests/control-http.cjs) trennt einen Abbruch nach Veröffentlichung vom Ausfall vor Versand. [Darstellungstests](rasppi/weboverlay/tests/wallbox-control.test.cjs) unterscheiden fehlende Werte von Null. |
+
+Die Werte sind ausschließlich Testdaten. Weder die vorgegebenen Zustände noch
+die Antwortzeiten des Simulators sind Aussagen über das Verhalten einer Anlage.
+
 <a id="charging-profiles"></a>
 
 ## Lademodi, Entwürfe und explizite Aktivierung

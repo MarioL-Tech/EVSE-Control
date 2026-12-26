@@ -352,7 +352,8 @@ CHANGELOG.md             Änderungsverlauf
 - [Projektkontext für Agents](AGENTS.md) und [Changelog](CHANGELOG.md)
 
 Die [Roadmap](ROADMAP.md) trennt Softwarestand, Standortprüfung und Hardwareabnahme.
-Zuerst wird die manuelle Wallboxsteuerung hardwarefrei geprüft. Für den
+Die [manuelle Bedienung](documentation.md#phase-1-pruefmatrix) ist hardwarefrei
+geprüft, nicht an der realen Wallbox abgenommen. Für den
 Wiederanlauf mit beiden Archiven bleibt der Datenbankzugriff zu klären. Die
 dokumentierte [Übergangslösung beim Datenbankzugriff](documentation.md#history-api)
 ersetzt kein Konto mit minimalen Leserechten.

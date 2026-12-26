@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 03:23 (Europe/Vienna)
+
+- Alle vier Punkte von Phase 1 nach unabhängiger Prüfung auf `1351d92`
+  abgehakt. Beide Webjobs mit jeweils 13 erwarteten PTY-Schreibtelegrammen,
+  Desktop- und Mobilansicht geprüft. Keine Freigabe für Phase 2.
+
+## 2026-12-26 03:04 (Europe/Vienna)
+
+- Prüfmatrix der manuellen Bedienung den jeweiligen Browser-, HTTP-, MQTT-
+  und Modbus-Tests zugeordnet. Simulierte Zustände von Standortnachweisen getrennt.
+
 ## 2026-12-26 03:02 (Europe/Vienna)
 
 - Phase 1: Ausfall des isolierten MQTT-Brokers nach einem im Simulator

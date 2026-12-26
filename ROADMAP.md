@@ -1,9 +1,9 @@
 # EVSE-Control – Roadmap
 
 **Stand: 26. Dezember 2026.** Die Software für manuelle Bedienung, Regelung,
-Archivierung und Diebstahlsicherung ist integriert. **Als Nächstes prüfen wir
-die manuelle Wallboxsteuerung hardwarefrei** – vom Klick im Browser bis zum
-Modbus-Telegramm und zurück. Die automatische Regelung folgt danach.
+Archivierung und Diebstahlsicherung ist integriert. **Phase 1 ist hardwarefrei
+abgenommen** – vom Klick im Browser bis zum Modbus-Telegramm und zurück.
+Phase 2 ist offen und braucht eine gesonderte Freigabe.
 
 Die Reihenfolge ist ein Vorschlag für die Abnahme, **keine Freigabe** für
 Zugriff auf den Pi, Deployment, Netzwerkänderungen, Flashen oder Hardwaretests.
@@ -27,7 +27,7 @@ die damalige **hardwarefreie** Abnahme. Die folgenden Punkte sind davon getrennt
 
 | Priorität | Aufgaben |
 | --- | --- |
-| Zuerst | Wallboxsteuerung in vier Phasen: manuelle Steuerung, reale Abnahme, automatische Regelung, Zusammenspiel |
+| Nächster Schritt | Reale Abnahme der manuellen Steuerung nach Freigabe, danach Regelung und Zusammenspiel |
 | Hoch | Neustartursache und Archivzugriff, Regler unter Last und bei Störungen, Leistungsmessung und Codequalität |
 | Mittel | Unabhängige Designbewertung, Smartphone-Bedienung, einfachere Settings und Docker-Verwaltung |
 
@@ -35,21 +35,31 @@ die damalige **hardwarefreie** Abnahme. Die folgenden Punkte sind davon getrennt
 
 ### Phase 1 – Manuelle Steuerung hardwarefrei prüfen
 
-- [ ] Den [Bedienvertrag](documentation.md#web-control-contract) mit Browser,
+- [x] Den [Bedienvertrag](documentation.md#web-control-contract) mit Browser,
   PHP-API, MQTT, Reader und Schreibkern abgleichen. Prüfen, dass Schieben und
   Neuladen nichts senden und Start sowie Stromvorgabe gültige Grenzen erfordern.
-- [ ] Übernehmen, Start und Stop im Browser mit isoliertem Broker und
+- [x] Übernehmen, Start und Stop im Browser mit isoliertem Broker und
   simulierter Modbus-Gegenstelle durchspielen. Telegramme, Antwort und
   Rückmeldung im Weboverlay für jede Aktion miteinander vergleichen.
-- [ ] Fehlende Grenzen, Verbindungsabbruch, Timeout und falsche Bestätigung
+- [x] Fehlende Grenzen, Verbindungsabbruch, Timeout und falsche Bestätigung
   simulieren. Kein automatischer Neuversuch bei unklarem Ausgang. Stop bei
   frischer Bedienverbindung unabhängig von Modus, Stromgrenzen und ESP32 prüfen.
-- [ ] Bedienung und Rückmeldungen anhand der Befunde verbessern. Angeforderten
+- [x] Bedienung und Rückmeldungen anhand der Befunde verbessern. Angeforderten
   Strom, Protokollbestätigung, zurückgelesenes Limit, gemessenen Strom und
   Ladezustand unterscheiden. Den vollständigen Ablauf anschließend erneut testen.
 
 **Abnahme:** Für alle drei Aktionen sind Erfolgs- und Fehlerfälle bis zur
 Browseranzeige unabhängig geprüft. Ein bestätigtes Telegramm allein genügt nicht.
+
+**Nachweis vom 26.12.2026:** Unabhängiger Laufprüfer `c766cdb3` bestätigte
+alle vier Punkte auf `1351d92`. [Prüfmatrix](documentation.md#phase-1-pruefmatrix)
+und [beide Docker-Webjobs](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51881246765)
+belegen je 13 erwartete Schreibtelegramme, einschließlich des Brokerabbruchs
+nach simuliertem Start. Die [Reader-Matrix](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51880869472)
+lief auf `30a3969` mit identischem Produktcode. Sichtkontrolle der Warnung bei
+überhöhter Rücklesung in beiden Durchgängen (1440 px dunkel und 390 px hell,
+zweiter Prüfer `f81c60e4`): vollständige Meldung, kein abgeschnittener Inhalt.
+Keine reale Wallbox angesprochen.
 
 ### Phase 2 – Reale Wallboxabnahme
 
