@@ -192,9 +192,9 @@
         const version = raw && /^[0-9]{6}/.test(raw) ? 'v' + raw.slice(0, 6).match(/../g).map(Number).join('.') + ' · ' : '';
         put('firmware', raw ? version + '0x' + raw : '—');
         put('source', hasRequest
-          ? (d.source === 'manual' ? 'Manuell' : 'Automatik') + ' · Bei Abfrage vor ' + d.age_s + ' s gesendet · ' +
+          ? (d.source === 'manual' ? 'Manuell' : 'Automatik') + ' · Sendeversuch ' + d.age_s + ' s vor der Abfrage · ' +
             (d.acknowledged ? 'Protokoll-ACK erhalten. Das bestätigt nicht die Übernahme.' : 'Keine positive Bestätigung.')
-          : 'Seit dem letzten Reader-Start wurde keine Stromvorgabe gesendet.');
+          : 'Kein Sendeversuch seit dem letzten Reader-Start.');
         status.textContent = 'Momentaufnahme · empfangen am ' + dateFormat.format(new Date()) + ' · keine automatische Aktualisierung';
         values.hidden = false;
       } catch {

@@ -312,9 +312,9 @@ struct ControlChannel::Impl {
         if (!passive && !denial) leases.erase(lease);
         // At most one waiting diagnostic; all existing operations pass it.
         bool queued_diagnose = !waiting.empty() && waiting.back().operation == ControlOperation::Diagnose;
-        if (queued_diagnose && !passive && !denial && waiting.size() >= 4) {
-            // A passive diagnostic must not use the last slot needed by a
-            // validated manual command. Preserve its dedupe reservation.
+        if (queued_diagnose && request->operation != ControlOperation::Diagnose && !denial && waiting.size() >= 4) {
+            // Reserve the last slot for manual commands and their preceding
+            // Inspect. Keep the displaced diagnostic's dedupe reservation.
             const auto &pending = waiting.back();
             ControlReply busy;
             busy.status = busy.reason = "busy";

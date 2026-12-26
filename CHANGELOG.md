@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 04:25 (Europe/Vienna)
+
+- Die Diagnose lässt den Bedienplatz für Inspect und Stop frei. Jeder Leseblock
+  benötigt das volle Antwortbudget. Die Anzeige nennt ausdrücklich den Sendeversuch.
+
 ## 2026-12-26 04:22 (Europe/Vienna)
 
 - Diagnose → Stromlimit prüfen: Momentaufnahme mit Differenz zur letzten

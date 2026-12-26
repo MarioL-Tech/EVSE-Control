@@ -170,11 +170,10 @@ bool diagnose(modbus_t *ctx, int timeout_ms, const wallbox::ControlChannel &cont
     struct Block { int address, count; };
     for (const auto block : {Block{0x4004, 4}, Block{0x400E, 2}, Block{0x4020, 1}}) {
         if (cancelled()) return interrupted();
-        const auto left = std::chrono::duration_cast<std::chrono::microseconds>(deadline - WriteClock::now());
-        const auto budget = std::min<std::int64_t>(left.count(), timeout_ms * 1000LL);
-        if (budget <= 0) return interrupted();
-        if (modbus_set_response_timeout(ctx, static_cast<std::uint32_t>(budget / 1000000),
-                                        static_cast<std::uint32_t>(budget % 1000000)) != 0) return false;
+        // Never shorten the configured response timeout: even a valid slow
+        // reply would then look like a bus loss and revoke a queued Stop.
+        if (WriteClock::now() + std::chrono::milliseconds(timeout_ms) > deadline) return interrupted();
+        if (modbus_set_response_timeout(ctx, timeout_ms / 1000, (timeout_ms % 1000) * 1000) != 0) return false;
         const int count = modbus_read_registers(ctx, block.address, block.count, words.data());
         if (count != block.count) {
             // A valid illegal-address exception for optional data means
@@ -362,9 +361,9 @@ int run(const Options &o) {
             }
             return a;
         };
-        // One control action per poll interval, never an unbounded drain that
-        // starves telemetry. Network callbacks only enqueue; all serial I/O here.
-        bool handled = false, first_slot = true;
+        // At most one normal action and one optional diagnostic per interval.
+        // A completed diagnostic never occupies the dispatch slot for Inspect/Stop.
+        bool handled = false, diagnosed = false, first_slot = true;
         // Even a delayed telemetry poll gets one dispatch opportunity. Actual
         // writes/Inspect retain their own absolute deadlines; optional I/O
         // gets no such extension. No action drains the queue across polls.
@@ -380,8 +379,8 @@ int run(const Options &o) {
             // Idle work only: leave the first dispatch to the due cap refresh
             // and never take an automation ticket. Reserve enough time to begin
             // the exchange; every response is bounded by the next poll below.
-            const bool idle = !action && !(allow_refresh && source && connected && !recovery_required) &&
-                wallbox::WriteClock::now() + std::chrono::milliseconds(std::min(o.timeout_ms, 50)) <= next_poll;
+            const bool idle = !diagnosed && !action && !(allow_refresh && source && connected && !recovery_required) &&
+                wallbox::WriteClock::now() + std::chrono::milliseconds(o.timeout_ms) <= next_poll;
             const auto command = handled || (protection && !control.manual_pending()) ?
                 std::optional<wallbox::ControlRequest>{} : control.take(idle);
             if (!command) {
@@ -441,7 +440,8 @@ int run(const Options &o) {
                 std::this_thread::sleep_until(std::min(next_poll, wallbox::WriteClock::now() + std::chrono::milliseconds(20)));
                 continue;
             }
-            handled = true;
+            if (command->operation == wallbox::ControlOperation::Diagnose) diagnosed = true;
+            else handled = true;
             if (action) { engine.complete(*action, {}); action.reset(); }
             if (!wallbox::read_only(command->operation)) {
                 // Even an expired/recovery-blocked manual request cancels the
@@ -497,10 +497,6 @@ int run(const Options &o) {
                     rotate_guard(); hardware_max_ma.reset();
                     modbus_close(ctx.get()); connected = false;
                     observe_disconnect();
-                } else if (reply.status == "busy" && control.manual_pending()) {
-                    // Yield this aborted slot immediately, even if the next
-                    // normal poll would be later than the manual lease.
-                    handled = false;
                 }
             } else if (recovery_required) {
                 reply.status = "recovery_required"; reply.reason = "fresh_inspection_required";

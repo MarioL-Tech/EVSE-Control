@@ -295,7 +295,7 @@ class Fixture:
 
 
 def diagnostics(binary, directory):
-    f = Fixture(binary, directory)
+    f = Fixture(binary, directory, interval_ms=700, timeout_ms=300)
     try:
         time.sleep(2.6)
         lease = f.command()
@@ -311,6 +311,11 @@ def diagnostics(binary, directory):
         check(not f.writes and [a for _, a in f.reads[before:] if a != 0x4008] == [0x4004, 0x400E, 0x4020],
               "diagnostic must only read fixed blocks")
         check(f.command("set_current", 9000)["status"] == "acknowledged", "diagnostic consumed inspect lease")
+        # Inspect forced the diagnostic into a fresh interval. The next
+        # manual dispatch must still be possible in that very same interval.
+        addresses = [a for _, a in f.reads[before:]]
+        check(0x4008 not in addresses[addresses.index(0x4020)+1:addresses.index(0x4006)],
+              "completed diagnostic consumed the manual slot")
         with f.lock:
             f.timeout_s = None
         d = f.command("diagnose")["diagnostics"]
