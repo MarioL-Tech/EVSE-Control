@@ -64,6 +64,15 @@
         </div>
         <p id="control-hint" class="subtle">Grenzen werden geprüft.</p>
         <p id="control-result" class="subtle" role="status" hidden></p>
+        <div id="regulation" class="notice" hidden>
+          <strong>Reglerentscheidung</strong>
+          <dl class="control-facts">
+            <div><dt>Leistungsbudget</dt><dd id="reg-budget">—</dd></div>
+            <div><dt>Erlaubter Netzbezug</dt><dd id="reg-import">—</dd></div>
+            <div><dt>Berechnetes Ziel</dt><dd id="reg-target">—</dd></div>
+          </dl>
+          <p id="reg-delay"></p>
+        </div>
         <section id="esp32-control" class="esp32-panel" aria-labelledby="esp32-heading">
           <h3 id="esp32-heading">Diebstahlsicherung</h3>
           <p id="esp32-status" class="subtle" role="status"></p>

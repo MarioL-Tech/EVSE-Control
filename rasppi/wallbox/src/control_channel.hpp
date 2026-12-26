@@ -4,6 +4,7 @@
 #include "write_core.hpp"
 #include "automation_http.hpp"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -78,7 +79,10 @@ public:
     ControlChannel(const ControlChannel &) = delete;
     ControlChannel &operator=(const ControlChannel &) = delete;
     std::optional<ControlRequest> take(bool allow_diagnose); // Main thread; queue <=4, one active.
-    void finish(const ControlRequest &request, const ControlReply &reply);
+    // Called at first publication only. Capture immutable values, never the
+    // owner, engine, lease or bus; the network thread may run a poll later.
+    using Observation = std::function<std::optional<automation::Decision>()>;
+    void finish(const ControlRequest &request, const ControlReply &reply, Observation observe = {});
     bool matches_session(const std::string &session) const;
     std::optional<std::string> owner_session() const;
     bool manual_pending() const;

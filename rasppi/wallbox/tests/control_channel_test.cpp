@@ -104,6 +104,83 @@ void parser_tests() {
     check(std::string(control_operation_name(ControlOperation::Stop)) == "stop", "stop name");
     check(std::string(control_operation_name(static_cast<ControlOperation>(99))) == "invalid", "unknown enum name");
 }
+void decision_tests() {
+    using namespace wallbox;
+    using namespace wallbox::automation;
+    Engine engine;
+    Input i;
+    i.bus_connected = true;
+    i.now = i.sample_at = 100;
+    i.utc = 1000;
+    i.hardware_max_ma = i.installation_max_ma = 32000;
+    i.hardware_expires = i.sample_expires = 120;
+    i.sample.emplace();
+    i.sample->plugged_in = true;
+    i.sample->charging = false;
+    i.sample->voltage_v = {230, 230, 230};
+    i.sample->active_power_w = 1000;
+    auto &s = i.sources.settings;
+    s.valid = true; s.expires = 120;
+    s.activation = id; s.revision = id + id;
+    s.guard = i.activation_guard = session;
+    s.mode = Mode::Pv; s.phases = 3; s.meter_includes_wallbox = true;
+    s.pv.max_current_ma = 16000; s.pv.max_import_w = 200;
+    s.pv.adjust_seconds = 3; s.pv.pause_seconds = 2; s.pv.resume_seconds = 5;
+    i.sources.house = {true, 120, 999, -2940.5};
+    check(!engine.step(i) && !engine.decision(), "startup has no target");
+    s.activation = lease;
+    for (double *expiry : {&s.expires, &i.sources.house.expires, &i.hardware_expires, &i.sample_expires}) {
+        *expiry = 101;
+        check(!engine.step(i) && engine.decision() && engine.decision()->expires == 101, "earliest original expiry");
+        *expiry = 120;
+    }
+    auto d = *engine.decision();
+    check(decision_json(d, 100.25, 1000.25) ==
+          R"({"budget_w":4140,"max_import_w":200,"target_ma":6000,"remaining_ms":4750,"valid_for_ms":750})",
+          "actual PV candidate and elapsed time, not a fresh delay");
+    check(decision_json(d, 101, 1001) == "null" && decision_json(d, 100.25, 999) == "null", "expired or clock jump");
+    i.now = 101; i.utc = 1001;
+    check(!engine.step(i) && engine.decision()->candidate_due == 105, "same target preserves deadline");
+    i.sources.house.power_w = -3630;
+    check(!engine.step(i) && engine.decision()->target_ma == 7000 && engine.decision()->candidate_due == 106,
+          "changed target starts its own countdown");
+    contains(decision_json(*engine.decision(), 105.5, 1005.5), R"("remaining_ms":500,"valid_for_ms":500)");
+    check(decision_json(*engine.decision(), 106, 1006) == "null", "no expired countdown");
+    i.now = 106; i.utc = 1006;
+    const auto start = engine.step(i);
+    check(start && start->operation == Operation::Start && start->target_ma == 7000 && !engine.decision()->candidate_due,
+          "passive reads do not delay Start");
+    engine.complete(*start, {true, true});
+    check(!engine.decision(), "ACK clears prior decision");
+    i.sample_at = 106; i.sample->charging = true;
+    check(!engine.step(i) && engine.status() == Status::Charging && !engine.decision()->candidate_due, "stable target");
+    i.sources.house.power_w = 1200.25;
+    check(!engine.step(i) && engine.status() == Status::Pausing, "pause candidate");
+    contains(decision_json(*engine.decision(), 106, 1006), R"("budget_w":-1,"max_import_w":200,"target_ma":0,"remaining_ms":2000)");
+    i.sources.house.valid = false;
+    const auto stop = engine.step(i);
+    check(stop && stop->operation == Operation::Stop && !engine.decision(), "protective Stop does not invent a target");
+    engine.complete(*stop, {true, false});
+    check(!engine.step(i) && !engine.decision(), "unknown outcome invalidates observation");
+    s.activation = session; s.mode = Mode::Custom; s.custom = s.pv;
+    s.custom.use_schedule = s.custom.pv_enabled = false;
+    check(!engine.step(i) && engine.status() == Status::Adjusting, "custom without house");
+    check(decision_json(*engine.decision(), 106, 1006) ==
+          R"({"budget_w":null,"max_import_w":null,"target_ma":16000,"remaining_ms":3000,"valid_for_ms":3000})",
+          "no synthetic budget");
+    engine.manual_override();
+    check(!engine.decision(), "manual override clears decision immediately");
+
+    ControlReply reply;
+    reply.status = "ok";
+    reply.automation.emplace(); reply.automation->guard = session;
+    auto request = *parse_control_payload(payload("inspect", "0", "-", "-"));
+    contains(serialize(request, reply, session, lease), R"("decision":null)");
+    for (const auto op : {ControlOperation::Diagnose, ControlOperation::SetCurrent, ControlOperation::Start, ControlOperation::Stop}) {
+        request.operation = op;
+        check(serialize(request, reply, session, {}, d).find("decision") == std::string::npos, "only inspect extends automation");
+    }
+}
 void diagnostics_tests() {
     using namespace wallbox;
     const auto request = *parse_control_payload(payload("diagnose", "0", "-", "-"));
@@ -239,6 +316,7 @@ void json_tests() {
 
 int main() {
     parser_tests();
+    decision_tests();
     diagnostics_tests();
     json_tests();
     std::cout << "control_channel_test: " << checks << " checks passed\n";

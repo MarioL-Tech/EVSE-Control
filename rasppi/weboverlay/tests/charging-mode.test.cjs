@@ -22,6 +22,16 @@ test('automation exact shape and fixed state/HTTP vocabularies', () => {
   for (const state of api.STATES) assert.ok(api.automation(observation({ state })));
   for (const value of api.HTTP) assert.ok(api.automation(observation({ house: value, plan: value })));
 });
+test('reader decisions are bounded observations, never a new command shape', () => {
+  const d = { target_ma: 9000, budget_w: 6300, max_import_w: 300, valid_for_ms: 1700, remaining_ms: 7600 };
+  const make = fields => observation({ state: 'adjusting', decision: { ...d, ...fields } });
+  assert.deepEqual(api.automation(make({})), make({}));
+  assert.deepEqual(api.automation(observation({ decision: null })), observation({ decision: null }));
+  for (const fields of [{ target_ma: 6001 }, { target_ma: 5900 }, { target_ma: 33000 }, { budget_w: '6300' },
+    { valid_for_ms: 0 }, { valid_for_ms: 10001 }, { max_import_w: -1 }, { remaining_ms: 0 }, { extra: 'write' }])
+    assert.equal(api.automation(make(fields)), null);
+  assert.equal(api.automation(observation({ decision: d })), null);
+});
 test('mode response validates activation intent, not actual charging', () => {
   assert.equal(api.modeResponse(mode()).semantics, 'activation_requested');
   for (const overrides of [{ schema_version: 2 }, { csrf: 'token' }, { semantics: 'active' },

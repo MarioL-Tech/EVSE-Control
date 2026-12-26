@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 06:04 (Europe/Vienna)
+
+- Regelvorschau im Browser mit lokalen Testwerten oder optionalen Messwerten,
+  zeitlich begrenzte Reglerbeobachtung und Vergleich mit synthetischen
+  Tagesverläufen und dem nativen Reader ergänzt. PWA v39.
+
 ## 2026-12-26 06:01 (Europe/Vienna)
 
 - Zwei statische Webentwürfe mit identischen Beispieldaten, vier Seiten

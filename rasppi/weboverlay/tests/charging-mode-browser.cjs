@@ -20,7 +20,9 @@ const control = automation => ({ status: 'ok', csrf: H(64), command_sent: false,
 async function dashboardReaderFeedback(browser) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   const base = process.env.WEB_TEST_URL || 'http://127.0.0.1:8080';
-  let reader = auto({ requested_mode: 'pv', state: 'adjusting' }), choose = false, failDraft = false, profileStatus, release;
+  let reader = auto({ requested_mode: 'pv', state: 'adjusting', decision: {
+    budget_w: 6300, max_import_w: 300, target_ma: 9000, remaining_ms: 9000, valid_for_ms: 4000
+  } }), choose = false, failDraft = false, profileStatus, release;
   const gate = new Promise(resolve => { release = resolve; });
   const writes = [];
   try {
@@ -45,6 +47,15 @@ async function dashboardReaderFeedback(browser) {
     const region = (id, text) => page.locator(`#${id}[role="status"]`).filter({ hasText: text }).waitFor();
     await page.goto(base);
     await region('automation-status', /passt Strom an/);
+    await page.locator('#regulation').waitFor();
+    assert.equal(await page.locator('#reg-budget').innerText(), '6.300 W');
+    assert.equal(await page.locator('#reg-import').innerText(), '300 W');
+    assert.equal(await page.locator('#reg-target').innerText(), '9 A');
+    const first = await page.locator('#reg-delay').innerText();
+    assert.match(first, /Stromanpassung in ca\./);
+    await page.waitForFunction(t => document.querySelector('#reg-delay').textContent !== t, first);
+    await page.locator('#regulation').waitFor({ state: 'hidden' });
+    reader = { ...reader, decision: null };
     choose = true; await page.locator('#control-mode-custom').click();
     await region('automation-feedback', /Benutzerdefiniert.*Zeitfenster/);
     await region('automation-status', /Kein frischer Hauswert für PV/);

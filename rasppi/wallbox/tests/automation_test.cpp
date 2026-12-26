@@ -1,9 +1,11 @@
 #include "automation.hpp"
 #include "automation_http.hpp"
+#include <array>
 #include <chrono>
 #include <ctime>
 #include <cstdlib>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <stdexcept>
 #include <thread>
@@ -28,9 +30,12 @@ Input input() {
     i.sources.house={true,10000,1793383199,-7200}; return i;
 }
 void tick(Input &i,double seconds=1) { i.now+=seconds; i.utc+=seconds; i.sample_at=i.now; }
-void activate(Engine &e,Input &i) {
+void arm_next_poll(Engine &e,Input &i,double seconds) {
     check(!e.step(i),"boot must not activate");
-    i.sources.settings.activation=std::string(32,'b'); tick(i);
+    i.sources.settings.activation=std::string(32,'b'); tick(i,seconds);
+}
+void activate(Engine &e,Input &i) {
+    arm_next_poll(e,i,1);
     // Observe the explicit activation before a case tests a later override,
     // save or clock failure. Account for the initial ticket without any IO.
     if (auto initial=e.step(i)) e.complete(*initial,{false,false});
@@ -148,8 +153,205 @@ void missing_reduction_readback() {
       auto changed=i; changed.sources.settings.activation=std::string(32,'c');
       check(!e.accepts(stop,changed) && !e.accepts(stop,i),"intervening activation permanently cancels protective ticket"); }
 }
+// Every poll, including the quiet ones, must match the handwritten trace.
+// No derive-from-Engine feedback: measured power changes on the next sample
+// according to the fixture, independently of the action or its ACK.
+void solar_day() {
+    using S=Status;
+    struct Period {
+        int from, load_w, pv_w;
+        S state;
+        int due=-1, target_ma=0, measured_after_w=0;
+    };
+    // Three phases, max 240 V: 4320 W starts 6 A, 5040 W starts 7 A.
+    // Adjust 6 s, pause 8 s, resume 10 s. A short cloud or load spike
+    // must not accumulate time across a recovery or a target change.
+    constexpr int h=3600;
+    const Period trace[] = {
+        {0,        350,     0, S::Pausing},
+        {6*h,      850,   400, S::Pausing},
+        {7*h,     1800,  3000, S::Pausing},
+        {8*h,      680,  4999, S::Pausing},
+        {9*h,      680,  5001, S::Resuming},
+        {9*h+8,    680,  4999, S::Pausing},
+        {9*h+12,   680,  5000, S::Resuming, 10,  6000, 4080},
+        {10*h,     700,  7900, S::Adjusting},
+        {10*h+4,   700,  7180, S::Adjusting, 6,  9000, 6150},
+        {11*h,    3000,  7180, S::Pausing},
+        {11*h+6,   700,  7180, S::Charging},
+        {11*h+8,  3000,  7180, S::Pausing,   8,     0,    0},
+        {11*h+90,  700,  7180, S::Resuming, 10,  9000, 6100},
+        {12*h,     500, 14000, S::Adjusting, 6, 16000,10800}, // site cap
+        {13*h,    3200, 11200, S::Adjusting, 6, 11000, 7540},
+        {14*h,    1200,  6950, S::Adjusting},
+        {14*h+4,  1200,  9200, S::Charging},
+        {14*h+6,  1200,  6950, S::Adjusting, 6,  7000, 4800},
+        {16*h,     600,  4921, S::Adjusting, 6,  6000, 4020},
+        {17*h,     600,  4919, S::Pausing,   8,     0,    0},
+        {18*h,    4200,  1800, S::Pausing},
+        {21*h,     520,     0, S::Pausing}
+    };
+    for (bool included : {false,true}) for (int allowance : {0,720}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings;
+        s.meter_includes_wallbox=included; i.installation_max_ma=16500;
+        s.pv.max_import_w=allowance; s.pv.adjust_seconds=6;
+        s.pv.pause_seconds=8; s.pv.resume_seconds=10;
+        i.utc=1780869600-2; // 2026-06-08, two seconds before Vienna midnight
+        arm_next_poll(e,i,2);
+        int measured=0;
+        const Period *p=trace;
+        for (int t=0;t<24*h;t+=2) {
+            if (p+1!=std::end(trace) && (p+1)->from==t) ++p;
+            if (t) tick(i,2);
+            s.expires=i.sample_expires=i.hardware_expires=i.sources.house.expires=i.now+5;
+            i.sources.house.fetched_at=i.utc;
+            i.sample->charging=measured>0; i.sample->active_power_w=measured;
+            // Second household has an extra steady 720 W consumer covered
+            // by the permitted import. Both must see the same EV headroom.
+            i.sources.house.power_w=p->load_w+(allowance ? 720 : 0)-p->pv_w+(included ? measured : 0);
+            const int elapsed=t-p->from;
+            const bool due=elapsed==p->due;
+            const auto state=p->due>=0 && elapsed>p->due ? (measured ? S::Charging : S::Pausing) : p->state;
+            const auto a=e.step(i);
+            const auto op=p->state==S::Resuming ? Operation::Start :
+                          p->state==S::Adjusting ? Operation::SetCurrent : Operation::Stop;
+            if (state!=e.status() || due!=a.has_value() ||
+                (a && (a->operation!=op || a->target_ma!=p->target_ma || !e.accepts(*a,i)))) {
+                throw std::runtime_error("solar day t="+std::to_string(t)+" included="+std::to_string(included)+
+                    " allowance="+std::to_string(allowance)+" expected="+status_name(state)+
+                    " actual="+status_name(e.status())+" expected mA="+std::to_string(due?p->target_ma:-1)+
+                    " actual mA="+std::to_string(a?a->target_ma:-1));
+            }
+            if (due) { e.complete(*a,{true,true}); measured=p->measured_after_w; }
+        }
+    }
+}
+
+void voltage_and_import_edges() {
+    struct Case {
+        int phases;
+        std::array<double,3> volts;
+        int house_w, allowed_w, expected_ma; // -1: missing voltage evidence
+    };
+    const Case cases[] = {
+        {1,{0,230,0},         120, 1499,    0},
+        {1,{0,230,0},         120, 1500, 6000},
+        {1,{0,230,0},         120, 1730, 7000},
+        {2,{229,241,0},     -2891,    0,    0},
+        {2,{229,241,0},     -2892,    0, 6000},
+        {2,{229,241,245},   -2892,    0,    0}, // highest valid voltage, not first two
+        {2,{150,300,301},   -3600,    0, 6000},
+        {2,{149,300,301},   -3600,    0,   -1},
+        {3,{231,232,230},   -4175,    1, 6000},
+        {3,{231,232.1,230}, -4175,    1,    0},
+        {3,{230,230,230},    5860,10000, 6000}
+    };
+    for (const auto &c:cases) for (Mode mode:{Mode::Pv,Mode::Custom}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings;
+        s.mode=mode; s.custom.pv_enabled=true; s.phases=c.phases;
+        (mode==Mode::Pv?s.pv:s.custom).max_import_w=c.allowed_w;
+        i.sample->voltage_v=c.volts; i.sources.house.power_w=c.house_w;
+        arm_next_poll(e,i,2);
+        if (c.expected_ma>0) {
+            auto a=need(e,i,Operation::Start,c.expected_ma);
+            check(a.requires_house && e.accepts(a,i),"budget edge must also pass IO gate");
+            ++i.sources.house.power_w;
+            check(!e.accepts(a,i),"one watt short at IO gate");
+        } else check(!e.step(i) && e.status()==(c.expected_ma<0?Status::SourceUnavailable:Status::Pausing),
+                     "insufficient budget is distinct from insufficient voltage evidence");
+    }
+}
+
+void custom_calendar_trace() {
+    // UTC seconds from the reference instant, not calculated with the
+    // production calendar. Sunday 02:10-02:20 disappears or occurs twice.
+    struct Calendar {
+        int epoch, weekday;
+        std::vector<Window> local;
+        std::vector<std::pair<int,int>> expected;
+    };
+    const Calendar calendars[] = {
+        {1774742400,7,{{130,140},{180,190}},{{3600,4200}}}, // Mar 29, 00 UTC; 03:00 after jump
+        {1792886400,7,{{130,140}},{{600,1200},{4200,4800}}}, // Oct 25, 00 UTC
+        {1793052000,1,{{1380,60}},{{0,7200}}} // Oct 26, 22 UTC; Monday into Tuesday
+    };
+    for (const auto &c:calendars) for (bool pv:{false,true}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings; auto &p=s.custom;
+        s.mode=Mode::Custom; p.pv_enabled=pv; p.max_current_ma=12500;
+        p.use_schedule=true; p.weekdays={c.weekday}; p.windows=c.local; p.outside=Profile::Outside::Pause;
+        i.sources.house.valid=pv;
+        if (!pv) { s.meter_includes_wallbox.reset(); p.max_import_w.reset(); }
+        i.utc=c.epoch-4; arm_next_poll(e,i,2);
+        for (int t=-2;t<=7202;t+=2) {
+            if (t!=-2) tick(i,2);
+            i.sources.house.fetched_at=i.utc;
+            bool start=false,stop=false,running=false;
+            for (auto [from,to]:c.expected) {
+                start|=t==from; stop|=t==to; running|=t>from && t<=to;
+            }
+            i.sample->charging=running; i.sample->active_power_w=running?6500:0;
+            if (start || stop) {
+                auto a=need(e,i,start?Operation::Start:Operation::Stop,start?(pv?10000:12000):0);
+                check(a.requires_house==(start && pv) && e.accepts(a,i),"calendar gate or PV dependency");
+                e.complete(a,{true,true});
+            } else check(!e.step(i) && e.status()==(running?Status::Charging:Status::Pausing),
+                         "unexpected action or freeze across Vienna calendar boundary");
+        }
+    }
+}
+
+void interrupted_delays() {
+    // One invalid poll cancels accrued time. During charging it bypasses
+    // the configured pause delay, including with a still pending Start.
+    for (bool running:{false,true}) for (bool manual:{false,true}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings;
+        s.pv.resume_seconds=4; s.pv.pause_seconds=30; arm_next_poll(e,i,2);
+        check(!e.step(i) && e.status()==Status::Resuming,"initial resume delay");
+        tick(i,2); i.sources.house.expires=i.now;
+        check(!e.step(i) && e.status()==Status::SourceUnavailable,"expired house must interrupt resume");
+        i.sources.house.expires=10000;
+        for (int n=0;n<2;++n) {
+            tick(i,2);
+            check(!e.step(i) && e.status()==Status::Resuming,"no credit from before house expiry");
+        }
+        tick(i,2); e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i,2); i.sample->charging=running;
+        check(!e.step(i) && e.status()==(running?Status::Charging:Status::AwaitingStart),"ACK is not charging");
+        tick(i,2); i.sample.reset(); i.hardware_max_ma.reset(); i.sources.house.valid=false;
+        auto stop=need(e,i,Operation::Stop);
+        check(e.accepts(stop,i),"lost measurements require immediate Stop without limits");
+        if (manual) {
+            e.manual_override();
+            check(!e.accepts(stop,i),"manual takeover cancels ordinary protective Stop");
+        }
+        e.complete(stop,{true,true}); // even a late ACK must not reclaim manual ownership
+        tick(i,2); check(!e.step(i),"no duplicate Stop during blackout");
+        i.sample=input().sample; i.hardware_max_ma=32000; i.sources.house.valid=true;
+        for (int n=0;n<4;++n) {
+            tick(i,2);
+            if (manual) check(!e.step(i) && e.status()==Status::ManualOverride,"recovery cannot undo manual priority");
+            else if (n<2) check(!e.step(i) && e.status()==Status::Resuming,"recovery requires full delay");
+            else if (n==2) e.complete(need(e,i,Operation::Start,10000),{true,true});
+            else check(!e.step(i) && e.status()==Status::AwaitingStart,"no second recovery Start");
+        }
+    }
+    // Same budget across a new activation must not inherit the old timer.
+    for (Mode mode:{Mode::Pv,Mode::Custom}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings;
+        s.custom.pv_enabled=true; s.pv.adjust_seconds=s.custom.adjust_seconds=4;
+        arm_next_poll(e,i,2); e.complete(need(e,i,Operation::Start,10000),{true,true});
+        i.sample->charging=true; i.sources.house.power_w=-5760;
+        tick(i,2); check(!e.step(i) && e.status()==Status::Adjusting,"reduction delay");
+        s.mode=mode; s.activation=std::string(32,'c');
+        tick(i,2); check(!e.step(i) && e.status()==Status::Adjusting,"new plan starts fresh timer");
+        tick(i,2); check(!e.step(i) && e.status()==Status::Adjusting,"old timer cannot trigger reduction");
+        tick(i,2); need(e,i,Operation::SetCurrent,8000);
+    }
+}
+
 void tests() {
     initialize_vienna_timezone();
+    solar_day(); voltage_and_import_edges(); custom_calendar_trace(); interrupted_delays();
     release_across_activations(); missing_reduction_readback();
     { Engine e; auto i=input(); i.utc+=58; i.sources.settings.mode=Mode::Custom;
       const auto epoch=static_cast<time_t>(i.utc); tm local{}; localtime_r(&epoch,&local);

@@ -1,3 +1,11 @@
+#preview { margin-top: 20px; padding: clamp(14px, 2vw, 22px); border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+#preview input { font: inherit; border: 1px solid var(--border); padding: 10px; min-height: 44px; border-radius: 8px; color: var(--text); background: var(--surface); }
+#preview p { font-size: .84rem; margin-block: 8px; color: var(--muted); max-width: 76ch; }
+#preview #preview-status, #preview-target { font-weight: 650; color: var(--accent); }
+#preview-results > div { flex-wrap: wrap; gap: 6px 12px; }
+#preview-results dd { margin-inline-start: auto; }
+#preview-results dt { overflow-wrap: anywhere; min-width: 0; }
+#preview-countdown { font-variant-numeric: tabular-nums; }
 /* Scoped to Settings; display preferences and the mobile theme switch stay independent. */
 .settings-main .section-intro { color: var(--muted); margin: .35rem 0 1rem; max-width: 70ch; }
 .settings-main .eyebrow { color: var(--blue); }

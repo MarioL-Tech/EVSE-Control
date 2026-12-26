@@ -208,7 +208,13 @@
     byId('charging-save').disabled = !available || !dirty || busy || !valid;
     byId('charging-reload').disabled = busy;
     add.disabled = !available || busy || windows.children.length >= 16;
+    form.dispatchEvent(new Event('charging-draft'));
   }
+  // Only a new value object, never the editor's revision or write credentials.
+  window.EvseChargingDraft = () => {
+    if (!available || busy || !valid) return null;
+    try { return collect(); } catch (_) { return null; }
+  };
   async function exchange(save = false) {
     if (busy || save && (!available || !dirty)) return;
     // Revalidate even for a programmatic submit; disabled buttons are not a

@@ -96,6 +96,56 @@ $diagnose->diagnostics = (object) ['timeout_s' => null, 'effective_ma' => null, 
     'source' => null, 'acknowledged' => null, 'age_s' => null];
 check($valid($diagnose));
 $diagnose->automation = $automatic;
+$view = clone $inspect;
+$view->automation = clone $automatic;
+$accept = static fn(object $v): bool => ControlMqttTransport::validateResult($encode($v), $id, $v->operation) !== null;
+check($accept($view)); // Legacy automation without a decision.
+$a = $view->automation;
+$a->decision = null;
+check($accept($view));
+$a->state = 'pausing'; $a->house = 'ok';
+$d = (object) ['budget_w' => -1, 'max_import_w' => 0, 'target_ma' => 0, 'remaining_ms' => 3600000, 'valid_for_ms' => 10000];
+$a->decision = $d;
+check($accept($view));
+foreach ([$with, $diagnose] as $other) {
+    $copy = clone $other; $copy->automation = clone $a;
+    check(!$accept($copy));
+    $copy->automation->decision = null;
+    check(!$accept($copy));
+}
+foreach ((array) $d as $field => $_) {
+    $a->decision = clone $d;
+    unset($a->decision->$field);
+    check(!$accept($view));
+}
+foreach (['budget_w' => [null, 1.0, '-1', 9007199254740992], 'max_import_w' => [null, -1, 100001, false],
+    'target_ma' => [null, -1, 5999, 32001, 6000.0], 'remaining_ms' => [0, -1, 3600001, '1'],
+    'valid_for_ms' => [0, 10001, true, null], 'extra' => [null]] as $field => $values) {
+    foreach ($values as $bad) {
+        $a->decision = clone $d;
+        $a->decision->$field = $bad;
+        check(!$accept($view));
+    }
+}
+$a->decision = $d;
+$d->remaining_ms = null;
+check($accept($view)); // Already paused; no running timer.
+$a->state = 'charging'; $d->target_ma = 6000; $d->budget_w = 4140; $d->valid_for_ms = 1;
+check($accept($view));
+$d->remaining_ms = 1;
+check(!$accept($view));
+$a->state = 'resuming';
+check($accept($view));
+$d->target_ma = 6001;
+check(!$accept($view)); // The regulator produces whole amps only.
+$d->target_ma = 32000; $d->budget_w = $d->max_import_w = null;
+check(!$accept($view));
+$a->requested_mode = 'custom'; $a->house = 'disabled';
+check($accept($view));
+foreach (['manual_override', 'manual', 'frozen', 'source_unavailable', 'awaiting_stop'] as $state) {
+    $a->state = $state;
+    check(!$accept($view));
+}
 $diagnose->hardware_max_ma = 4294967295; $diagnose->firmware_raw = 0;
 $diagnose->diagnostics = (object) ['timeout_s' => 65535, 'effective_ma' => 4294967295, 'requested_ma' => 6000,
     'source' => 'manual', 'acknowledged' => false, 'age_s' => 0];

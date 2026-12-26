@@ -91,6 +91,12 @@ jobs:
       - name: Build reader and test complete manual control path without hardware
         run: |
           docker build --progress=plain -t evse-wallbox:control-test rasppi/wallbox
+          # Reuse the cached build stage. The vector producer links only the
+          # pure Engine, no Modbus, MQTT, HTTP or application entry point.
+          docker build --target build -t evse-engine:test rasppi/wallbox
+          docker run --rm --network none evse-engine:test sh -ec \
+            'g++ -std=c++17 -Isrc tests/preview_vectors.cpp src/automation.cpp -o /tmp/vectors && /tmp/vectors' \
+            | docker run --rm -i --network none evse-web-browser:test node preview-parity.cjs
           docker build -f rasppi/weboverlay/Dockerfile.control-test -t evse-control-e2e:test rasppi/weboverlay
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:true evse-control-e2e:test
       - name: Verify manual and scheduled browser control, HOUSE loss and actual PTY frames

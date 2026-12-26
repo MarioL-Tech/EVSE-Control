@@ -37,6 +37,7 @@ class Fixture:
         self.house = "live"
         self.stamp = None
         self.import_w = 0
+        self.resume_seconds = 0
         self.power = -4500  # three phases * 230 V => conservative 6 A
         self.limit = 32000
         self.effective = 6000
@@ -75,7 +76,7 @@ class Fixture:
                 with fixture.lock:
                     if self.path == "/api/charging-plan":
                         p = dict(max_import_w=fixture.import_w, max_current_ma=fixture.limit,
-                                 adjust_seconds=0, pause_seconds=0, resume_seconds=0)
+                                 adjust_seconds=0, pause_seconds=0, resume_seconds=fixture.resume_seconds)
                         value = dict(schema_version=1, status="ok", generated_at=now,
                                      fresh_for_seconds=6, config_revision="a" * 64,
                                      activation=dict(mode=fixture.mode, id=fixture.activation, guard=fixture.guard),
@@ -233,8 +234,8 @@ class Fixture:
         except BaseException as error:
             self.errors.append(str(error))
 
-    def command(self, operation="inspect", current=0, queue_at=None):
-        identity = uuid.uuid4().hex
+    def command(self, operation="inspect", current=0, queue_at=None, identity=None):
+        identity = identity or uuid.uuid4().hex
         passive = operation in ("inspect", "diagnose")
         session = "-" if passive else self.reply["session"]
         lease = "-" if passive else self.reply["lease"]
@@ -257,6 +258,8 @@ class Fixture:
             output, error = sub.communicate(timeout=5)
             check(sub.returncode == 0, "no correlated owner reply: " + error)
             reply = json.loads(output)
+            if reply.get("automation") is not None:
+                check(("decision" in reply["automation"]) == (operation == "inspect"), "inspect-only observation")
             if operation != "diagnose":
                 self.reply = reply
             return reply
@@ -361,6 +364,7 @@ def run(binary, directory):
     try:
         time.sleep(2.6)
         baseline = f.command()
+        check(baseline["automation"]["decision"] is None, "startup invented a decision")
         with f.lock:
             f.guard = baseline["automation"]["guard"]
             f.topology = dict(phases=3, meter_includes_wallbox=True)
@@ -369,7 +373,23 @@ def run(binary, directory):
         f.arm(topology=False)
         time.sleep(2.5)
         check(not f.writes, "missing topology permitted automatic writes")
+        with f.lock:
+            f.resume_seconds = 3
         f.arm()
+        def observe(state):
+            a = f.command()["automation"]
+            d = a["decision"]
+            if d is None or a["state"] != state:
+                return False
+            check(set(d) == {"budget_w", "max_import_w", "target_ma", "remaining_ms", "valid_for_ms"} and
+                  d["budget_w"] == 4500 and d["max_import_w"] == 0 and d["target_ma"] == 6000 and
+                  0 < d["valid_for_ms"] <= 300, "wrong PV observation or longer than poll")
+            return True
+        wait(lambda: observe("resuming"), "missing real resume countdown")
+        first_delay = f.reply["automation"]["decision"]["remaining_ms"]
+        wait(lambda: observe("resuming"), "second resume observation missing")
+        check(not f.writes and 0 < f.reply["automation"]["decision"]["remaining_ms"] < first_delay <= 3000,
+              "Inspect restarted the candidate or issued a write")
         wait(lambda: len(f.writes) >= 2, "fresh guarded PV did not start")
         first = [r for _, r in f.writes[:2]]
         check(first[0][1] == 16 and first[1] == bytes.fromhex("090641050000"), "compound order")
@@ -382,12 +402,19 @@ def run(binary, directory):
              "no normal polls across capability TTL", seconds=15)
         check(any(a == 0x4004 and t > start_time for t, a in f.reads), "cap not reacquired")
         check(len(f.writes) == 2, "stable autonomous charging stopped/restarted on cap renewal")
+        wait(lambda: observe("charging"), "no observation after acknowledged Start and running sample")
+        check(f.reply["automation"]["decision"]["remaining_ms"] is None, "stale countdown after Start")
+        original = f.reply
+        replay = f.command(identity=original["id"])
+        check(replay["lease"] == original["lease"] and replay["automation"]["decision"] is None,
+              "duplicate Inspect renewed observation or lease")
         d = f.command("diagnose")["diagnostics"]
         check(d["requested_ma"] == 6000 and d["source"] == "automation" and d["acknowledged"] is True
               and d["age_s"] >= 10, "automatic Start preparation missing or timestamp refreshed")
         # Source loss while known running allows ONE protective Stop, never a restart.
         with f.lock:
             f.house = "unavailable"
+            f.resume_seconds = 0
         wait(lambda: any(r == bytes.fromhex("090641050001") for _, r in f.writes), "missing protective Stop")
         time.sleep(2.5)
         count = len(f.writes)
@@ -395,10 +422,12 @@ def run(binary, directory):
         check(len(f.writes) == count, "source outage caused a write loop")
         old_guard = f.guard
         reply = f.command()
+        check(reply["automation"]["decision"] is None, "stale decision on meter loss")
         f.reply = reply
         stopped = f.command("stop")
         new_guard = stopped["automation"]["guard"]
         check(new_guard != old_guard, "manual Stop did not rotate guard")
+        check(f.command()["automation"]["decision"] is None, "manual override kept decision")
         with f.lock:
             f.house = "live"
             f.activation = uuid.uuid4().hex
@@ -423,6 +452,7 @@ def run(binary, directory):
         check(unknown_count == count + 1, "lost ACK retried or started")
         reply = f.command()
         check(reply["status"] == "ok", "explicit transport recovery failed")
+        check(reply["automation"]["decision"] is None, "lost ACK kept decision")
         d = f.command("diagnose")["diagnostics"]
         check(d["requested_ma"] == 6000 and d["source"] == "automation" and d["acknowledged"] is False,
               "unknown automatic attempt not retained across Inspect")
@@ -564,6 +594,7 @@ def slow_cap(binary, directory):
         # longer than the poll interval. No optional read fits this slot.
         invalid = f.command()
         check(invalid["status"] == "ok" and invalid["hardware_max_ma"] == 0, "invalid cap not exercised")
+        check(invalid["automation"]["decision"] is None, "expired poll or invalid cap kept decision")
         wait(lambda: any(t > start and r == stop for t, r in f.writes), "cap refresh starved protective Stop")
         check(f.command(queue_at=f.gate_poll.set)["status"] == "ok", "optional cap starved manual pre-Stop Inspect")
         check(f.command("stop")["status"] == "acknowledged", "manual Stop lost after Inspect")

@@ -25,6 +25,7 @@ $assets = ['wallbox-control.js' => 'text/javascript', 'env-settings.js' => 'text
     'app-192.png' => 'image/png', 'app-512.png' => 'image/png',
     'app-maskable-512.png' => 'image/png', 'apple-touch-icon.png' => 'image/png',
     'offline.html' => 'text/html'];
+$assets['preview.js'] = 'text/javascript';
 $assets['charging-settings.js'] = 'text/javascript';
 $assets['settings-ui.js'] = 'text/javascript';
 $assets['settings.css'] = 'text/css';

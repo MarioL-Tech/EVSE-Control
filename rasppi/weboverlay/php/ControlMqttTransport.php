@@ -54,11 +54,36 @@ final class ControlMqttTransport
         return in_array($value->status, self::STATUSES, true) && in_array($value->reason, self::REASONS, true);
     }
 
-    public static function validAutomation(mixed $a): bool
+    private static function validDecision(\stdClass $a): bool
+    {
+        $d = $a->decision ?? null;
+        if ($d === null) return true;
+        if (!$d instanceof \stdClass || !self::keys($d, ['budget_w', 'max_import_w', 'target_ma', 'remaining_ms', 'valid_for_ms']) ||
+            $a->requested_mode === 'manual' || $a->activation_id === null || $a->config_revision === null ||
+            !in_array($a->plan, ['ok', 'transport_unavailable'], true) ||
+            !is_int($d->valid_for_ms) || $d->valid_for_ms < 1 || $d->valid_for_ms > 10000 ||
+            !is_int($d->target_ma) || $d->target_ma % 1000 !== 0 ||
+            ($d->target_ma !== 0 && ($d->target_ma < 6000 || $d->target_ma > 32000))) return false;
+        if ($d->budget_w === null) {
+            if ($a->requested_mode !== 'custom' || $d->max_import_w !== null) return false;
+        } elseif (!is_int($d->budget_w) || abs($d->budget_w) > 9007199254740991 ||
+            !is_int($d->max_import_w) || $d->max_import_w < 0 || $d->max_import_w > 100000 ||
+            !in_array($a->house, ['ok', 'transport_unavailable'], true)) return false;
+        $waiting = is_int($d->remaining_ms) && $d->remaining_ms >= 1 && $d->remaining_ms <= 3600000;
+        return match ($a->state) {
+            'pausing' => $d->target_ma === 0 && ($waiting || $d->remaining_ms === null),
+            'resuming', 'adjusting' => $d->target_ma > 0 && $waiting,
+            'charging', 'awaiting_start', 'vehicle_finished' => $d->target_ma > 0 && $d->remaining_ms === null,
+            default => false,
+        };
+    }
+
+    public static function validAutomation(mixed $a, bool $inspect = true): bool
     {
         if ($a === null) return true;
         return $a instanceof \stdClass && self::keys($a, ['schema_version', 'guard', 'requested_mode',
-            'activation_id', 'config_revision', 'state', 'plan', 'house']) && $a->schema_version === 1 &&
+            'activation_id', 'config_revision', 'state', 'plan', 'house',
+            ...($inspect && property_exists($a, 'decision') ? ['decision'] : [])]) && $a->schema_version === 1 &&
             self::validId($a->guard) && in_array($a->requested_mode, ['manual', 'pv', 'custom'], true) &&
             ($a->activation_id === null || self::validId($a->activation_id)) &&
             ($a->config_revision === null || is_string($a->config_revision) && preg_match('/\A[a-f0-9]{64}\z/D', $a->config_revision)) &&
@@ -66,7 +91,8 @@ final class ControlMqttTransport
                 'source_unavailable', 'manual_handling', 'unplugged', 'adjusting', 'pausing', 'resuming',
                 'awaiting_start', 'awaiting_stop', 'charging', 'vehicle_finished'], true) &&
             in_array($a->plan, ['waiting', 'ok', 'transport_unavailable', 'invalid_response', 'disabled', 'clock_error', 'invalid_base'], true) &&
-            in_array($a->house, ['waiting', 'ok', 'transport_unavailable', 'invalid_response', 'disabled', 'clock_error', 'invalid_base'], true);
+            in_array($a->house, ['waiting', 'ok', 'transport_unavailable', 'invalid_response', 'disabled', 'clock_error', 'invalid_base'], true) &&
+            self::validDecision($a);
     }
 
     private static function validDiagnostics(\stdClass $reply): bool
@@ -100,7 +126,8 @@ final class ControlMqttTransport
                 'hardware_max_ma', 'installation_max_ma', 'effective_max_ma', 'firmware_raw', 'write', 'preparation',
                 ...(property_exists($r, 'automation') ? ['automation'] : []),
                 ...($operation === 'diagnose' ? ['diagnostics'] : [])]) ||
-                !self::validAutomation($r->automation ?? null) ||
+                !self::validAutomation($r->automation ?? null, $operation === 'inspect') ||
+                (isset($r->automation->decision) && ($r->status !== 'ok' || $r->lease === null)) ||
                 $r->schema_version !== 1 || $r->id !== $id || $r->operation !== $operation ||
                 !self::labels($r) || !self::validId($r->session) ||
                 $r->read_only !== $readOnly || $r->minimum_ma !== 6000 || $r->software_max_ma !== 32000 ||
@@ -196,6 +223,12 @@ final class ControlMqttTransport
                 $wait(static function () use (&$reply): bool { return $reply !== null; }, hrtime(true) / 1e9 + ($readOnly ? 3 : 8));
             };
             $send('-', '-', 0);
+            // The browser charges the entire round trip against both timers.
+            // Drop already expired evidence here too, without deducting twice.
+            $decision = $reply->automation->decision ?? null;
+            if ($decision !== null && ($command !== null || (hrtime(true) / 1e9 - $started) * 1000 >= $decision->valid_for_ms)) {
+                $reply->automation->decision = null;
+            }
             $result['inspection'] = $reply;
             if ($command !== null) {
                 if ($reply->status !== 'ok' || !self::validId($reply->lease)) { return $result; }

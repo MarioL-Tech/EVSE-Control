@@ -150,7 +150,7 @@
       if (button.title !== blocked) button.title = blocked;
     }
   }
-  function accept(body) {
+  function accept(body, started = null) {
     inspection = body.inspection;
     if (!draftEdited && configuredCurrentMa !== null) {
       const configured = configuredDraft({ manual: { current_ma: configuredCurrentMa } }, draftBounds(inspection));
@@ -161,6 +161,7 @@
     text('status', ready ? 'Verbindung geprüft.' : 'Bedienverbindung nicht verfügbar.');
     window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: {
       automation: body.command?.automation ?? body.inspection?.automation ?? null,
+      started: ready && !body.command_sent ? started : null,
       limitIssue: !inspection || bounds(inspection) ? null :
         (integer(inspection.installation_max_ma) && inspection.installation_max_ma >= 6000 && inspection.installation_max_ma <= 32000 ? 'hardware' : 'installation')
     } }));
@@ -170,13 +171,14 @@
     clearTimeout(timer);
     const controller = new AbortController(), token = generation;
     activeGet = controller;
+    const started = { wall: Date.now(), mono: performance.now() };
     const timeout = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
     try {
       const response = await fetch(ENDPOINT, { method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
       if (!response.ok) throw new Error('http');
-      accept(body);
+      accept(body, started);
     } catch (_) {
       if (token === generation) {
         ready = false; csrf = null; text('status', 'Bedienprüfung fehlgeschlagen. Letztes Auftragsergebnis bleibt erhalten.');
