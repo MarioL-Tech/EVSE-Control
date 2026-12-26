@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 07:00 (Europe/Vienna)
+
+- Asynchrone Browser-Gegenprobe für verzögerte Messquellen korrigiert;
+  Fehler erst beim nächsten vollständigen Anfragenpaar einspeisen.
+
 ## 2026-12-26 06:59 (Europe/Vienna)
 
 - Die Live-Vorschau verwirft Ausfälle sofort und stoppt bei Uhrfehlern,

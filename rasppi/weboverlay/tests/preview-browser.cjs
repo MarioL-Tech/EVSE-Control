@@ -16,8 +16,8 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
     page.setDefaultTimeout(10000);
     const unexpected = [], errors = [], reads = [];
     page.on('pageerror', e => errors.push(e.message));
-    let live = true, blocked = '', fault = '', pending = null, gate, arrived;
-    await page.route('**/api/**', route => {
+    let live = true, blocked = '', fault = '', pending = null, gate, arrived, faultAfter;
+    await page.route('**/api/**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname;
       const send = json => route.fulfill({ json });
       if (req.method() !== 'GET' || !['/api/charging-settings','/api/settings-env','/api/esp32-control',
@@ -28,8 +28,11 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
         csrf: 'a'.repeat(64), revision: null, config });
       if (path === '/api/settings-env' || path === '/api/esp32-control') return send({ status:'unavailable' });
       reads.push(path);
-      if (path === blocked) { pending = route; arrived(); return; }
-      if (fault) { await gate; return send({ status: fault }); }
+      if (fault && reads.length > faultAfter) {
+        if (path === blocked) { pending = route; arrived(); return; }
+        await gate;
+        return send({ status: fault });
+      }
       const common = { schema_version: 1, read_only: true, status: live ? 'live' : 'offline', fresh_for_seconds: live ? 8 : 0, age_seconds: 0 };
       const time = new Date().toISOString();
       if (path === '/api/smartmeter') return send({ ...common, fetched_at: time, power_w: -6400 });
@@ -67,6 +70,8 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
     // source's 3 s timeout. The previous pair would still be fresh for 8 s.
     for (const [slow, status] of [['/api/smartmeter','offline'], ['/api/state','clock_error']]) {
       gate = new Promise(resolve => { arrived = resolve; });
+      // Do not split a pair already in flight at the end of a screenshot.
+      faultAfter = reads.length + reads.length % 2;
       blocked = slow; fault = status;
       await field('results').waitFor({ state: 'hidden', timeout: 2400 });
       await until('target', '');
