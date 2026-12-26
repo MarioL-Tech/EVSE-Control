@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 05:56 (Europe/Vienna)
+
+- Roadmap: schreibfreie Simulation und Regleranzeige vor Entwurf und
+  Umsetzung des Weboverlay-Redesigns eingeplant. Reale Abnahmen getrennt.
+
 ## 2026-12-26 04:50 (Europe/Vienna)
 
 - Die Layoutprüfung erwartet den Ausleseknopf ausschließlich auf der Diagnoseseite.

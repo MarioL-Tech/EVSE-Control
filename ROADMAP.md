@@ -3,7 +3,8 @@
 **Stand: 26. Dezember 2026.** Die Software für manuelle Bedienung, Regelung,
 Archivierung und Diebstahlsicherung ist integriert. **Phase 1 ist hardwarefrei
 abgenommen** – vom Klick im Browser bis zum Modbus-Telegramm und zurück.
-Phase 2 ist offen und braucht eine gesonderte Freigabe.
+**Als Nächstes folgt die hardwarefreie Vorbereitung von Phase 3A.**
+Die reale manuelle Abnahme (Phase 2) bleibt davon unabhängig offen.
 
 Die Reihenfolge ist ein Vorschlag für die Abnahme, **keine Freigabe** für
 Zugriff auf den Pi, Deployment, Netzwerkänderungen, Flashen oder Hardwaretests.
@@ -27,9 +28,10 @@ die damalige **hardwarefreie** Abnahme. Die folgenden Punkte sind davon getrennt
 
 | Priorität | Aufgaben |
 | --- | --- |
-| Nächster Schritt | Reale Abnahme der manuellen Steuerung nach Freigabe, danach Regelung und Zusammenspiel |
+| Nächster Schritt | 3A Regelung simulieren → 3B Entscheidungen anzeigen → 3C Entwürfe beurteilen → 3D Weboverlay neu gestalten → 4 Zusammenspiel und Dauerbetrieb |
+| Separat an der Anlage | Phase 2 abschließen; erst danach und mit eigener Freigabe die Automatik erproben |
 | Hoch | Neustartursache und Archivzugriff, Regler unter Last und bei Störungen, Leistungsmessung und Codequalität |
-| Mittel | Unabhängige Designbewertung, Smartphone-Bedienung, einfachere Settings und Docker-Verwaltung |
+| Weitere Aufgaben | Abnahme auf echten Smartphones und einfachere Docker-Verwaltung |
 
 ## Wallboxsteuerung in vier Phasen
 
@@ -63,6 +65,11 @@ Keine reale Wallbox angesprochen.
 
 ### Phase 2 – Reale Wallboxabnahme
 
+**Betreiberbeobachtung:** Die [Stromlimit-Diagnose](documentation.md#stromlimit-diagnose)
+zeigte nach 11 A Vorgabe ein Protokoll-ACK, aber weiterhin 6 A wirksames Limit.
+Beim freigegebenen Vergleich mit angeschlossenem Fahrzeug zuerst ohne neue
+Vorgabe auslesen. Ob der Standby die Abweichung erklärt, ist offen.
+
 - [ ] Nach bestandener Phase 1 Testablauf und Abbruchkriterien festlegen,
   Installationsgrenze fachlich bestätigen und Gerätegrenze frisch auslesen.
   Vor dem ersten realen Schreibtest die Projektleitung informieren und
@@ -74,18 +81,82 @@ Keine reale Wallbox angesprochen.
 und tatsächlicher Ladezustand sind getrennt dokumentiert. Das ist noch keine
 Automatikfreigabe.
 
-### Phase 3 – Automatische Regelung
+### Phase 3 – Automatische Regelung und Weboverlay
 
-- [ ] Nach manueller Abnahme Phasenzahl, Zählerposition und Einbeziehung der
-  Wallbox in die Hausmessung bestätigen. Profile und Betriebsgrenzen festlegen,
-  keine Standortwerte aus Softwaregrenzen ableiten.
+#### 3A – Regelung prüfen und Simulation entwickeln
+
+- [ ] Den bestehenden Regler mit synthetischen Tagesverläufen in Docker prüfen.
+  Einen reinen Vorschaumodus entwickeln, der dieselbe Entscheidungslogik nutzt,
+  aber weder die Automatik aktiviert noch Schreibaufträge auslöst oder vormerkt.
+  Auch bei Moduswechsel, Verbindungsabbruch und Neustart **null Schreibzugriffe**
+  aus der Vorschau nachweisen. Schreibpfadtests nur an der isolierten Gegenstelle.
+- [ ] Für die Vorschau optional vorhandene Hausmesswerte nur lesend verwenden.
+  Auch ohne Fahrzeug mögliche Ladeleistung berechnen, Annahmen kennzeichnen
+  und bei fehlenden oder veralteten Eingangswerten die Berechnung aussetzen.
+  Eine simulierte Last nicht als gemessenen Verbrauch zurückführen.
+
 - [ ] Die [PV-Regelung](documentation.md#automation-contract) mit realistischen
   Lastverläufen simulieren: wechselnde Hauslast, PV-Spitzen und Werte knapp
   ober- und unterhalb des Mindeststroms. Stromanpassung, Verzögerungen,
-  Pause und Wiederaufnahme prüfen und bei Abweichungen korrigieren.
+  Pause und Wiederaufnahme prüfen und bei Abweichungen korrigieren. Netzbezug
+  mit 0 W und einstellbaren positiven Grenzen testen. Bei mitgemessener Wallbox
+  deren Leistung nur einmal berücksichtigen.
 - [ ] Benutzerdefinierte Profile mit und ohne PV-Grenze sowie Zeitfenster
   über Mitternacht und bei Zeitumstellung prüfen. Manuelle Priorität und
-  Schutz-Stop auch bei ausbleibenden Messwerten simulieren.
+  Schutz-Stop auch bei ausbleibenden Messwerten simulieren. MQTT-Ausfall,
+  ausbleibende Antwort und ACK mit abweichendem Limit getrennt prüfen.
+
+**Abnahme:** Für jeden Lastverlauf Sollwerte, Wartezeiten und Entscheidungen
+mit unabhängig berechneten Erwartungen vergleichen. Die Vorschau bleibt
+schreibfrei; im getrennten Modbus-Test die tatsächlichen Telegramme prüfen.
+
+#### 3B – Regelentscheidungen sichtbar machen
+
+- [ ] Leistungsbudget, erlaubten Netzbezug und berechneten Zielstrom anzeigen.
+  Netzeinspeisung und PV-Erzeugung unterscheiden. Vorschau, aktiven Modus,
+  übermittelte Vorgabe, wirksames Limit und gemessenen Strom getrennt darstellen.
+- [ ] Erklären, warum der Regler wartet, lädt, pausiert oder gesperrt ist.
+  Restzeit bis Anpassung, Pause oder Wiederaufnahme nur bei laufender Frist
+  zeigen. Bei geänderten Bedingungen oder Datenverlust die Anzeige korrigieren.
+
+**Abnahme:** Dieselben Szenarien wie in 3A auf Desktop und Mobilgerät durchspielen.
+Anzeige und Reglerentscheidung stimmen auch an Schwellen und bei Ausfällen überein.
+
+#### 3C – Redesign entwerfen und vergleichen
+
+- [ ] Für Übersicht, Diagramme, Diagnose und Einstellungen zusammenhängende
+  Desktop- und Mobilentwürfe in Hell und Dunkel erstellen. Gemeinsame Regeln
+  für Typografie, Farben, Abstände, Bedienelemente und Bewegung festlegen.
+- [ ] Entwürfe mit identischen Beispieldaten der aktuellen Oberfläche gegenüberstellen:
+  Laden, Pause, fehlende Daten und Fehler. Unabhängig prüfen lassen, ob Modus,
+  Ladestatus und nächste Aktion auf Anhieb verständlich sind.
+
+**Abnahme:** Visuelle Entwürfe und begründete Designentscheidung vor der
+Umsetzung vorlegen. Technische Diagnose und Stop bleiben leicht erreichbar.
+
+#### 3D – Weboverlay vollständig neu gestalten
+
+- [ ] Übersicht mit zentraler Ladeanzeige, Moduswahl und Regelstatus aufbauen.
+  Energiefluss zwischen PV, Haus, Netz und Fahrzeug nur für belegte Werte
+  animieren. Fehlende Messpfade nicht erfinden; reduzierte Bewegung respektieren.
+- [ ] Interaktive Diagramme mit lesbaren Achsen, Kurven und Zeitraumwahl
+  gestalten. In der Diagnose Ursachen, Zeitstempel und Messwerte ordnen.
+- [ ] Ladeprofile mit kontextabhängigen Feldern und visueller Zeitplanung
+  vereinfachen. Speichern und Aktivieren klar trennen.
+- [ ] Mobile Ansicht mit unterer Navigation, Touchbedienung und zugänglicher
+  Tastatursteuerung umsetzen. Bestehende Bedien- und Archivverträge erhalten,
+  PWA-Cachewechsel und Offlineverhalten prüfen.
+
+**Abnahme:** Zwei unabhängige GUI-Prüfungen mit Vorher-/Nachherbildern und
+durchgängigen Bedienabläufen. Die [Abnahme auf Zielgeräten](#bedienung-und-mobile-darstellung)
+separat dokumentieren.
+
+#### Reale Automatikabnahme – unabhängig vom Redesign
+
+- [ ] Nach manueller Abnahme die tatsächlich genutzten Ladephasen anhand der
+  Phasenströme prüfen. Drei Phasen sind eingestellt, aber noch nicht bestätigt.
+  Laut Betreiber erfasst der Hauszähler die Wallbox mit. Zählerposition,
+  Profile, erlaubten Netzbezug und Betriebsgrenzen vor Ort bestätigen.
 - [ ] Erst nach gesonderter Freigabe PV- und Zeitregelung an der Anlage mit
   Messwerten vergleichen. Kritische Fehlerfälle in der Simulation belassen.
 
