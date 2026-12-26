@@ -96,7 +96,9 @@ jobs:
           docker build --target build -t evse-engine:test rasppi/wallbox
           docker run --rm --network none evse-engine:test sh -ec \
             'g++ -std=c++17 -Isrc tests/preview_vectors.cpp src/automation.cpp -o /tmp/vectors && /tmp/vectors' \
-            | docker run --rm -i --network none evse-web-browser:test node preview-parity.cjs
+            > "$RUNNER_TEMP/preview-vectors.txt"
+          docker run --rm -i --network none evse-web-browser:test node preview-parity.cjs < "$RUNNER_TEMP/preview-vectors.txt"
+          docker run --rm -i --network none -v "$PWD/artifacts:/artifacts" evse-web-browser:test node decision-matrix.cjs < "$RUNNER_TEMP/preview-vectors.txt"
           docker build -f rasppi/weboverlay/Dockerfile.control-test -t evse-control-e2e:test rasppi/weboverlay
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:true evse-control-e2e:test
       - name: Verify manual and scheduled browser control, HOUSE loss and actual PTY frames

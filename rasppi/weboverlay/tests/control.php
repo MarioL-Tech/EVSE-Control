@@ -131,7 +131,8 @@ foreach ((array) $d as $field => $_) {
 }
 foreach (['budget_w' => [null, 1.0, '-1', 9007199254740992], 'max_import_w' => [null, -1, 100001, false],
     'target_ma' => [null, -1, 5999, 32001, 6000.0], 'remaining_ms' => [0, -1, 3600001, '1'],
-    'valid_for_ms' => [0, 10001, true, null], 'extra' => [null]] as $field => $values) {
+    'valid_for_ms' => [0, 10001, true, null], 'reason' => [null, true, 0, [], 'unknown', 'current', 'schedule'],
+    'extra' => [null]] as $field => $values) {
     foreach ($values as $bad) {
         $a->decision = clone $d;
         $a->decision->$field = $bad;
@@ -139,9 +140,22 @@ foreach (['budget_w' => [null, 1.0, '-1', 9007199254740992], 'max_import_w' => [
     }
 }
 $a->decision = $d;
+$d->reason = 'budget';
+check($accept($view));
+$a->requested_mode = 'custom';
+check($accept($view));
+$d->reason = 'schedule';
+check($accept($view)); // Closed window can coincide with insufficient budget.
+$d->budget_w = $d->max_import_w = null;
+check($accept($view));
+$d->reason = 'budget';
+check(!$accept($view)); // No PV feedback, no budget reason.
+$d->budget_w = -1; $d->max_import_w = 0; $a->requested_mode = 'pv';
 $d->remaining_ms = null;
 check($accept($view)); // Already paused; no running timer.
 $a->state = 'charging'; $d->target_ma = 6000; $d->budget_w = 4140; $d->valid_for_ms = 1;
+check(!$accept($view)); // Positive targets cannot be budget pauses.
+$d->reason = 'current';
 check($accept($view));
 $d->remaining_ms = 1;
 check(!$accept($view));
@@ -153,6 +167,9 @@ $d->target_ma = 32000; $d->budget_w = $d->max_import_w = null;
 check(!$accept($view));
 $a->requested_mode = 'custom'; $a->house = 'disabled';
 check($accept($view));
+$d->reason = 'schedule';
+check(!$accept($view));
+$d->reason = 'current';
 foreach (['manual_override', 'manual', 'frozen', 'source_unavailable', 'awaiting_stop'] as $state) {
     $a->state = $state;
     check(!$accept($view));

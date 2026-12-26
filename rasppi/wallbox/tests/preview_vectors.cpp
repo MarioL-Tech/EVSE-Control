@@ -81,7 +81,9 @@ int main() {
             }
             std::cout<<test.name<<' '<<type<<' '<<phases<<' '<<included<<' '<<allowance<<' '<<tick<<' '<<grid<<' '<<actual
                 <<' '<<house_gap<<' '<<box_gap<<' '<<(d?d->target_ma:-1)<<' '<<current<<' '<<op<<' '
-                <<(d && d->candidate_due?*d->candidate_due-i.now:0)<<' '<<status_name(status)<<'\n';
+                <<(d && d->candidate_due?*d->candidate_due-i.now:0)<<' '<<status_name(status)<<' '
+                <<(!d?"-":d->reason==Decision::Reason::Schedule?"schedule":
+                    d->reason==Decision::Reason::Budget?"budget":"current")<<'\n';
         }
     }
 }

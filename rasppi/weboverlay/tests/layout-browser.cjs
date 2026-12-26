@@ -509,6 +509,10 @@ async function skipLinkState(page, visible) {
         await page.locator('#control-stop').click();
         await page.waitForFunction(() => document.getElementById('control-result').textContent.includes('Protokoll-ACK'));
         assert.equal(stops, 1, 'Exactly one synthetic Stop');
+        assert(await page.locator('#control-result').evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + 8, r.y + 8) === el;
+        }), 'Stop feedback visible without scrolling back');
         // Disabling Stop while pending may move Chrome focus to body. Neither
         // outcome should reveal the skip link; record the actual focus/viewport.
         assert(await page.locator('.skip-link').evaluate(el => el !== document.activeElement));

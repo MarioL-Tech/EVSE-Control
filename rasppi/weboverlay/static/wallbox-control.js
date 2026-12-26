@@ -203,6 +203,11 @@
     const controller = new AbortController();
     activePost = controller;
     const token = generation;
+    // Keep the one live region with the action that produced it. Stop can be
+    // invoked at either end of the dashboard, far from the current editor.
+    const result = get('result');
+    if (operation === 'stop') get('stop').after(result);
+    else get('hint').after(result);
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
     render();
     const timeout = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);

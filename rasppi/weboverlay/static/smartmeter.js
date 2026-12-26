@@ -82,6 +82,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = { createViewState, present, TIMEOUT_MS };
   if (typeof document === 'undefined' || !document.getElementById('smartmeter')) return;
   const state = createViewState();
+  const path = document.getElementById('house-path');
   let active = null, timer = null, clockTimer = null, suspended = false;
   function syncClock() {
     if (clockTimer !== null) clearInterval(clockTimer);
@@ -95,7 +96,6 @@
       if (element && element.textContent !== value) element.textContent = value;
     }
     const badge = document.getElementById('grid-status');
-    const path = document.querySelector('.grid-path');
     if (path) {
       const direction = view.status !== 'live' || !finite(view.power_w) || !view.power_w
         ? '' : view.power_w > 0 ? 'import' : 'export';

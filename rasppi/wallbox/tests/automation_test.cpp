@@ -254,15 +254,33 @@ void voltage_and_import_edges() {
         arm_next_poll(e,i,2);
         if (c.expected_ma>0) {
             auto a=need(e,i,Operation::Start,c.expected_ma);
+            check(e.decision() && e.decision()->reason==Decision::Reason::Current,"whole-amp target reason");
             check(a.requires_house && e.accepts(a,i),"budget edge must also pass IO gate");
             ++i.sources.house.power_w;
             check(!e.accepts(a,i),"one watt short at IO gate");
-        } else check(!e.step(i) && e.status()==(c.expected_ma<0?Status::SourceUnavailable:Status::Pausing),
-                     "insufficient budget is distinct from insufficient voltage evidence");
+        } else if (c.expected_ma<0) {
+            check(!e.step(i) && e.status()==Status::SourceUnavailable && !e.decision(),"missing voltage is not a budget pause");
+        } else check(!e.step(i) && e.status()==Status::Pausing && e.decision() &&
+                     e.decision()->reason==Decision::Reason::Budget,"insufficient budget at whole-amp edge");
     }
 }
 
 void custom_calendar_trace() {
+    // Same zero target across window end: the reason changes, not the timer.
+    {
+        Engine e; auto i=input(); auto &s=i.sources.settings; auto &p=s.custom;
+        s.mode=Mode::Custom; p.pv_enabled=true; p.pause_seconds=4;
+        p.use_schedule=true; p.weekdays={1}; p.windows={{1380,60}}; p.outside=Profile::Outside::Pause;
+        i.utc=1793059197; i.sample->charging=true; i.sources.house.power_w=0;
+        arm_next_poll(e,i,1);
+        const double due=i.now+4;
+        check(!e.step(i) && e.decision() && e.decision()->reason==Decision::Reason::Budget &&
+              e.decision()->candidate_due==due,"open window with insufficient budget");
+        tick(i,2);
+        check(!e.step(i) && e.decision() && e.decision()->reason==Decision::Reason::Schedule &&
+              e.decision()->candidate_due==due,"closed window takes precedence without restarting pause");
+        tick(i,2); need(e,i,Operation::Stop);
+    }
     // UTC seconds from the reference instant, not calculated with the
     // production calendar. Sunday 02:10-02:20 disappears or occurs twice.
     struct Calendar {
@@ -294,7 +312,8 @@ void custom_calendar_trace() {
                 auto a=need(e,i,start?Operation::Start:Operation::Stop,start?(pv?10000:12000):0);
                 check(a.requires_house==(start && pv) && e.accepts(a,i),"calendar gate or PV dependency");
                 e.complete(a,{true,true});
-            } else check(!e.step(i) && e.status()==(running?Status::Charging:Status::Pausing),
+            } else check(!e.step(i) && e.status()==(running?Status::Charging:Status::Pausing) && e.decision() &&
+                         e.decision()->reason==(running?Decision::Reason::Current:Decision::Reason::Schedule),
                          "unexpected action or freeze across Vienna calendar boundary");
         }
     }

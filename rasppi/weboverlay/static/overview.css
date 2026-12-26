@@ -4,6 +4,10 @@
   padding-block: 10px; align-items: center; gap: 8px 14px;
 }
 .page-header h1 { margin-right: auto; }
+.page-header #control-result:not([hidden]) {
+  order: 3; flex-basis: 100%; max-height: 23vh; overflow: auto;
+  margin: 0; border-color: var(--bad);
+}
 #control-stop { min-width: 5rem; min-height: 48px; font-weight: 700; }
 #control-stop:enabled { color: white; background: #b31f39; border-color: #b31f39; }
 #control-stop:enabled:hover { background: #94182c; }
@@ -23,7 +27,9 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 .dashboard .vehicle-card[data-charging] { border-left-color: var(--accent); }
 .dashboard .vehicle-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem),1fr)); }
 .dashboard .vehicle-facts dt { font-size: .82rem; }
-.paths { display: grid; gap: 10px; }
+#mode-shortcut { align-self: flex-start; font-weight: 650; color: var(--accent); padding-block: 10px; min-height: 44px; }
+#wallbox-control { scroll-margin-block-start: 10rem; }
+.paths { display: grid; gap: 10px; margin-block: 8px; }
 .paths div { display: grid; align-items: center; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; }
 .paths span:last-child { text-align: right; }
 .paths i { position: relative; border-top: 2px dashed var(--muted); opacity: .45; }
@@ -43,7 +49,7 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
   }
 }
 @keyframes travel { from { left: 3%; } to { left: 94%; } }
-.dashboard .wallbox-controls { display: block; margin-top: 0; }
+#wallbox-control { display: block; margin-top: 0; }
 .dashboard .esp32-panel { margin-top: 18px; }
 .dashboard .control-editor { grid-template-columns: minmax(0,1fr); }
 .dashboard .control-actions { grid-column: 1; grid-row: auto; display: flex; }
@@ -61,10 +67,11 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 @media (max-width: 480px) {
   .page-header h1 { font-size: 1.25rem; }
   .page-header h1::before { display: none; }
-  .page-header #status { order: 2; }
+  .page-header #status { max-width: 32%; }
+  .dashboard .control-mode-options label { padding-right: 40px; }
   .page-header { gap: 6px; }
 }
 @media (max-height: 440px) {
-  .page-header { position: static; }
-  main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 1rem; }
+  .page-header { padding-block: 4px; }
+  .page-header #control-result:not([hidden]) { max-height: 18vh; }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 06:30 (Europe/Vienna)
+
+- Stop-Rückmeldung direkt beim Knopf, Pausengründe aus dem Reader und
+  Moduswahl-Sprungziel. Manuelle Ansicht und Minuteninspektion korrigiert.
+  Hausfluss bei Ablauf zurücksetzen. Browser-Matrix aus Engine-Vektoren, PWA v41.
+
 ## 2026-12-26 06:25 (Europe/Vienna)
 
 - Phase 3: Neue Übersicht mit getrennten Messpfaden und Stop im Kopfbereich,

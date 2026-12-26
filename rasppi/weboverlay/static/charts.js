@@ -374,11 +374,15 @@
       else hi = i;
     }
     if (archive) return lo < rows.length && utc(rows[lo].from) <= t ? lo : -1;
+    // At either product seam a raw timestamp can be closer than the centre
+    // of the minute containing t. Check both neighbours before snapping.
+    for (const i of [lo, lo - 1]) {
+      const interval = rows[i]?.interval;
+      if (interval && utc(interval.from) <= t && t < utc(interval.to)) return i;
+    }
     if (lo && (lo === rows.length || t - rows[lo - 1].t < rows[lo].t - t)) lo--;
     const row = rows[lo];
-    if (!row) return -1;
-    if (row.interval) return utc(row.interval.from) <= t && t < utc(row.interval.to) ? lo : -1;
-    return Math.abs(row.t - t) <= MAX_GAP_MS / 2 ? lo : -1;
+    return row && !row.interval && Math.abs(row.t - t) <= MAX_GAP_MS / 2 ? lo : -1;
   }
   function bindInspection(figure, svg, id, label) {
     const readout = document.createElement('p');

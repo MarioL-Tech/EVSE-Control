@@ -26,6 +26,14 @@ test('reader decisions are bounded observations, never a new command shape', () 
   const d = { target_ma: 9000, budget_w: 6300, max_import_w: 300, valid_for_ms: 1700, remaining_ms: 7600 };
   const make = fields => observation({ state: 'adjusting', decision: { ...d, ...fields } });
   assert.deepEqual(api.automation(make({})), make({}));
+  for (const reason of ['budget','schedule']) {
+    const paused = observation({ requested_mode: 'custom', state: 'pausing', decision: { ...d, target_ma: 0, reason } });
+    if (reason === 'schedule') assert.equal(api.automation({ ...paused, requested_mode: 'pv' }), null);
+    assert.deepEqual(api.automation(paused), paused);
+    assert.equal(api.automation(make({reason})), null);
+  }
+  assert.equal(api.automation(make({reason:'current', target_ma:0})), null);
+  assert.equal(api.automation(make({reason:'unknown'})), null);
   assert.deepEqual(api.automation(observation({ decision: null })), observation({ decision: null }));
   for (const fields of [{ target_ma: 6001 }, { target_ma: 5900 }, { target_ma: 33000 }, { budget_w: '6300' },
     { valid_for_ms: 0 }, { valid_for_ms: 10001 }, { max_import_w: -1 }, { remaining_ms: 0 }, { extra: 'write' }])

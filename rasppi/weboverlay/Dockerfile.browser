@@ -4,6 +4,7 @@ WORKDIR /tests
 RUN apt-get update && apt-get install -y --no-install-recommends libnss3-tools ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 RUN npm install --no-audit --no-fund --save-exact playwright@1.55.0
+COPY tests/decision-matrix.cjs ./
 COPY tests/preview-parity.cjs tests/preview-browser.cjs ./
 COPY tests/browser.cjs ./
 COPY tests/page-scope-browser.cjs ./

@@ -46,7 +46,7 @@ const origin = 'http://127.0.0.1:8080';
             automation:{schema_version:1,guard,requested_mode:activation.mode,activation_id:id,config_revision:revision,
               state:failed?'manual':!live?'source_unavailable':paused?'pausing':'charging',plan:'ok',house:live?'ok':'invalid_response',
               decision:live && !failed?{budget_w:paused?1380:6900,max_import_w:0,target_ma:paused?0:10000,
-                remaining_ms:null,valid_for_ms:9000}:null}}});
+                reason:paused?'budget':'current',remaining_ms:null,valid_for_ms:9000}:null}}});
         return send({status:'unavailable',csrf:null,command:null,inspection:null,command_sent:false});
       });
       for (state of ['laden','pause','fehlt','fehler']) {
@@ -74,6 +74,13 @@ const origin = 'http://127.0.0.1:8080';
         await page.waitForFunction(expected => document.querySelector('#control-mode-'+expected).checked,
           state==='fehler'?'manual':'pv');
         if (state==='laden' || state==='pause') await page.locator('#regulation').waitFor();
+        if (state==='pause') assert.match(await page.locator('#reg-delay').innerText(),/Budget reicht nicht für 6 A/);
+        if (state==='fehler') {
+          assert.equal(await page.locator('#wallbox-control').evaluate(el=>getComputedStyle(el).display),'block');
+          await page.locator('#mode-shortcut').click();
+          await page.waitForFunction(()=>document.querySelector('#control-heading').getBoundingClientRect().top <
+            innerHeight - 80);
+        }
         await page.evaluate(() => window.scrollTo(0,0));
         await page.screenshot({path:'/out/produkt-'+state+'-'+width+'-'+colorScheme+'.png',fullPage:true,animations:'disabled'});
       }

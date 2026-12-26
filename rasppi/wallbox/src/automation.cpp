@@ -301,7 +301,8 @@ std::optional<Action> Engine::step(const Input &i) {
     // Record only a target actually calculated with all required sources.
     // Do not infer one from a protective Stop, a status or a previous ACK.
     decision_=Decision{std::nullopt,std::nullopt,target,i.now,i.utc,
-        std::min({i.now+10,s.expires,i.sample_expires,i.hardware_expires}),std::nullopt};
+        std::min({i.now+10,s.expires,i.sample_expires,i.hardware_expires}),std::nullopt,
+        outside ? Decision::Reason::Schedule : target ? Decision::Reason::Current : Decision::Reason::Budget};
     if (feedback) {
         decision_->budget_w=budget;
         decision_->max_import_w=p.max_import_w;

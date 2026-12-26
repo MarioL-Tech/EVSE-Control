@@ -379,16 +379,21 @@ def run(binary, directory):
         check(not f.writes, "missing topology permitted automatic writes")
         with f.lock:
             f.resume_seconds = 3
+            f.power = -4139
         f.arm()
-        def observe(state):
+        def observe(state, budget=4500, target=6000, reason="current"):
             a = f.command()["automation"]
             d = a["decision"]
             if d is None or a["state"] != state:
                 return False
-            check(set(d) == {"budget_w", "max_import_w", "target_ma", "remaining_ms", "valid_for_ms"} and
-                  d["budget_w"] == 4500 and d["max_import_w"] == 0 and d["target_ma"] == 6000 and
+            check(set(d) == {"budget_w", "max_import_w", "target_ma", "remaining_ms", "valid_for_ms", "reason"} and
+                  d["budget_w"] == budget and d["max_import_w"] == 0 and d["target_ma"] == target and d["reason"] == reason and
                   0 < d["valid_for_ms"] <= 300, "wrong PV observation or longer than poll")
             return True
+        wait(lambda: observe("pausing", 4139, 0, "budget"), "missing budget pause one watt below minimum")
+        check(not f.writes and f.reply["automation"]["decision"]["remaining_ms"] is None, "idle pause issued write or timer")
+        with f.lock:
+            f.power = -4500
         wait(lambda: observe("resuming"), "missing real resume countdown")
         first_delay = f.reply["automation"]["decision"]["remaining_ms"]
         wait(lambda: observe("resuming"), "second resume observation missing")

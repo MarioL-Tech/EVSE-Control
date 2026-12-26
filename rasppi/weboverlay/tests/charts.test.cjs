@@ -117,6 +117,33 @@ function minuteBatch() {
       break_before: i === 0, interval: { from: iso(epoch + i * 60000), to: iso(epoch + (i + 1) * 60000),
         complete: true, has_gap: false, break_fields: [] } })) };
 }
+test('inspection prefers the covered SQL minute at both raw seams, even for NULL and broken series', () => {
+  const b = minuteBatch(), h = createHistory(), end = epoch + 180000;
+  b.samples[0].values.active_power_w = null;
+  b.samples[2].interval.has_gap = true;
+  b.samples[2].interval.break_fields = ['charging'];
+  b.samples.unshift({ id: '99', timestamp: iso(epoch - 2000), received_at: iso(epoch - 1000),
+    status: 'ok', values, break_before: true, interval: null });
+  assert(h.importHistory(b, end));
+  h.observe(live(end + 2000), end + 2000);
+  const rows = h.window(end + 2000, 15);
+  for (const [offset, expected] of [[-7001, -1], [-7000, 0], [-1, 0], [0, 1], [8000, 1],
+    [59999, 1], [60000, 2], [120000, 3], [172000, 3], [179999, 3], [180000, 4], [182000, 4]])
+    assert.equal(observationIndex(rows, epoch + offset, false), expected, `offset ${offset}`);
+  assert.equal(rows[1].values.power, null);
+  assert(rows[1].seriesBreak.power && rows[3].seriesBreak.charging);
+  assert(rows[1].breakBefore && rows[3].breakBefore && rows[4].breakBefore);
+});
+test('inspection never extends a minute into a missing capture or beyond the final interval', () => {
+  const b = minuteBatch(), h = createHistory(), end = epoch + 180000;
+  b.samples.splice(1, 1);
+  assert(h.importHistory(b, end));
+  const rows = h.window(end, 15);
+  for (const offset of [-1, 60000, 90000, 119999, 180000])
+    assert.equal(observationIndex(rows, epoch + offset, false), -1, `offset ${offset}`);
+  assert.equal(observationIndex(rows, epoch + 120000, false), 1);
+  assert(rows[1].breakBefore);
+});
 test('schema 3 validates true minute products and preserves own NULL/mixed break evidence without globalizing it', () => {
   const now = epoch + 180000, b = minuteBatch(), h = createHistory();
   assert(h.importHistory(b, now));

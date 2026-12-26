@@ -42,7 +42,14 @@
   function validDecision(d, state) {
     if (d === null) return true;
     const integer = Number.isSafeInteger;
-    return keys(d, ['budget_w', 'max_import_w', 'target_ma', 'remaining_ms', 'valid_for_ms']) &&
+    if (!object(d)) return false;
+    const fields = ['budget_w', 'max_import_w', 'target_ma', 'remaining_ms', 'valid_for_ms'];
+    if (Object.hasOwn(d, 'reason')) {
+      fields.push('reason');
+      if (d.target_ma === 0 ? !(d.reason === 'schedule' || (d.reason === 'budget' && d.budget_w !== null))
+        : d.reason !== 'current') return false;
+    }
+    return keys(d, fields) &&
       ((d.budget_w === null && d.max_import_w === null) ||
        (integer(d.budget_w) && integer(d.max_import_w) && d.max_import_w >= 0 && d.max_import_w <= 100000)) &&
       integer(d.target_ma) && (d.target_ma === 0 || (d.target_ma >= 6000 && d.target_ma <= 32000 && d.target_ma % 1000 === 0)) &&
@@ -53,7 +60,8 @@
   function automation(v) {
     const fields = ['schema_version', 'guard', 'requested_mode', 'activation_id', 'config_revision', 'state', 'plan', 'house'];
     if (object(v) && Object.hasOwn(v, 'decision')) {
-      if (!validDecision(v.decision, v.state)) return null;
+      if (!validDecision(v.decision, v.state) ||
+          (v.decision?.reason === 'schedule' && v.requested_mode !== 'custom')) return null;
       fields.push('decision');
     }
     if (!keys(v, fields) ||
@@ -172,6 +180,8 @@
       const age = Math.max(wall, mono);
       if (!(wall >= 0 && mono >= 0 && Math.abs(wall - mono) < 1000 && age < 15000)) return hideDecision();
       const watts = value => value === null ? 'Ohne PV-Grenze' : value.toLocaleString('de-DE') + ' W';
+      const reason = d.reason === 'schedule' ? 'Außerhalb des Zeitfensters. ' :
+        d.reason === 'budget' ? 'Budget reicht nicht für 6 A. ' : '';
       // Inspect also mints a lease. Never increase its frequency to animate a
       // countdown. After expiry keep only a dated, non-live observation.
       if (history) history.hidden = true;
@@ -182,7 +192,7 @@
         const target = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
         history.textContent = 'Nicht mehr aktuell · Abfrage ' + time + ': Ziel ' + target +
           (d.budget_w === null ? ' ohne PV-Grenze.' : ', Budget ' + watts(d.budget_w) +
-            ', erlaubter Netzbezug ' + watts(d.max_import_w) + '.') + ' Keine Ladebestätigung.';
+            ', erlaubter Netzbezug ' + watts(d.max_import_w) + '.') + ' ' + reason + 'Keine Ladebestätigung.';
         history.hidden = false;
         if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
         expiryTimer = win.setTimeout(hideDecision, Math.ceil(15000 - age));
@@ -192,9 +202,9 @@
       doc.getElementById('reg-import').textContent = watts(d.max_import_w);
       doc.getElementById('reg-target').textContent = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
       const remaining = d.remaining_ms === null ? null : d.remaining_ms - age;
-      doc.getElementById('reg-delay').textContent = remaining === null ? 'Berechnung, keine Ladebestätigung.' :
+      doc.getElementById('reg-delay').textContent = reason + (remaining === null ? 'Berechnung, keine Ladebestätigung.' :
         remaining > 0 ? DELAYS[observed.state] + ' in ca. ' + Math.ceil(remaining / 1000) + ' s bei unveränderten Bedingungen.' :
-          'Neue Entscheidung ausstehend.';
+          'Neue Entscheidung ausstehend.');
       panel.hidden = false;
       if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
       expiryTimer = win.setTimeout(showDecision, Math.ceil(Math.min(d.valid_for_ms - age,
@@ -214,6 +224,8 @@
     function incomplete(mode, fields) { notice(`${LABEL[mode]} – in Settings ergänzen: ${fields.map(k => REQUIRED[k]).join(', ')}.`, profiles); }
     function render() {
       const setup = readerSetup(observed), mode = effective(), supported = !setup;
+      const shortcut = doc.getElementById('mode-shortcut');
+      if (shortcut) shortcut.textContent = 'Moduswahl: ' + LABEL[mode] + ' ↓';
       radios.forEach((r, index) => {
         const manual = MODES[index] === 'manual';
         r.checked = mode === MODES[index];

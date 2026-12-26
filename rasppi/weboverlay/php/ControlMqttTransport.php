@@ -69,7 +69,8 @@ final class ControlMqttTransport
     {
         $d = $a->decision ?? null;
         if ($d === null) return true;
-        if (!$d instanceof \stdClass || !self::keys($d, ['budget_w', 'max_import_w', 'target_ma', 'remaining_ms', 'valid_for_ms']) ||
+        if (!$d instanceof \stdClass || !self::keys($d, ['budget_w', 'max_import_w', 'target_ma', 'remaining_ms', 'valid_for_ms',
+            ...(property_exists($d, 'reason') ? ['reason'] : [])]) ||
             $a->requested_mode === 'manual' || $a->activation_id === null || $a->config_revision === null ||
             !in_array($a->plan, ['ok', 'transport_unavailable'], true) ||
             !is_int($d->valid_for_ms) || $d->valid_for_ms < 1 || $d->valid_for_ms > 10000 ||
@@ -80,6 +81,12 @@ final class ControlMqttTransport
         } elseif (!is_int($d->budget_w) || abs($d->budget_w) > 9007199254740991 ||
             !is_int($d->max_import_w) || $d->max_import_w < 0 || $d->max_import_w > 100000 ||
             !in_array($a->house, ['ok', 'transport_unavailable'], true)) return false;
+        if (property_exists($d, 'reason') && !match ($d->reason) {
+            'schedule' => $d->target_ma === 0 && $a->requested_mode === 'custom',
+            'budget' => $d->target_ma === 0 && $d->budget_w !== null,
+            'current' => $d->target_ma > 0,
+            default => false,
+        }) return false;
         $waiting = is_int($d->remaining_ms) && $d->remaining_ms >= 1 && $d->remaining_ms <= 3600000;
         return match ($a->state) {
             'pausing' => $d->target_ma === 0 && ($waiting || $d->remaining_ms === null),

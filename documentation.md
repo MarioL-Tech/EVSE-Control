@@ -810,6 +810,9 @@ Nur Anzeige-Inspects mit [Präfix](docs/mqtt-protocol.md) fordern das Feld an.
 Nach Ablauf verschwindet die Liveansicht samt Countdown. Bis höchstens 15 s
 ab Abfrage bleibt eine ausdrücklich nicht mehr aktuelle, datierte Momentaufnahme
 ohne Restzeit. Eine neue Beobachtung ersetzt sie, auch bei fehlenden Werten.
+Das optionale Feld `decision.reason` unterscheidet `current` (positives Ziel),
+`budget` (Budget unter 6 A) und `schedule` (Zeitfenster geschlossen, Vorrang
+auch bei gleichzeitig niedrigem Budget). Fehlt das Feld, keinen Grund ableiten.
 
 ### Änderungs-/Prüfledger
 

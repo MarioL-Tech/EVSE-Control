@@ -124,9 +124,17 @@ std::string decision_json(const automation::Decision &d, double now, double utc)
         if (!(ms >= 1 && ms <= 3600000)) return "null";
         remaining = std::to_string(static_cast<int>(ms));
     }
+    using Reason = automation::Decision::Reason;
+    const char *reason;
+    switch (d.reason) {
+        case Reason::Schedule: reason = "schedule"; break;
+        case Reason::Budget: reason = "budget"; break;
+        case Reason::Current: reason = "current"; break;
+        default: return "null";
+    }
     return "{\"budget_w\":" + budget + ",\"max_import_w\":" + number(d.max_import_w) +
         ",\"target_ma\":" + std::to_string(d.target_ma) + ",\"remaining_ms\":" + remaining +
-        ",\"valid_for_ms\":" + std::to_string(static_cast<int>(valid)) + "}";
+        ",\"valid_for_ms\":" + std::to_string(static_cast<int>(valid)) + ",\"reason\":\"" + reason + "\"}";
 }
 std::string automation_json(const std::optional<AutomationReply> &value, bool include_decision,
                             const std::optional<automation::Decision> &decision) {

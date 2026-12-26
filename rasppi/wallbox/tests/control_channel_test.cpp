@@ -136,7 +136,7 @@ void decision_tests() {
     }
     auto d = *engine.decision();
     check(decision_json(d, 100.25, 1000.25) ==
-          R"({"budget_w":4140,"max_import_w":200,"target_ma":6000,"remaining_ms":4750,"valid_for_ms":750})",
+          R"({"budget_w":4140,"max_import_w":200,"target_ma":6000,"remaining_ms":4750,"valid_for_ms":750,"reason":"current"})",
           "actual PV candidate and elapsed time, not a fresh delay");
     check(decision_json(d, 101, 1001) == "null" && decision_json(d, 100.25, 999) == "null", "expired or clock jump");
     i.now = 101; i.utc = 1001;
@@ -156,7 +156,9 @@ void decision_tests() {
     check(!engine.step(i) && engine.status() == Status::Charging && !engine.decision()->candidate_due, "stable target");
     i.sources.house.power_w = 1200.25;
     check(!engine.step(i) && engine.status() == Status::Pausing, "pause candidate");
-    contains(decision_json(*engine.decision(), 106, 1006), R"("budget_w":-1,"max_import_w":200,"target_ma":0,"remaining_ms":2000)");
+    check(decision_json(*engine.decision(), 106, 1006) ==
+          R"({"budget_w":-1,"max_import_w":200,"target_ma":0,"remaining_ms":2000,"valid_for_ms":2000,"reason":"budget"})",
+          "pause on insufficient budget");
     i.sources.house.valid = false;
     const auto stop = engine.step(i);
     check(stop && stop->operation == Operation::Stop && !engine.decision(), "protective Stop does not invent a target");
@@ -166,8 +168,13 @@ void decision_tests() {
     s.custom.use_schedule = s.custom.pv_enabled = false;
     check(!engine.step(i) && engine.status() == Status::Adjusting, "custom without house");
     check(decision_json(*engine.decision(), 106, 1006) ==
-          R"({"budget_w":null,"max_import_w":null,"target_ma":16000,"remaining_ms":3000,"valid_for_ms":3000})",
+          R"({"budget_w":null,"max_import_w":null,"target_ma":16000,"remaining_ms":3000,"valid_for_ms":3000,"reason":"current"})",
           "no synthetic budget");
+    initialize_vienna_timezone();
+    s.custom.use_schedule = true; s.custom.weekdays = {1}; s.custom.windows = {{0, 1}};
+    s.custom.outside = Profile::Outside::Pause;
+    check(!engine.step(i) && engine.status() == Status::Pausing, "closed custom window");
+    contains(decision_json(*engine.decision(), 106, 1006), R"("reason":"schedule")");
     engine.manual_override();
     check(!engine.decision(), "manual override clears decision immediately");
 

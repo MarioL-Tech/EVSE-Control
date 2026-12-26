@@ -72,11 +72,13 @@ struct Outcome {
 // Passive evidence from step(), never an action or an authorization. All times
 // except utc are absolute monotonic seconds, including the candidate deadline.
 struct Decision {
+    enum class Reason { Schedule, Budget, Current };
     std::optional<double> budget_w;
     std::optional<int> max_import_w;
     int target_ma;
     double observed_at, utc, expires;
     std::optional<double> candidate_due;
+    Reason reason;
 };
 // Start is a compound owner operation: fresh SetCurrent, then Start on the SAME
 // WriteCore/deadline. Report aggregate ACK only if BOTH strict ACKs succeeded.
