@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 06:01 (Europe/Vienna)
+
+- Zwei statische Webentwürfe mit identischen Beispieldaten, vier Seiten
+  und vier Betriebszuständen für die unabhängige Designbewertung ergänzt.
+
 ## 2026-12-26 05:56 (Europe/Vienna)
 
 - Roadmap: schreibfreie Simulation und Regleranzeige vor Entwurf und
