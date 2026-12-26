@@ -117,6 +117,17 @@ std::string automation_json(const std::optional<AutomationReply> &value) {
         ",\"state\":\"" + automation::status_name(a.state) + "\",\"plan\":\"" + automation::http_status_name(a.plan) +
         "\",\"house\":\"" + automation::http_status_name(a.house) + "\"}";
 }
+std::string diagnostics_json(const Diagnostics &d, WriteClock::time_point now) {
+    std::string fields = "{\"timeout_s\":" + number(d.timeout_s) + ",\"effective_ma\":" + number(d.effective_ma);
+    if (!d.last)
+        return fields + ",\"requested_ma\":null,\"source\":null,\"acknowledged\":null,\"age_s\":null}";
+    const auto &last = *d.last;
+    const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(now - last.at).count();
+    return fields + ",\"requested_ma\":" + std::to_string(last.requested_ma) +
+        ",\"source\":\"" + (last.source == CurrentSource::Manual ? "manual" : "automation") +
+        "\",\"acknowledged\":" + (last.acknowledged ? "true" : "false") +
+        ",\"age_s\":" + std::to_string(std::clamp<std::int64_t>(seconds, 0, UINT32_MAX)) + "}";
+}
 std::string serialize(const ControlRequest &request, const ControlReply &reply,
                       const std::string &session, const std::string &lease) {
     std::optional<std::uint32_t> effective;
@@ -127,12 +138,15 @@ std::string serialize(const ControlRequest &request, const ControlReply &reply,
         "\",\"status\":\"" + label(reply.status, true) + "\",\"reason\":\"" + label(reply.reason) +
         "\",\"session\":\"" + session + "\",\"lease\":" + (lease.empty() ? "null" : "\"" + lease + "\"") +
         ",\"fresh_for_seconds\":" + (lease.empty() ? "0" : "8") +
-        ",\"read_only\":" + (request.operation == ControlOperation::Inspect ? "true" : "false") +
+        ",\"read_only\":" + (read_only(request.operation) ? "true" : "false") +
         ",\"minimum_ma\":6000,\"software_max_ma\":32000,\"hardware_max_ma\":" + number(reply.hardware_max_ma) +
         ",\"installation_max_ma\":" + number(reply.installation_max_ma) +
         ",\"effective_max_ma\":" + number(effective) + ",\"firmware_raw\":" + number(reply.firmware_raw) +
         ",\"write\":" + write_json(reply.write) + ",\"preparation\":" + write_json(reply.preparation) +
-        ",\"automation\":" + automation_json(reply.automation) + "}";
+        ",\"automation\":" + automation_json(reply.automation) +
+        (request.operation == ControlOperation::Diagnose ? ",\"diagnostics\":" +
+            (reply.status == "ok" && reply.diagnostics ? diagnostics_json(*reply.diagnostics, WriteClock::now()) : "null")
+            : "") + "}";
     if (result.size() > 4096) throw std::runtime_error("Control result too large");
     return result;
 }
@@ -145,6 +159,7 @@ std::optional<std::string> new_opaque_guard() noexcept {
 const char *control_operation_name(ControlOperation op) noexcept {
     switch (op) {
     case ControlOperation::Inspect: return "inspect";
+    case ControlOperation::Diagnose: return "diagnose";
     case ControlOperation::SetCurrent: return "set_current";
     case ControlOperation::Start: return "start";
     case ControlOperation::Stop: return "stop";
@@ -166,11 +181,12 @@ std::optional<ControlRequest> parse_control_payload(const std::string &payload) 
     if (fields[0] != "v1" || !token(fields[1])) return std::nullopt;
     ControlRequest request;
     if (fields[4] == "inspect") request.operation = ControlOperation::Inspect;
+    else if (fields[4] == "diagnose") request.operation = ControlOperation::Diagnose;
     else if (fields[4] == "set_current") request.operation = ControlOperation::SetCurrent;
     else if (fields[4] == "start") request.operation = ControlOperation::Start;
     else if (fields[4] == "stop") request.operation = ControlOperation::Stop;
     else return std::nullopt;
-    if (request.operation == ControlOperation::Inspect) {
+    if (read_only(request.operation)) {
         if (fields[2] != "-" || fields[3] != "-") return std::nullopt;
     } else if (!token(fields[2]) || !token(fields[3])) return std::nullopt;
     if (fields[5].empty() || (fields[5].size() > 1 && fields[5].front() == '0')) return std::nullopt;
@@ -180,7 +196,7 @@ std::optional<ControlRequest> parse_control_payload(const std::string &payload) 
             return std::nullopt;
         current = current * 10 + static_cast<unsigned>(c - '0');
     }
-    if (request.operation == ControlOperation::Inspect || request.operation == ControlOperation::Stop) {
+    if (read_only(request.operation) || request.operation == ControlOperation::Stop) {
         if (current != 0) return std::nullopt;
     } else if (current < minimum_write_current_ma || current > maximum_write_current_ma) return std::nullopt;
     request.id = fields[1];
@@ -229,6 +245,8 @@ struct ControlChannel::Impl {
         worker.join();
     }
     void prune(WriteClock::time_point now) {
+        if (!waiting.empty() && waiting.back().operation == ControlOperation::Diagnose &&
+            waiting.back().deadline <= now) waiting.pop_back();
         for (auto it = leases.begin(); it != leases.end();)
             if (it->second <= now) it = leases.erase(it); else ++it;
         for (auto it = entries.begin(); it != entries.end();)
@@ -279,10 +297,10 @@ struct ControlChannel::Impl {
         }
         if (entries.size() >= 128 || results.size() >= 8) return;
         request->deadline = now + std::chrono::seconds(3);
-        const bool inspect = request->operation == ControlOperation::Inspect;
+        const bool passive = read_only(request->operation);
         const auto lease = leases.find(request->lease);
         const char *denial = nullptr;
-        if (!inspect) {
+        if (!passive) {
             if (request->session != session) denial = "invalid_session";
             else if (lease == leases.end()) denial = "invalid_lease";
             else {
@@ -291,7 +309,22 @@ struct ControlChannel::Impl {
         }
         // Reserve the ID before consuming a lease or admitting any action.
         entries.emplace(request->id, Entry{payload, session, {}, request->deadline});
-        if (!inspect && !denial) leases.erase(lease);
+        if (!passive && !denial) leases.erase(lease);
+        // At most one waiting diagnostic; all existing operations pass it.
+        bool queued_diagnose = !waiting.empty() && waiting.back().operation == ControlOperation::Diagnose;
+        if (queued_diagnose && !passive && !denial && waiting.size() >= 4) {
+            // A passive diagnostic must not use the last slot needed by a
+            // validated manual command. Preserve its dedupe reservation.
+            const auto &pending = waiting.back();
+            ControlReply busy;
+            busy.status = busy.reason = "busy";
+            auto body = serialize(pending, busy, session, {});
+            entries.at(pending.id).body = body;
+            results.emplace_back(pending.id, std::move(body));
+            waiting.pop_back();
+            queued_diagnose = false;
+        }
+        if (queued_diagnose && request->operation == ControlOperation::Diagnose) denial = "busy";
         if (!denial && waiting.size() >= 4) denial = "queue_full";
         if (denial) {
             ControlReply reply;
@@ -301,11 +334,12 @@ struct ControlChannel::Impl {
             entries.at(request->id).body = body;
             results.emplace_back(request->id, std::move(body));
         } else {
-            // The wire inspector uses '-', but the owner needs the actual
+            // Passive requests use '-', but the owner needs the actual
             // admission session for cancellation before every serial read.
             request->session = session;
-            if (!inspect) manual_override_pending = true;
-            waiting.push_back(std::move(*request));
+            if (!passive) manual_override_pending = true;
+            if (queued_diagnose) waiting.insert(waiting.end() - 1, std::move(*request));
+            else waiting.push_back(std::move(*request));
         }
     }
     void create_client() {
@@ -415,11 +449,13 @@ ControlChannel::ControlChannel(const MqttOptions &options, const MqttPublisher &
 }
 ControlChannel::~ControlChannel() = default;
 
-std::optional<ControlRequest> ControlChannel::take() {
+std::optional<ControlRequest> ControlChannel::take(bool allow_diagnose) {
     if (!impl_) return std::nullopt;
     std::lock_guard<std::mutex> lock(impl_->mutex);
     if (!impl_->ready || impl_->restart || impl_->stopping || impl_->active) return std::nullopt;
     while (!impl_->waiting.empty()) {
+        if (!allow_diagnose && impl_->waiting.front().operation == ControlOperation::Diagnose)
+            return std::nullopt;
         auto request = std::move(impl_->waiting.front());
         impl_->waiting.pop_front();
         if (WriteClock::now() >= request.deadline) continue;
@@ -445,7 +481,7 @@ bool ControlChannel::manual_pending() const {
     if (!impl_) return false;
     std::lock_guard<std::mutex> lock(impl_->mutex);
     return impl_->manual_override_pending || std::any_of(impl_->waiting.begin(), impl_->waiting.end(), [](const ControlRequest &r) {
-        return r.operation != ControlOperation::Inspect;
+        return !read_only(r.operation);
     });
 }
 
@@ -499,6 +535,11 @@ void ControlChannel::finish(const ControlRequest &request, const ControlReply &r
         std::string lease;
         const bool same_session = entry->second.session == impl_->session;
         impl_->prune(now); // Active reservation remains protected, even after its deadline.
+        if (request.operation == ControlOperation::Diagnose && reply.status == "ok" &&
+            (!same_session || now >= request.deadline)) {
+            response = ControlReply{};
+            response.reason = same_session ? "deadline_elapsed" : "session_changed";
+        }
         if (request.operation == ControlOperation::Inspect && reply.status == "ok" && same_session &&
             now < request.deadline) {
             if (impl_->leases.size() >= 64) {

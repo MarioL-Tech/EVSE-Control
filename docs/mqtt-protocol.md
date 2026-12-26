@@ -19,6 +19,11 @@ mechanische Verriegelung. Der [Regler](../documentation.md#automation-contract)
 liest seinen Plan per HTTP und arbeitet im Reader, nicht als weiterer MQTT-Client
 für manuelle Aufträge.
 
+Nur Wallbox: `v1|<id>|-|-|diagnose|0` liest einmalig ohne Lease oder Recovery.
+Nur dieses Ergebnis enthält zusätzlich `diagnostics` (bei Fehler null);
+[Felder und Grenzen](../documentation.md#stromlimit-diagnose).
+
+
 ## Wallbox-Telemetrie
 
 Topic-Präfix standardmäßig `evse/wallbox`, konfigurierbar.

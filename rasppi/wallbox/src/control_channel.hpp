@@ -10,11 +10,14 @@
 
 namespace wallbox {
 
-enum class ControlOperation { Inspect, SetCurrent, Start, Stop };
+enum class ControlOperation { Inspect, Diagnose, SetCurrent, Start, Stop };
+constexpr bool read_only(ControlOperation op) noexcept {
+    return op == ControlOperation::Inspect || op == ControlOperation::Diagnose;
+}
 const char *control_operation_name(ControlOperation operation) noexcept;
 
 // v1|id(32 lower hex)|session(32 lower hex or -)|lease(same)|operation|milliamps
-// No user-provided topic/register/path. Inspect uses -|- and zero current.
+// No user-provided topic/register/path. Inspect and Diagnose use -|- and zero current.
 // All other commands consume ONE reader-issued, monotonic eight-second lease.
 struct ControlRequest {
     std::string id;
@@ -37,6 +40,19 @@ struct AutomationReply {
     automation::HttpStatus plan = automation::HttpStatus::Disabled;
     automation::HttpStatus house = automation::HttpStatus::Disabled;
 };
+enum class CurrentSource { Manual, Automation };
+struct CurrentAttempt {
+    std::uint32_t requested_ma;
+    CurrentSource source;
+    bool acknowledged;
+    WriteClock::time_point at;
+};
+struct Diagnostics {
+    std::optional<std::uint16_t> timeout_s;
+    std::optional<std::uint32_t> effective_ma;
+    std::optional<CurrentAttempt> last;
+};
+
 struct ControlReply {
     std::string status = "unavailable";
     std::string reason = "reader_unavailable";
@@ -46,6 +62,7 @@ struct ControlReply {
     std::optional<std::uint32_t> installation_max_ma;
     std::optional<std::uint32_t> firmware_raw;
     std::optional<AutomationReply> automation;
+    std::optional<Diagnostics> diagnostics;
 };
 
 // Separate bounded network connection; NEVER performs serial I/O. Needs the
@@ -60,7 +77,7 @@ public:
     ~ControlChannel();
     ControlChannel(const ControlChannel &) = delete;
     ControlChannel &operator=(const ControlChannel &) = delete;
-    std::optional<ControlRequest> take(); // Main thread; queue <=4, one active.
+    std::optional<ControlRequest> take(bool allow_diagnose); // Main thread; queue <=4, one active.
     void finish(const ControlRequest &request, const ControlReply &reply);
     bool matches_session(const std::string &session) const;
     std::optional<std::string> owner_session() const;

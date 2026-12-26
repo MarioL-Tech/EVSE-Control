@@ -40,6 +40,44 @@ final class ControlHttp
         return ['authority' => $authority, 'secure' => $p['scheme'] === 'https'];
     }
 
+    private static function checkOrigin(callable $respond): array
+    {
+        $configured = getenv('WEB_CONTROL_ORIGIN');
+        $origin = ($configured === false || $configured === '') ? (getenv('SETTINGS_EDITOR_ORIGIN') ?: '') : $configured;
+        $parts = self::originParts($origin);
+        if ($parts === null) { $respond('unavailable', 503); }
+        if (($_SERVER['HTTP_HOST'] ?? '') !== $parts['authority'] ||
+            (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== $origin) ||
+            (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && !in_array($_SERVER['HTTP_SEC_FETCH_SITE'], ['same-origin', 'none'], true))) {
+            $respond('forbidden', 403);
+        }
+        return [$origin, $parts];
+    }
+
+    public static function handleDiagnostics(): never
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? '';
+        $respond = static function (string $status, int $code, array $fields = []) use ($method): never {
+            http_response_code($code);
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            header('X-Content-Type-Options: nosniff');
+            if ($method !== 'HEAD') { echo json_encode(['status' => $status] + $fields, JSON_THROW_ON_ERROR); }
+            exit;
+        };
+        self::checkOrigin($respond);
+        if ($method !== 'GET') { header('Allow: GET'); $respond('invalid', 405); }
+        if (($_SERVER['QUERY_STRING'] ?? '') !== '') { $respond('invalid', 400); }
+        try {
+            $reply = (new ControlMqttTransport(Config::fromEnvironment()))->diagnose();
+        } catch (\Throwable) { $respond('unavailable', 503); }
+        if ($reply === null) { $respond('unavailable', 503); }
+        $d = $reply->diagnostics;
+        $respond('ok', 200, ['firmware_raw' => $reply->firmware_raw, 'hardware_max_ma' => $reply->hardware_max_ma,
+            'timeout_s' => $d->timeout_s, 'effective_ma' => $d->effective_ma, 'requested_ma' => $d->requested_ma,
+            'source' => $d->source, 'acknowledged' => $d->acknowledged, 'age_s' => $d->age_s]);
+    }
+
     /** Optional factory is for disposable fixtures; never selected by HTTP input. */
     public static function handle(?callable $exchange = null): void
     {
@@ -56,15 +94,7 @@ final class ControlHttp
             }
             exit;
         };
-        $configured = getenv('WEB_CONTROL_ORIGIN');
-        $origin = ($configured === false || $configured === '') ? (getenv('SETTINGS_EDITOR_ORIGIN') ?: '') : $configured;
-        $parts = self::originParts($origin);
-        if ($parts === null) { $respond('unavailable', 503); }
-        if (($_SERVER['HTTP_HOST'] ?? '') !== $parts['authority'] ||
-            (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== $origin) ||
-            (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && !in_array($_SERVER['HTTP_SEC_FETCH_SITE'], ['same-origin', 'none'], true))) {
-            $respond('forbidden', 403);
-        }
+        [$origin, $parts] = self::checkOrigin($respond);
         if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
             header('Allow: GET, HEAD, POST'); $respond('invalid', 405);
         }

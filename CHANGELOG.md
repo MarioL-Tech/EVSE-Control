@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-26 04:22 (Europe/Vienna)
+
+- Diagnose → Stromlimit prüfen: Momentaufnahme mit Differenz zur letzten
+  Stromvorgabe des Readers, Herkunft, Alter und ACK. PWA v38, Browser-
+  und PTY-Prüfungen ergänzt.
+
+
+## 2026-12-26 04:21 (Europe/Vienna)
+
+- Reader und Web-API: separaten, rein lesenden Diagnoseabruf für Firmware,
+  Geräteobergrenze, wirksames Limit und Kommunikations-Timeout vorbereitet.
+  Der letzte Stromvorgabeversuch stammt aus dem laufenden Reader, nicht
+  aus einem Rücklesen des nur schreibbaren Registers 0x4100.
+
 ## 2026-12-26 03:23 (Europe/Vienna)
 
 - Alle vier Punkte von Phase 1 nach unabhängiger Prüfung auf `1351d92`

@@ -102,6 +102,14 @@ const assert = require('node:assert/strict');
     await feedback('Angefordert: 12 A. Limit zurückgelesen: 13 A. Achtung: Limit über Vorgabe! Start: Nicht gesendet');
     await limit('13,0 A');
     assert.equal(await page.locator('#charging').textContent(), 'Nein');
+    await page.goto('http://127.0.0.1:8080/diagnose');
+    await page.locator('#read-limits').click();
+    await page.locator('#limit-values').waitFor();
+    for (const [key, value] of Object.entries({request: '12 A', effective: '13 A', difference: '+1 A',
+      max: '16 A', timeout: '60 s'}))
+      assert.equal(await page.locator('#diag-' + key).textContent(), value);
+    assert.match(await page.locator('#diag-source').textContent(), /Manuell.*Protokoll-ACK erhalten/);
+    await page.goto('http://127.0.0.1:8080/'); await limit('13,0 A');
     await selectAmps(9);
     await command('apply','set_current','acknowledged'); await limit('9,0 A');
     await feedback('Stromvorgabe: Protokoll-ACK. Angefordert: 9 A. Limit zurückgelesen: 9 A.');

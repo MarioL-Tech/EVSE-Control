@@ -368,6 +368,36 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     assert.deepEqual(errors, []);
+    let reads = 0;
+    await context.route('**/api/wallbox-diagnostics', route => {
+      assert.equal(route.request().method(), 'GET');
+      reads++;
+      if (reads > 2) return route.fulfill({ status: 503, json: { status: 'unavailable' } });
+      return route.fulfill({ json: { status: 'ok', firmware_raw: 0x01021300, hardware_max_ma: 32000,
+        effective_ma: 6000, ...(reads === 1
+          ? { requested_ma: 16000, source: 'manual', acknowledged: true, age_s: 30, timeout_s: 60 }
+          : { requested_ma: null, source: null, acknowledged: null, age_s: null, timeout_s: null }) } });
+    });
+    await page.goto(new URL('/diagnose', base).href);
+    assert.equal(reads, 0);
+    const read = page.locator('#read-limits');
+    await read.click();
+    await untilText('diag-difference', /^-10 A$/);
+    await untilText('diag-firmware', /^v1\.2\.13 · 0x01021300$/);
+    for (const [width, colorScheme] of [[1440, 'dark'], [390, 'light'], [320, 'light']]) {
+      await page.setViewportSize({ width, height: 1000 }); await page.emulateMedia({ colorScheme });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.locator('#limit-check').screenshot({ path: path.join(artifacts, `diagnose-limit-${width}.png`), animations: 'disabled' });
+    }
+    await read.click();
+    await untilText('diag-difference', /^—$/);
+    await untilText('diag-timeout', /^—$/);
+    await read.click();
+    await untilText('limit-status', /nicht verfügbar/);
+    assert(await page.locator('#limit-values').isHidden());
+    assert.equal(reads, 3);
+    assert.equal(postCount, beforeFreshness);
+    assert.deepEqual(errors, []);
     await context.close();
     console.log('Wallbox mocked browser checks passed');
   } finally { await browser.close(); }
