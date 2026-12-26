@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 07:26 (Europe/Vienna)
+
+- Unabhängige Abnahme der schreibfreien Vorschau mit Referenzwerten,
+  Quellenverlust und Wiederkehr belegt. Den geprüften mobilen Vergleich
+  mit Kurzfassung der Reglerentscheidung verlinkt.
+
 ## 2026-12-26 07:22 (Europe/Vienna)
 
 - In der einspaltigen Übersicht Reglerziel, Pausengrund und laufende

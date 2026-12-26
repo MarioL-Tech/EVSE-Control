@@ -85,12 +85,12 @@ Automatikfreigabe.
 
 #### 3A – Regelung prüfen und Simulation entwickeln
 
-- [ ] Den bestehenden Regler mit synthetischen Tagesverläufen in Docker prüfen.
+- [x] Den bestehenden Regler mit synthetischen Tagesverläufen in Docker prüfen.
   Einen reinen Vorschaumodus entwickeln, der dieselbe Entscheidungslogik nutzt,
   aber weder die Automatik aktiviert noch Schreibaufträge auslöst oder vormerkt.
   Auch bei Moduswechsel, Verbindungsabbruch und Neustart **null Schreibzugriffe**
   aus der Vorschau nachweisen. Schreibpfadtests nur an der isolierten Gegenstelle.
-- [ ] Für die Vorschau optional vorhandene Hausmesswerte nur lesend verwenden.
+- [x] Für die Vorschau optional vorhandene Hausmesswerte nur lesend verwenden.
   Auch ohne Fahrzeug mögliche Ladeleistung berechnen, Annahmen kennzeichnen
   und bei fehlenden oder veralteten Eingangswerten die Berechnung aussetzen.
   Eine simulierte Last nicht als gemessenen Verbrauch zurückführen.
@@ -110,7 +110,10 @@ Automatikfreigabe.
 mit unabhängig berechneten Erwartungen vergleichen. Die Vorschau bleibt
 schreibfrei; im getrennten Modbus-Test die tatsächlichen Telegramme prüfen.
 
-Reglerpunkte 3 und 4 unabhängig hardwarefrei bestätigt:
+Unabhängig hardwarefrei bestätigt: [Vorschau auf cf6483b](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51906378966)
+mit 14.976 Vergleichsschritten je Lauf und den beiden getrennt verzögerten
+Messquellen sowie [Entwurf vor und nach dem Speichern](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51907157155/job/160483786838).
+Reglerpunkte 3 und 4:
 [Reader-Matrix auf 23bcdf5](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51904467681).
 Die [Prüfmatrix](documentation.md#phase-3--prüfmatrix-ohne-hardware) trennt
 Tagesverläufe, serielle Gegenstelle und Browser-Vorschau.
@@ -141,7 +144,8 @@ Umsetzung vorlegen. Technische Diagnose und Stop bleiben leicht erreichbar.
 
 Unabhängig geprüft: [Entwürfe und damalige Oberfläche mit Original-Logo](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51901573833)
 auf `4e8c1d3` (Artefakt `17893053841`). [Entscheidung A mit Messwertlisten aus B](documentation.md#weboverlay-entwurfsentscheidung).
-Der [Produktvergleich nach dem Umbau](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51903267989)
+Der [Produktvergleich nach dem Umbau](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51908656367)
+auf `e76c67c` (Artefakt `17896219901`, mobil mit Reglerziel und Pausengrund)
 ersetzt nicht die getrennten Laufzeitprüfungen in 3D.
 
 #### 3D – Weboverlay vollständig neu gestalten
