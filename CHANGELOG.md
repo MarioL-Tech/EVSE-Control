@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 06:36 (Europe/Vienna)
+
+- 3C mit Original-Logo unabhängig bestätigt. Unklaren Auftragsausgang oben
+  zeigen und Rücklesung statt Start hervorheben. Palettenprüfungen aktualisiert,
+  GUI-Nachweise auch bei separatem Testfehler sammeln; PWA v42.
+
 ## 2026-12-26 06:33 (Europe/Vienna)
 
 - Fälligen Schutz-Stop bei Messausfall nicht durch Anzeige-Inspect

@@ -113,6 +113,10 @@
   const root = document.getElementById('wallbox-control');
   if (!root) return;
   const get = id => document.getElementById(`control-${id}`);
+  function emphasizeUncertainty(unknown) {
+    root.toggleAttribute('data-uncertain', unknown);
+    if (unknown) get('stop').after(get('result'));
+  }
   const text = (id, value) => {
     const el = get(id);
     if (el && el.textContent !== value) el.textContent = value;
@@ -206,6 +210,7 @@
     // Keep the one live region with the action that produced it. Stop can be
     // invoked at either end of the dashboard, far from the current editor.
     const result = get('result');
+    emphasizeUncertainty(false);
     if (operation === 'stop') get('stop').after(result);
     else get('hint').after(result);
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
@@ -217,10 +222,14 @@
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
       accept(body);
+      emphasizeUncertainty(body.status === 'outcome_unknown' ||
+        (body.command_sent && body.command?.operation !== operation) ||
+        [body.command, body.command?.write, body.command?.preparation].some(step => step?.status === 'outcome_unknown'));
       text('result', resultText(body, payload));
 
     } catch (_) {
       if (token === generation) {
+        emphasizeUncertainty(true);
         text('result', 'Ausgang unbekannt – nicht automatisch wiederholt. Livewerte prüfen; Browserabbruch ist kein Hardware-Storno.');
       }
     } finally {
@@ -252,6 +261,7 @@
     if (activeGet) { activeGet.abort(); activeGet = null; }
     if (activePost) {
       activePost.abort();
+      emphasizeUncertainty(true);
       text('result', 'Ausgang unbekannt – nicht automatisch wiederholt. Browserabbruch ist kein Hardware-Storno.');
     }
     render();

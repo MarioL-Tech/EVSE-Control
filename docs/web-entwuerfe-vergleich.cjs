@@ -56,6 +56,10 @@ const origin = 'http://127.0.0.1:8080';
           await page.locator('#control-current').fill('10');
           await page.locator('#control-apply').click();
           await page.locator('#control-result').filter({ hasText:/unbekannt/i }).waitFor();
+          assert(await page.locator('.page-header #control-result').isVisible());
+          assert(await page.locator('#wallbox-control[data-uncertain]').evaluate(el =>
+            getComputedStyle(el.querySelector('#control-start')).backgroundColor !==
+            getComputedStyle(el.querySelector('a[href="/diagnose#read-limits"]')).backgroundColor));
         }
         await page.waitForFunction(expected => document.querySelector('#charging').textContent === expected,
           state==='fehlt'?'Unbekannt':state==='pause'?'Nein':'Ja');

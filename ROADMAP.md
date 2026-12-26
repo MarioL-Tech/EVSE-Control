@@ -3,7 +3,7 @@
 **Stand: 26. Dezember 2026.** Die Software für manuelle Bedienung, Regelung,
 Archivierung und Diebstahlsicherung ist integriert. **Phase 1 ist hardwarefrei
 abgenommen** – vom Klick im Browser bis zum Modbus-Telegramm und zurück.
-**Als Nächstes folgt die hardwarefreie Vorbereitung von Phase 3A.**
+**Phase 3: Simulation, Regleranzeige und Redesign werden hardwarefrei geprüft.**
 Die reale manuelle Abnahme (Phase 2) bleibt davon unabhängig offen.
 
 Die Reihenfolge ist ein Vorschlag für die Abnahme, **keine Freigabe** für
@@ -124,15 +124,20 @@ Anzeige und Reglerentscheidung stimmen auch an Schwellen und bei Ausfällen übe
 
 #### 3C – Redesign entwerfen und vergleichen
 
-- [ ] Für Übersicht, Diagramme, Diagnose und Einstellungen zusammenhängende
+- [x] Für Übersicht, Diagramme, Diagnose und Einstellungen zusammenhängende
   Desktop- und Mobilentwürfe in Hell und Dunkel erstellen. Gemeinsame Regeln
   für Typografie, Farben, Abstände, Bedienelemente und Bewegung festlegen.
-- [ ] Entwürfe mit identischen Beispieldaten der aktuellen Oberfläche gegenüberstellen:
+- [x] Entwürfe mit identischen Beispieldaten der aktuellen Oberfläche gegenüberstellen:
   Laden, Pause, fehlende Daten und Fehler. Unabhängig prüfen lassen, ob Modus,
   Ladestatus und nächste Aktion auf Anhieb verständlich sind.
 
 **Abnahme:** Visuelle Entwürfe und begründete Designentscheidung vor der
 Umsetzung vorlegen. Technische Diagnose und Stop bleiben leicht erreichbar.
+
+Unabhängig geprüft: [Entwürfe und damalige Oberfläche mit Original-Logo](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51901573833)
+auf `4e8c1d3` (Artefakt `17893053841`). [Entscheidung A mit Messwertlisten aus B](documentation.md#weboverlay-entwurfsentscheidung).
+Der [Produktvergleich nach dem Umbau](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51903267989)
+ersetzt nicht die getrennten Laufzeitprüfungen in 3D.
 
 #### 3D – Weboverlay vollständig neu gestalten
 

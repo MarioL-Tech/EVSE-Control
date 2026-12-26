@@ -37,7 +37,7 @@ async function compactTheme(page, scheme) {
           expected: element.matches('.summary-card .card-top h2') ? '650' : '700' }))
     };
   }, palettes[scheme]);
-  assert.deepEqual(signature.tokens, palettes[scheme], `${scheme}: effective Compact / Dense palette`);
+  assert.deepEqual(signature.tokens, palettes[scheme], `${scheme}: effective Energiefluss palette`);
   if (locationPath(page) !== '/diagramme') assert(signature.badges.some(badge => badge.selector === '#status'), 'Live wallbox badge is checked');
   else assert.equal(await page.locator('#grid-status').count(), 1, 'Independent house-status badge is present');
   for (const badge of signature.badges) {
@@ -219,7 +219,7 @@ async function systemTheme(page, scheme) {
   async function settle(expected) {
     await page.waitForFunction(value => getComputedStyle(document.documentElement).colorScheme === value
       && document.documentElement.dataset.effectiveTheme === value
-      && getComputedStyle(document.body).backgroundColor === (value === 'dark' ? 'rgb(12, 21, 28)' : 'rgb(243, 246, 248)'), expected);
+      && getComputedStyle(document.body).backgroundColor === (value === 'dark' ? 'rgb(12, 26, 33)' : 'rgb(237, 243, 242)'), expected);
   }
   const colors = () => page.evaluate(() => ['body', '#main-content', '.card'].map(selector => {
     const style = getComputedStyle(document.querySelector(selector));

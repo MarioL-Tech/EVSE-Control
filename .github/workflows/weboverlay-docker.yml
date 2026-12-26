@@ -82,6 +82,7 @@ jobs:
             cmp "artifacts/pwa-icons/$icon" "rasppi/weboverlay/static/$icon"
           done
       - name: Build and test in Docker with isolated broker
+        id: runtime
         run: docker build --progress=plain -t evse-weboverlay:test rasppi/weboverlay
       - name: ESP32 HTTP, broker, UART PTY and native firmware cores without hardware
         run: |
@@ -202,6 +203,7 @@ jobs:
           name: weboverlay-composer-lock${{ matrix.suffix }}
           path: composer.lock
       - name: Hardened runtime smoke test without broker
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
         run: |
           docker run -d --name web-smoke --read-only --tmpfs /tmp:size=16m,mode=1777 --cap-drop ALL --security-opt no-new-privileges --network none evse-weboverlay:test
           trap 'docker logs web-smoke; docker rm -f web-smoke' EXIT
@@ -213,13 +215,16 @@ jobs:
           test "$ready" = 1
           docker exec web-smoke php -r '$d=json_decode(file_get_contents("http://127.0.0.1:8080/api/history"), true, 64, JSON_THROW_ON_ERROR); exit($d["read_only"] === true && $d["status"] === "disabled" && $d["samples"] === [] ? 0 : 1);'
           ! docker exec web-smoke sh -c 'command -v python || command -v python3'
-          docker run --rm --network container:web-smoke -v "$PWD/artifacts:/artifacts" evse-web-browser:test
+          # Collect both independent failure reports; neither suite is optional.
+          suite_status=0
+          docker run --rm --network container:web-smoke -v "$PWD/artifacts:/artifacts" evse-web-browser:test || suite_status=$?
           # Separate fresh browser contexts for every page/theme/device cell.
           # Both jobs serve their own runtime build; pass 2 emphasizes offline,
           # empty/error, touch and focus rather than reusing pass 1 evidence.
           docker run --rm --network container:web-smoke -e GUI_EVIDENCE_PASS=${{ matrix.gui_pass }} \
             -e GUI_EVIDENCE_REVISION=${{ github.sha }} \
             -v "$PWD/artifacts:/artifacts" evse-web-browser:test node gui-evidence-browser.cjs
+          exit "$suite_status"
       - name: Require fresh desktop, mobile and offline screenshot evidence
         run: |
           evidence="artifacts/gui-e2-pass-${{ matrix.gui_pass }}"

@@ -8,6 +8,16 @@
   order: 3; flex-basis: 100%; max-height: 23vh; overflow: auto;
   margin: 0; border-color: var(--bad);
 }
+#wallbox-control[data-uncertain] :is(#control-start, #control-apply):enabled {
+  color: var(--text); background: var(--surface); box-shadow: none; border-color: var(--muted);
+}
+#wallbox-control[data-uncertain] > a[href="/diagnose#read-limits"] {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 8px 12px;
+  background: var(--accent); color: var(--on-accent); border-radius: 10px;
+}
+main:has(#wallbox-control[data-uncertain]) .page-header #control-result {
+  background: var(--warn-soft); color: var(--warn); border-color: var(--warn);
+}
 #control-stop { min-width: 5rem; min-height: 48px; font-weight: 700; }
 #control-stop:enabled { color: white; background: #b31f39; border-color: #b31f39; }
 #control-stop:enabled:hover { background: #94182c; }
