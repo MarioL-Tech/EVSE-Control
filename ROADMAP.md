@@ -1,6 +1,6 @@
 # EVSE-Control – Roadmap
 
-**Stand: 26. Dezember 2026.** Die Software für manuelle Bedienung, Regelung,
+**Stand: 27. Dezember 2026.** Die Software für manuelle Bedienung, Regelung,
 Archivierung und Diebstahlsicherung ist integriert. **Phase 1 ist hardwarefrei
 abgenommen** – vom Klick im Browser bis zum Modbus-Telegramm und zurück.
 **Phase 3: Simulation, Regleranzeige und Redesign sind hardwarefrei geprüft.**
@@ -28,7 +28,8 @@ die damalige **hardwarefreie** Abnahme. Die folgenden Punkte sind davon getrennt
 
 | Priorität | Aufgaben |
 | --- | --- |
-| Nächster Schritt | Phase 4: Zusammenspiel und Dauerbetrieb |
+| Nächster Schritt | [Phase 3E – Cockpit](#phase-3e--cockpit): weniger Text, klare Bedienung |
+| Danach | Phase 4: Zusammenspiel und Dauerbetrieb |
 | Separat an der Anlage | Phase 2 abschließen; erst danach und mit eigener Freigabe die Automatik erproben |
 | Hoch | Neustartursache und Archivzugriff, Regler unter Last und bei Störungen, Leistungsmessung und Codequalität |
 | Weitere Aufgaben | Abnahme auf echten Smartphones und einfachere Docker-Verwaltung |
@@ -181,6 +182,31 @@ Vorher-/Nachherprüfungen und ihren Grenzen siehe [Prüfmatrix](documentation.md
 **Abnahme:** Erwartete Sollwerte, tatsächlich gesendete Befehle und beobachtete
 Reaktionen stimmen für die geprüften Lastverläufe überein. Simulations- und
 Standortnachweise getrennt führen.
+
+### Phase 3E – Cockpit
+
+**Ziel:** Auf einen Blick erkennen, ob das Fahrzeug lädt, welcher Modus aktiv
+ist und was sich als Nächstes bedienen lässt. Technische Details bleiben
+erreichbar, ohne die Übersicht zu dominieren.
+
+- [ ] Klären, warum Start, Stop und Übernehmen beim Zugriff über den SSH-Tunnel
+  nicht bedienbar waren. Bedienverbindung, freigegebene Browseradresse und
+  Klickziele getrennt prüfen. Bei einer Sperre den konkreten Grund knapp
+  anzeigen. Origin- und CSRF-Schutz erhalten; Stop bei frischer Bedienverbindung
+  nicht an Modus, Stromgrenzen oder ESP32 koppeln.
+- [ ] Drei deutlich verschiedene, interaktive Entwürfe für Desktop und
+  Smartphone mit identischen Beispieldaten gegenüberstellen. Ladeleistung
+  und Bedienung priorisieren, Erklärungstexte reduzieren. Laden, Pause,
+  fehlende Messwerte und gesperrte Bedienung zeigen – ohne Gerätezugriff.
+- [ ] Die drei Entwürfe dem Projektinhaber zur Auswahl vorlegen. Erst nach
+  seiner Entscheidung die gewählte Gestaltung auf Übersicht, Diagramme,
+  Diagnose und Settings übertragen. Originales blau-grünes EVSE-Schild,
+  alle Funktionen, Tabs und Unteransichten beibehalten.
+
+**Abnahme:** Zwei unabhängige Sichtprüfungen auf Desktop und Mobilgerät in
+Hell und Dunkel. Start, Stop und Übernehmen per Touch, Maus und Tastatur
+gegen eine simulierte Wallbox prüfen, einschließlich gesperrter Zustände.
+Die reale Hardwareabnahme bleibt getrennt.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
 
