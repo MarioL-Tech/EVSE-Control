@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 23:54 (Europe/Vienna)
+
+- Prüfmatrix präzisiert: Der HTTP-Formattest verwendet Start, der durchgängige Bedienlauf prüft auch Stop.
+
 ## 2026-12-26 23:52 (Europe/Vienna)
 
 - Hardwarefreie Abnahme von Regleranzeige und Weboverlay in Roadmap und Prüfmatrix belegt. Beide GUI-Nachprüfungen umfassen die schmalen Zeitachsen, getrennte Bedien- und Messdaten sowie den PWA-Wechsel. Reale Abnahmen bleiben offen.

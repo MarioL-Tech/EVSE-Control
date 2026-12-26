@@ -855,7 +855,8 @@ verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
   PV-Fall jeweils 10.000 W Budget und Bezugsgrenze, 8 A Ziel und 9 s Restzeit
   beim Ablesen. 13 erwartete Schreibtelegramme im getrennten Bedienlauf, keine
   Wiederholung nach unklarem Ausgang. `control-http.cjs` prüft das alte Schema,
-  die Formatwahl im Anzeige-GET und die unveränderte Stop-Vorprüfung.
+  die Formatwahl im Anzeige-GET und die unveränderte Vorprüfung beim Start-POST.
+  Stop wird separat im durchgängigen Bedienlauf geprüft.
 - **3C/D:** [Entwurfsvergleich](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325131) und zwei unabhängige
   Sichtprüfungen: [vorher](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51892796179) auf `f48ea21` (gleicher Dateibaum
   wie `ff26815`), nach dem Umbau auf `e76c67c`, mit gezielter Nachprüfung der
