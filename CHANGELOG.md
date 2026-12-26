@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 03:02 (Europe/Vienna)
+
+- Phase 1: Ausfall des isolierten MQTT-Brokers nach einem im Simulator
+  ausgeführten Start bis zur Browseranzeige prüfen. Technischen Vertrag
+  zur zeitlichen Zuordnung von Rückmeldung und Livewerten ergänzt.
+
 ## 2026-12-26 02:57 (Europe/Vienna)
 
 - Phase 1: Manuelle Aufträge zeigen die angeforderte Stromgrenze, getrennte

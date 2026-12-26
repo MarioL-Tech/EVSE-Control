@@ -60,6 +60,7 @@ class Simulator:
         self.lock = threading.Lock()
         self.frames, self.writes, self.errors = [], [], []
         self.mode_test = mode_test
+        self.fixture_broker = None
         self.limit, self.state = 6000, 4 if mode_test else 1
         self.drop_ack = False
         self.thread = threading.Thread(target=self.serve, daemon=True)
@@ -141,6 +142,12 @@ class Simulator:
                         else:
                             check(address == 0x4105 and count in (0, 1), 'Start/Stop address or value')
                             self.state = 4 if count == 0 else 1
+                            if self.mode_test and count == 0 and self.limit == 15000:
+                                # Last synthetic Start reached the station. Break the
+                                # return path before any serial confirmation can arrive.
+                                self.fixture_broker.kill()
+                                self.fixture_broker.wait(timeout=2)
+                                continue
                             if self.mode_test and count == 1:
                                 stops = self.writes.count(frame[:-2])
                                 if stops == 2:  # explicit manual Stop after the protective Stop
@@ -177,6 +184,8 @@ def main():
                 file.write(f'listener {mqtt_port} 127.0.0.1\nallow_anonymous true\npersistence false\n')
             broker = subprocess.Popen(['mosquitto', '-c', config], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             processes.append(broker)
+            if mode_test:
+                simulator.fixture_broker = broker
             def broker_ready():
                 try:
                     with socket.create_connection(('127.0.0.1', mqtt_port), timeout=.1):
@@ -253,9 +262,11 @@ def main():
                 stop, start = bytes.fromhex('090641050001'), bytes.fromhex('090641050000')
                 with simulator.lock:
                     check(simulator.writes == [cur(10000), cur(8000), stop, stop, cur(12000),
-                          cur(9000), cur(9000), start, cur(11000), stop, cur(14000)],
+                          cur(9000), cur(9000), start, cur(11000), stop, cur(14000), cur(15000), start],
                           'Unexpected PTY write or missing/retried command')
-                print('Browser: 11 exact PTY writes; no Start after excessive limit, no replay after lost or wrong ACK')
+                check(broker.poll() == -signal.SIGKILL and simulator.state == 4,
+                      'Missing broker interruption after applied Start')
+                print('Browser: 13 exact PTY writes; excessive limit, lost/wrong ACK and broker loss after Start; no replay')
                 return
             check(automation['plan'] == automation['house'] == 'disabled' and automation['activation_id'] is None,
                   'Empty reader URL must report disabled, not an active/staged automation')

@@ -394,6 +394,20 @@ Profilantwort überschreibt keine manuelle Änderung. Eine Änderung der Grenzen
 kann einen nicht mehr zulässigen Entwurf ungültig machen. Keine Historienaufnahme
 auf der Übersicht; die 16 Kurvenpräferenzen bleiben unabhängig.
 
+**Rückmeldung zum letzten manuellen Auftrag:** Die Anzeige nennt die beim Klick
+angeforderte Stromgrenze, nicht den späteren Sliderstand. Ein FC16-ACK und das
+danach gelesene wirksame Limit sind zwei verschiedene Befunde. Fehlt die
+Rücklesung oder liegt das Limit über der Vorgabe, darf die Vorbereitung keinen
+Start auslösen. Eine erneute Grenzüberschreitung unmittelbar vor Start wird
+ebenfalls ausgewiesen. Ein ausgebliebener Start macht eine bereits gesendete
+Stromvorgabe nicht rückgängig.
+
+Nach bestätigtem Start oder Stop bezeichnet „Laden bei Rücklesung“ den Zustand
+beim unmittelbar folgenden Leseversuch. „Unbekannt“ ist nicht „Nein“.
+Die Phasenströme und der aktuelle Ladezustand kommen weiterhin aus separaten
+Telemetrieabfragen. Sie können zeitlich vor dem Auftrag liegen und klären eine
+verlorene Antwort nicht nachträglich auf. Kein automatischer Neuversuch.
+
 <a id="charging-profiles"></a>
 
 ## Lademodi, Entwürfe und explizite Aktivierung

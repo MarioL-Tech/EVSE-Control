@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
           armed = null;
           request.then(r => r.clone().json().then(b => {
             // Only assertion fields from the synthetic response, never CSRF.
-            window.postReceipt = { http: r.status, status: b.status,
+            window.postReceipt = { http: r.status, status: b.status, sent: b.command_sent,
               activation: b.activation && { id: b.activation.id, mode: b.activation.mode },
               command: b.command && { operation: b.command.operation, write: {
                 status: b.command.write?.status, acknowledged: b.command.write?.acknowledged
@@ -122,8 +122,21 @@ const assert = require('node:assert/strict');
     await command('apply','set_current','outcome_unknown');
     await feedback('Ausgang unbekannt');
     await page.reload(); await limit('14,0 A');
+    // The PTY applies Start and immediately stops the isolated broker.
+    // Neither a successful preparation nor actual execution proves HTTP delivery.
+    await selectAmps(15);
+    const disconnected = await clickPost('/api/wallbox-control', page.locator('#control-start'));
+    assert.equal(disconnected.http, 504);
+    assert.equal(disconnected.status, 'outcome_unknown');
+    assert.equal(disconnected.sent, true);
+    await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
+    await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('fehlgeschlagen'));
+    assert(await page.locator('#control-stop').isDisabled());
+    await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('fehlgeschlagen'));
     assert.deepEqual(posts, ['/api/charging-settings', '/api/charging-mode', '/api/charging-mode', '/api/wallbox-control',
-      '/api/charging-mode', ...Array(6).fill('/api/wallbox-control')]);
+      '/api/charging-mode', ...Array(7).fill('/api/wallbox-control')]);
     console.log('Browser: Moduswahl und Limits; manuelle Vorlage, Apply/Stop/Start, Geräteablehnung und ungewisser Ausgang ohne Nachholen.');
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });
