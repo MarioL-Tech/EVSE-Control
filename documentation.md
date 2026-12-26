@@ -877,7 +877,8 @@ verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
 TCP-Gegenstelle mit passendem Host, abweichendem Namen und abweichendem
 Port. Ein abgelehnter Host darf weder eine Sitzung anlegen noch MQTT erreichen.
 `wallbox-control-browser.cjs` prüft die getrennten Hinweise für 403 und 503,
-gesperrte Aktionen und den Erhalt eines unklaren Auftragsergebnisses.
+negative Reader-Prüfungen trotz HTTP 200 (Auslastung, fehlende Verbindung,
+Lesefehler), gesperrte Aktionen und den Erhalt eines unklaren Auftragsergebnisses.
 Das simuliert die HTTP-Seite, nicht den SSH-Zugang einer konkreten Anlage.
 
 ### Änderungs-/Prüfledger

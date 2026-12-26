@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 00:44 (Europe/Vienna)
+
+- Die drei Cockpit-Studien sind unabhängig als Auswahlvorlage bestätigt. Bei HTTP 200 unterscheidet die Übersicht nun fehlende Bediensitzung, ausgelasteten Reader und fehlgeschlagene Wallbox-Abfrage. Zugriffsschutz unverändert, PWA v50.
+
 ## 2026-12-27 00:40 (Europe/Vienna)
 
 - Cockpit-Entwürfe: Skala vom letzten Teilstrich abgesetzt und manuelle Aktionen auch bei laufendem Ladevorgang wie im Bestand verfügbar. Test für Stop bei fehlender Messung im Demoablauf ergänzt.

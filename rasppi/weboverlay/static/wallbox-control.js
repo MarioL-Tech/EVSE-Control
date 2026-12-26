@@ -157,6 +157,22 @@
       if (button.title !== blocked) button.title = blocked;
     }
   }
+  function inspectionFailure(result) {
+    // Display only known protocol meanings, never raw reader or transport text.
+    switch (result?.reason) {
+      case 'busy':
+      case 'queue_full':
+      case 'lease_capacity': return 'Reader ausgelastet.';
+      case 'reader_unavailable': return 'Reader nicht verfügbar.';
+      case 'modbus_unavailable':
+      case 'serial_unavailable': return 'Keine Verbindung zur Wallbox.';
+      case 'inspection_read_failed': return 'Wallbox konnte nicht ausgelesen werden.';
+      case 'deadline_elapsed': return 'Bedienprüfung abgelaufen.';
+      case 'session_changed':
+      case 'invalid_session': return 'Bedienverbindung gewechselt.';
+      default: return 'Bedienverbindung nicht verfügbar.';
+    }
+  }
   function accept(body, started = null) {
     inspection = body.inspection;
     if (!draftEdited && configuredCurrentMa !== null) {
@@ -165,7 +181,8 @@
     }
     csrf = body.csrf;
     ready = body.status === 'ok' && inspection?.status === 'ok';
-    text('status', ready ? 'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.' : 'Bedienverbindung nicht verfügbar.');
+    text('status', !ready ? inspectionFailure(inspection) : !csrf ? 'Bediensitzung fehlt.' :
+      'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.');
     window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: {
       automation: body.command?.automation ?? body.inspection?.automation ?? null,
       started: ready && !body.command_sent ? started : null,

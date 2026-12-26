@@ -65,6 +65,12 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
         if (getFailure === 403 || getFailure === 503) return route.fulfill({ status: getFailure, json: {
           status: getFailure === 403 ? 'forbidden' : 'unavailable',
           csrf: null, inspection: null, command: null, command_sent: false } });
+        if (getFailure === 'session') return route.fulfill({ json: { ...envelope(), csrf: null } });
+        if (typeof getFailure === 'string') return route.fulfill({ json: {
+          ...envelope(), inspection: inspection({ status: getFailure === 'busy' ? 'busy' : 'unavailable',
+            reason: getFailure, lease: null, fresh_for_seconds: 0,
+            hardware_max_ma: null, effective_max_ma: null, firmware_raw: null })
+        } });
         if (getFailure) return route.abort();
         return route.fulfill({ json: envelope() });
       }
@@ -286,7 +292,14 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert.equal(await page.locator('#control-result').textContent(), retained, 'GET failure retains last command outcome');
     assert(await page.locator('#control-stop').isDisabled());
     assert(!await range.isDisabled(), 'Failed inspection still allows local draft, never a write');
-    for (const [code, reason] of [[403, /Zugriff gesperrt.*403.*Webadresse/], [503, /nicht verfügbar.*503/]]) {
+    for (const [code, reason] of [
+      [403, /Zugriff gesperrt.*403.*Webadresse/], [503, /nicht verfügbar.*503/],
+      ['busy', /^Reader ausgelastet\.$/],
+      ['session', /^Bediensitzung fehlt\.$/],
+      ['modbus_unavailable', /^Keine Verbindung zur Wallbox\.$/],
+      ['inspection_read_failed', /^Wallbox konnte nicht ausgelesen werden\.$/],
+      ['unknown_fixture', /^Bedienverbindung nicht verfügbar\.$/]
+    ]) {
       getFailure = code;
       await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
       await untilText('control-status', reason);

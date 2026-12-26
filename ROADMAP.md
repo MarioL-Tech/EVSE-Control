@@ -194,7 +194,7 @@ erreichbar, ohne die Übersicht zu dominieren.
   Klickziele getrennt prüfen. Bei einer Sperre den konkreten Grund knapp
   anzeigen. Origin- und CSRF-Schutz erhalten; Stop bei frischer Bedienverbindung
   nicht an Modus, Stromgrenzen oder ESP32 koppeln.
-- [ ] Drei deutlich verschiedene, interaktive Entwürfe für Desktop und
+- [x] Drei deutlich verschiedene, interaktive Entwürfe für Desktop und
   Smartphone mit identischen Beispieldaten gegenüberstellen. Ladeleistung
   und Bedienung priorisieren, Erklärungstexte reduzieren. Laden, Pause,
   fehlende Messwerte und gesperrte Bedienung zeigen – ohne Gerätezugriff.
@@ -202,6 +202,12 @@ erreichbar, ohne die Übersicht zu dominieren.
   seiner Entscheidung die gewählte Gestaltung auf Übersicht, Diagramme,
   Diagnose und Settings übertragen. Originales blau-grünes EVSE-Schild,
   alle Funktionen, Tabs und Unteransichten beibehalten.
+
+[Entwürfe öffnen](docs/web-entwuerfe-cockpit.html): A Instrument, B Studio,
+C Puls. Zwei unabhängige Sichtprüfungen bestätigen die Auswahlvorlage auf
+`62115e2` ([Docker-CI](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52026395359), Artefakt `cockpit`).
+Die 72 Ansichten zeigen simulierte Daten. Die Auswahl und die Prüfung
+der späteren Produktoberfläche stehen noch aus.
 
 **Abnahme:** Zwei unabhängige Sichtprüfungen auf Desktop und Mobilgerät in
 Hell und Dunkel. Start, Stop und Übernehmen per Touch, Maus und Tastatur
