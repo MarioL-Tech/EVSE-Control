@@ -130,6 +130,7 @@ async function dashboardMeasurementLoss(browser) {
     assert(await panel.isHidden());
     assert.deepEqual(await panel.locator('dd').allTextContents(), ['—', '—', '—']);
     assert.equal(await delay.textContent(), '');
+    assert.equal(await page.locator('#reg-brief').textContent(), '');
     assert(await page.locator('#reg-history').isHidden());
     assert(await page.locator('#control-stop').isEnabled());
     assert(await page.locator('#control-start').isDisabled());

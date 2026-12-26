@@ -71,7 +71,9 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 #regulation .control-facts > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
 #regulation :is(dt,dd) { font-size: .9rem; margin: 0; }
 #reg-delay { margin-top: 10px; }
+#reg-brief { font-size: .9rem; line-height: 1.4; min-height: 2lh; }
 @media (min-width: 1201px) {
+  #reg-brief { display: none; }
   .dashboard { grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); }
 }
 @media (max-width: 480px) {

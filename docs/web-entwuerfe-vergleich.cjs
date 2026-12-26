@@ -80,6 +80,14 @@ const origin = 'http://127.0.0.1:8080';
         await page.waitForFunction(expected => document.querySelector('#control-mode-'+expected).checked,
           state==='fehler'?'manual':'pv');
         if (state==='laden' || state==='pause') await page.locator('#regulation').waitFor();
+        const brief = page.locator('#reg-brief');
+        const showBrief = width === 390 && (state === 'laden' || state === 'pause');
+        assert.equal(await brief.isVisible(), showBrief);
+        if (showBrief) {
+          assert.match(await brief.innerText(), state === 'pause' ? /Reglerziel: Pause.*Budget reicht nicht für 6 A/ : /Reglerziel: 10 A/);
+          const box = await brief.boundingBox();
+          assert(box.y >= 0 && box.y + box.height < (await page.locator('.sidebar nav').boundingBox()).y);
+        }
         if (state==='pause') assert.match(await page.locator('#reg-delay').innerText(),/Budget reicht nicht für 6 A/);
         if (state==='fehler') {
           assert.equal(await page.locator('#wallbox-control').evaluate(el=>getComputedStyle(el).display),'block');

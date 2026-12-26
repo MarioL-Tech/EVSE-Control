@@ -161,6 +161,12 @@
     const profileLink = doc.getElementById('automation-profile-link');
     const panel = doc.getElementById('regulation');
     const history = doc.getElementById('reg-history');
+    const brief = doc.getElementById('reg-brief');
+    function summarize(text) {
+      if (!brief) return;
+      brief.textContent = text;
+      brief.hidden = !text;
+    }
     let sampleStart = null, expiryTimer;
     // Unknown measurements do not veto a Reader observation. After explicit
     // loss, even a late inspect started before recovery cannot restore it.
@@ -183,6 +189,7 @@
       if (expiryTimer !== undefined) win.clearTimeout(expiryTimer);
       expiryTimer = undefined;
       clearPanel();
+      summarize('');
       if (history) { history.hidden = true; history.textContent = ''; }
       sampleStart = null;
     }
@@ -200,6 +207,7 @@
       const watts = value => value === null ? 'Ohne PV-Grenze' : value.toLocaleString('de-DE') + ' W';
       const reason = d.reason === 'schedule' ? 'Außerhalb des Zeitfensters. ' :
         d.reason === 'budget' ? 'Budget reicht nicht für 6 A. ' : '';
+      const target = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
       // Inspect also mints a lease. Never increase its frequency to animate a
       // countdown. After expiry keep only a dated, non-live observation.
       if (history) history.hidden = true;
@@ -207,7 +215,7 @@
         clearPanel();
         if (!history) return hideDecision();
         const time = new Date(sampleStart.wall).toLocaleTimeString('de-DE');
-        const target = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
+        summarize('Nicht mehr aktuell · ' + time + ' · Ziel: ' + target + '. ' + reason);
         history.textContent = 'Nicht mehr aktuell · Abfrage ' + time + ': Ziel ' + target +
           (d.budget_w === null ? ' ohne PV-Grenze.' : ', Budget ' + watts(d.budget_w) +
             ', erlaubter Netzbezug ' + watts(d.max_import_w) + '.') + ' ' + reason + 'Keine Ladebestätigung.';
@@ -218,8 +226,10 @@
       }
       doc.getElementById('reg-budget').textContent = watts(d.budget_w);
       doc.getElementById('reg-import').textContent = watts(d.max_import_w);
-      doc.getElementById('reg-target').textContent = d.target_ma ? d.target_ma / 1000 + ' A' : 'Pause';
+      doc.getElementById('reg-target').textContent = target;
       const remaining = d.remaining_ms === null ? null : d.remaining_ms - age;
+      summarize('Reglerziel: ' + target + '. ' + reason +
+        (remaining > 0 ? 'Noch ca. ' + Math.ceil(remaining / 1000) + ' s bei gleichem Ziel.' : ''));
       doc.getElementById('reg-delay').textContent = reason + (remaining === null ? 'Berechnung, keine Ladebestätigung.' :
         remaining > 0 ? DELAYS[observed.state] + ' in ca. ' + Math.ceil(remaining / 1000) + ' s bei unveränderten Bedingungen.' :
           'Neue Entscheidung ausstehend.');

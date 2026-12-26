@@ -167,7 +167,16 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
     await text(selector, gap === 'box' ? '—' : measured + ',0 A');
   assert(await el('#reg-history').isHidden());
   assert.equal(await el('#regulation').isVisible(), live);
+  const brief = el('#reg-brief');
+  assert.equal(await brief.isVisible(), width === 390 && live);
+  if (!live) assert.equal(await brief.textContent(), '');
   if (live) {
+    if (width === 390) {
+      await text('#reg-brief', ('Reglerziel: ' + (amps ? amps + ' A' : 'Pause') + '. ' + why +
+        (seconds ? 'Noch ca. ' + (seconds - 1) + ' s bei gleichem Ziel.' : '')).trim());
+      assert(await brief.evaluate(el => el.getBoundingClientRect().bottom <
+        document.querySelector('.sidebar nav').getBoundingClientRect().top));
+    }
     await text('#reg-budget', watts(budget));
     await text('#reg-import', watts(budget === null ? null : v.allowance));
     await text('#reg-target', amps ? amps + ' A' : 'Pause');
@@ -186,6 +195,8 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
     assert(await history.isVisible());
     assert.match(await history.innerText(), /Nicht mehr aktuell · Abfrage \d\d:\d\d:\d\d/);
     assert.doesNotMatch(await history.innerText(), /in ca\.|\d+ s\b/);
+    assert.match(await brief.textContent(), /^Nicht mehr aktuell · \d\d:\d\d:\d\d · Ziel:/);
+    assert.doesNotMatch(await brief.textContent(), /Noch ca\.|\d+ s\b/);
     // No earlier inspection even when the candidate deadline has passed.
     await page.clock.fastForward(12999);
   }
@@ -205,6 +216,7 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
     await el('#automation-status').filter({ hasText: 'Automatik durch manuellen Eingriff gesperrt' }).waitFor();
     assert.equal(inspects, 2);
     assert(await el('#control-mode-manual').isChecked());
+    assert.equal(await brief.textContent(), '');
     await el('#esp32-control').waitFor();
     assert(await el('#regulation').isHidden());
     assert(await el('#reg-history').isHidden());

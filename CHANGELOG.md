@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 07:22 (Europe/Vienna)
+
+- In der einspaltigen Übersicht Reglerziel, Pausengrund und laufende
+  Frist direkt an der Leistung anzeigen. Dieselbe Beobachtung und Ablaufzeit
+  wie im Detail, kein zusätzlicher Abruf. Sichtbereich, Ausfall und Wechsel
+  zur historischen Anzeige in der Browsermatrix prüfen. PWA v46.
+
 ## 2026-12-26 07:16 (Europe/Vienna)
 
 - Die Kalenderansicht nennt die erfasste Dauer einmal für den
