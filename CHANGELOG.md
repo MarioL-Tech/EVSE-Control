@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 06:06 (Europe/Vienna)
+
+- Vergleich der bisherigen Übersicht mit beiden Entwürfen für dieselben
+  vier Zustände ergänzt. Modusgrenzen, Fehlerhinweise und Erreichbarkeit
+  beim Scrollen in der Entwurfsansicht nachgeschärft.
+
 ## 2026-12-26 06:04 (Europe/Vienna)
 
 - Regelvorschau im Browser mit lokalen Testwerten oder optionalen Messwerten,

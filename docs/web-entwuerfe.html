@@ -74,6 +74,10 @@ body { --tone:var(--accent) }
 body:has(:is(#pause,#fehlt):checked) { --tone:var(--warn) }
 body:has(#fehler:checked) { --tone:var(--bad) }
 .key { border:1px solid var(--rule); flex:1 }
+.charts .key { white-space:nowrap }
+header { position:sticky; top:0; z-index:1; padding-block:8px; background:var(--paper) }
+aside { position:sticky; top:20px; align-self:start }
+.controls .keys .key { color:var(--soft); border-style:dashed }
 .primary { background:var(--accent); color:var(--card); border-color:transparent }
 .stop { background:var(--stop); color:white; gap:9px; flex:none; padding-inline:24px; border:0 }
 .stop:before { content:''; width:11px; height:11px; background:white; border-radius:2px }
@@ -129,6 +133,7 @@ body:has(.b:target) .overview .controls { grid-column:2; grid-row:1/3 }
 @media(max-width:920px) {
   .layout,.route.b:target~.layout { display:block; padding:18px 4% 100px }
   .brand { display:none }
+  aside { position:static }
   nav,body:has(.b:target) nav.only-b { position:fixed; z-index:2; inset:auto 0 0; flex-direction:row; background:var(--card);
     border-top:1px solid var(--rule); gap:0; padding:6px 2px calc(6px + env(safe-area-inset-bottom)) }
   nav a { flex:1; flex-direction:column; gap:4px; font-size:12px; padding:7px 0 }
@@ -216,7 +221,7 @@ body:has(.b:target) .overview .controls { grid-column:2; grid-row:1/3 }
           <div><dt>Leistung jetzt</dt><dd><span class="sample load error">6,76 <em>kW</em></span><span class="sample pause">0,00 <em>kW</em></span><span class="sample lost">—</span></dd></div>
           <div><dt>PV-Zielstrom</dt><dd><span class="sample load">10 <em>A</em></span><span class="sample pause lost error">—</span></dd></div>
         </dl>
-        <div class="flow only-a" aria-label="Einspeisung ins Netz und gemessene Ladeleistung">
+        <div class="flow only-a" aria-label="Energieflüsse nur bei vorliegenden Messwerten">
           <div class="node"><svg viewBox="0 0 36 36"><path d="M9 33 18 3l9 30M5 13h26L18 3 5 13v4m26-4v4M12 24h12l-9-10m6 0-9 10"/></svg>Netz</div>
           <i class="wire back"></i><div class="node"><svg viewBox="0 0 36 36"><use href="#home"/></svg>Haus</div>
           <i class="wire out"></i><div class="node"><svg viewBox="0 0 36 36"><rect x="5" y="4" width="19" height="27" rx="4"/><path d="m16 9-6 8h8l-5 8M24 13q7 0 7 6v8q0 7-5 5"/></svg>Wallbox</div>
@@ -229,8 +234,11 @@ body:has(.b:target) .overview .controls { grid-column:2; grid-row:1/3 }
         <h2>Wallbox bedienen</h2>
         <div class="modes"><span class="pv">PV</span><span class="manual">Manuell</span><span>Profil</span></div>
         <div class="row"><b>Manueller Entwurf</b><b>10 A</b></div>
-        <div class="track only-a"></div><small>6 – 16 A · Übernehmen wechselt zu Manuell.</small>
-        <div class="keys"><span class="key primary">Übernehmen</span><span class="key">Start</span></div>
+        <div class="track only-a"></div><small>6 – 16 A · Start und Übernehmen derzeit gesperrt.</small>
+        <small class="sample load pause">Für eigene Vorgaben zuerst Manuell wählen.</small>
+        <small class="sample lost error">Keine erneute Vorgabe. Erst Rücklesung prüfen.</small>
+        <div class="keys"><span class="key">Übernehmen</span><span class="key">Start</span></div>
+        <span class="sample lost error"><b>Zur Diagnose →</b></span>
         <small>Bedienverbindung frisch · Stop jederzeit erreichbar</small>
       </article>
       <article class="card readings">
@@ -296,7 +304,7 @@ body:has(.b:target) .overview .controls { grid-column:2; grid-row:1/3 }
         <span class="key primary">Profil speichern</span><small>Speichern aktiviert die Regelung nicht.</small>
       </article>
       <div class="stack"><article class="card stack"><h2>Gespeichertes PV-Profil</h2>
-        <p>0 W Netzbezug · maximal 16 A</p><span class="key">Gespeichertes Profil aktivieren</span>
+        <p>0 W Netzbezug · maximal 16 A</p><span class="key">Zur Moduswahl auf der Übersicht</span>
       </article>
       <article class="card"><h2>Messaufbau · Beispiel</h2><dl class="list">
         <div><dt>Ladephasen</dt><dd>3</dd></div><div><dt>Wallbox im Hauszähler</dt><dd>Ja</dd></div><div><dt>Installationsgrenze</dt><dd>16 A</dd></div>

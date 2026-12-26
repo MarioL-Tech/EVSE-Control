@@ -17,8 +17,20 @@ const assert = require('node:assert/strict');
           assert.equal(await page.locator('main .status strong .sample:visible').count(),1);
           const name = [variant,route,state,width,colorScheme].join('-');
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),name);
-          if (route === 'uebersicht' || state === 'laden')
-            await page.screenshot({path:'/out/' + name + '.png',fullPage:true,animations:'disabled'});
+          assert.equal(await page.locator('main h1:visible').innerText(),
+            ({uebersicht:'Übersicht',diagramme:'Diagramme',diagnose:'Diagnose',einstellungen:'Einstellungen'})[route]);
+          await page.screenshot({path:'/out/' + name + '.png',fullPage:true,animations:'disabled'});
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          assert(await page.evaluate(() => {
+            const stop = document.querySelector('.stop').getBoundingClientRect();
+            const last = [...document.querySelectorAll('main > section.page')].find(el => el.offsetHeight);
+            const bar = [...document.querySelectorAll('nav')].find(el => el.offsetHeight);
+            return stop.top >= 0 && stop.bottom <= innerHeight &&
+              last.getBoundingClientRect().bottom <= (innerWidth > 920 ? innerHeight : bar.getBoundingClientRect().top) + 1;
+          }), name + ' end of page');
+          if (state === 'laden' && width === 390)
+            await page.screenshot({path:'/out/end-' + name + '.png',animations:'disabled'});
+          await page.evaluate(() => window.scrollTo(0,0));
         }
       }
       await page.close();

@@ -1,9 +1,9 @@
 name: Webentwürfe vergleichen
 on:
   push:
-    paths: ['docs/web-entwuerfe.*', '.github/workflows/web-entwuerfe.yml']
+    paths: ['docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
   pull_request:
-    paths: ['docs/web-entwuerfe.*', '.github/workflows/web-entwuerfe.yml']
+    paths: ['docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,8 @@ jobs:
       - run: |
           docker build -f rasppi/weboverlay/Dockerfile.browser -t evse-web-browser:test rasppi/weboverlay
           mkdir -p artifacts
+          docker run --rm --network none -v "$PWD/docs/web-entwuerfe-vergleich.cjs:/tests/comparison.cjs:ro" \
+            -v "$PWD/artifacts:/out" evse-web-browser:test node comparison.cjs
           docker run --rm --network none -v "$PWD/docs/web-entwuerfe.html:/design.html:ro" \
             -v "$PWD/docs/web-entwuerfe.cjs:/tests/design.cjs:ro" -v "$PWD/artifacts:/out" evse-web-browser:test node design.cjs
       - uses: actions/upload-artifact@v4
