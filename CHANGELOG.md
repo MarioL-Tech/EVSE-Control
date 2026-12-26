@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 06:46 (Europe/Vienna)
+
+- Stack-Prüfung wählt die PV-Grenze vor der Eingabe. Zweiphasige
+  8-A-Vorschau vor dem PHP-Speichern sowie Lifecycle, erneute Verbindung
+  und Neuladen während der Wiederaufnahmefrist gesondert absichern.
+
 ## 2026-12-26 06:42 (Europe/Vienna)
 
 - Fällige Stromsenkungen und Budgetpausen gegenüber passiven Inspects

@@ -66,9 +66,28 @@ const config = { schema_version: 1, timezone: 'Europe/Vienna', installation: { p
     await until('target','');
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     assert.equal(await field('source').inputValue(), 'off');
+    live = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    assert.equal(await field('source').inputValue(), 'off', 'No automatic preview on reconnect');
+    await field('source').selectOption('live');
+    await until('target', '10 A');
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    assert.equal(await field('source').inputValue(), 'off');
+    await until('target', '');
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
+    assert.equal(await field('source').inputValue(), 'off', 'BFCache lifecycle never restores a trial');
+    // Reload during an active countdown rather than only after disarming it.
+    await field('source').selectOption('live');
+    await until('target', '10 A');
+    await field('countdown').waitFor();
     await page.reload();
     await page.waitForFunction(() => !document.getElementById('charging-fields').disabled);
     assert.equal(await field('source').inputValue(), 'off');
+    assert(await field('results').isHidden());
+    const before = reads.length;
+    await page.waitForTimeout(2200);
+    assert.equal(reads.length, before, 'No polling or deadline carried across reload');
     assert.deepEqual(unexpected, []); assert.deepEqual(errors, []);
     console.log('Preview: local PV, adjustment, pause, custom, unplugged read-only HOUSE, loss and reload without POST or control access');
   } finally { await browser.close(); }
