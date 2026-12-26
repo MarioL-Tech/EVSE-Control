@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 00:53 (Europe/Vienna)
+
+- Nach einem fehlgeschlagenen Stack-Build prüft die isolierte Smartmeter-Fixture den Abruf je Fehlerfall und den genauen Rückkehrwert. Fehlerdiagnose trennt Quellenstatus, Redirect-Prüfung, Liveness und Wallbox-API ohne Antwortinhalte. Ursache des ursprünglichen Ausfalls offen.
+
 ## 2026-12-27 00:49 (Europe/Vienna)
 
 - Die Layoutprüfung testet auch nach einem simulierten Verbindungsverlust alle drei gesperrten Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur Wiederkehr.
