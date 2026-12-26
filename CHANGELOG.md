@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 07:08 (Europe/Vienna)
+
+- Verspätetes ESP32-Skript im Test asynchron zulassen, simulierten
+  unbekannten Ausgang vor dem Stop-ACK zurücksetzen und Vertrag für die
+  Moduswahl präzisieren. Gesamtprüfung schließt den Entwurfsvergleich ein.
+
 ## 2026-12-26 07:06 (Europe/Vienna)
 
 - Reglerfristen bei bekanntem Messausfall verwerfen. Am Moduswechsel

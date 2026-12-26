@@ -1,9 +1,9 @@
 name: Webentwürfe vergleichen
 on:
   push:
-    paths: ['docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
+    paths: ['.github/full-suite.txt', 'docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
   pull_request:
-    paths: ['docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
+    paths: ['.github/full-suite.txt', 'docs/web-entwuerfe*', '.github/workflows/web-entwuerfe.yml']
 permissions:
   contents: read
 jobs:

@@ -112,7 +112,7 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
   const latePanel = key === 'load:0:3:1:0:36';
   let releasePanel, espReads = 0;
   const panelGate = new Promise(resolve => { releasePanel = resolve; });
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     if (url.origin !== origin || request.method() !== 'GET') {
       errors.push(request.method() + ' ' + path);

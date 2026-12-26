@@ -329,7 +329,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       assert.equal(postCount, beforePost + 1, `HTTP ${mode.responseCode}: pageshow only refreshes GET`);
       assert.equal(await page.locator('#control-result').textContent(), result, 'Inspection preserves command evidence');
     }
-    postMode = null;
+    postMode = null; outcomeUnknown = false;
     const beforeFreshness = postCount;
     live = true; stateCharging = true; freshSeconds = 2;
     await page.reload(); await ready();

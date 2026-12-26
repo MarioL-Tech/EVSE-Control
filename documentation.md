@@ -941,8 +941,10 @@ Kein zweiter Besitzer dieser Radios; keine zusätzliche Freischalttaste.
 * Eingang `evse:wallbox-busy`, Detail `{busy:boolean}`: manueller Auftrag sperrt
   Karten und bricht eine laufende Modusanfrage lokal ab. Stop bleibt immer
   unabhängig bedienbar und erhält durch den Reader einen neuen kausalen Guard.
-* Ausgang `evse:automation-mode`, Detail `{mode,supported,pending}`: Start und
-  Übernehmen nur bei `mode === 'manual' && !pending` UND bisherigen technischen
+* Ausgang `evse:automation-mode`, Detail `{mode,supported,pending,activating}`:
+  `pending` umfasst auch passive Abrufe, `activating` nur die explizite
+  Moduswahl. Start und Übernehmen nur bei `mode === 'manual' && !activating`
+  UND bisherigen technischen
   Grenzen freigeben. Stop niemals an diese Bedingung koppeln. Parent erzeugt
   `evse:manual-mode` für ESP32-Sichtbarkeit; ESP32-Ausfälle sperren Stop nicht.
 * Ausgang `evse:refresh-control`: nach einer expliziten Anfrage einmalige
