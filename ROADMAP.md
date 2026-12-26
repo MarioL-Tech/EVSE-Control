@@ -3,7 +3,7 @@
 **Stand: 26. Dezember 2026.** Die Software für manuelle Bedienung, Regelung,
 Archivierung und Diebstahlsicherung ist integriert. **Phase 1 ist hardwarefrei
 abgenommen** – vom Klick im Browser bis zum Modbus-Telegramm und zurück.
-**Phase 3: Simulation, Regleranzeige und Redesign werden hardwarefrei geprüft.**
+**Phase 3: Simulation, Regleranzeige und Redesign sind hardwarefrei geprüft.**
 Die reale manuelle Abnahme (Phase 2) bleibt davon unabhängig offen.
 
 Die Reihenfolge ist ein Vorschlag für die Abnahme, **keine Freigabe** für
@@ -28,7 +28,7 @@ die damalige **hardwarefreie** Abnahme. Die folgenden Punkte sind davon getrennt
 
 | Priorität | Aufgaben |
 | --- | --- |
-| Nächster Schritt | 3A Regelung simulieren → 3B Entscheidungen anzeigen → 3C Entwürfe beurteilen → 3D Weboverlay neu gestalten → 4 Zusammenspiel und Dauerbetrieb |
+| Nächster Schritt | Phase 4: Zusammenspiel und Dauerbetrieb |
 | Separat an der Anlage | Phase 2 abschließen; erst danach und mit eigener Freigabe die Automatik erproben |
 | Hoch | Neustartursache und Archivzugriff, Regler unter Last und bei Störungen, Leistungsmessung und Codequalität |
 | Weitere Aufgaben | Abnahme auf echten Smartphones und einfachere Docker-Verwaltung |
@@ -120,10 +120,10 @@ Tagesverläufe, serielle Gegenstelle und Browser-Vorschau.
 
 #### 3B – Regelentscheidungen sichtbar machen
 
-- [ ] Leistungsbudget, erlaubten Netzbezug und berechneten Zielstrom anzeigen.
+- [x] Leistungsbudget, erlaubten Netzbezug und berechneten Zielstrom anzeigen.
   Netzeinspeisung und PV-Erzeugung unterscheiden. Vorschau, aktiven Modus,
   übermittelte Vorgabe, wirksames Limit und gemessenen Strom getrennt darstellen.
-- [ ] Erklären, warum der Regler wartet, lädt, pausiert oder gesperrt ist.
+- [x] Erklären, warum der Regler wartet, lädt, pausiert oder gesperrt ist.
   Restzeit bis Anpassung, Pause oder Wiederaufnahme nur bei laufender Frist
   zeigen. Bei geänderten Bedingungen oder Datenverlust die Anzeige korrigieren.
 
@@ -150,20 +150,24 @@ ersetzt nicht die getrennten Laufzeitprüfungen in 3D.
 
 #### 3D – Weboverlay vollständig neu gestalten
 
-- [ ] Übersicht mit zentraler Ladeanzeige, Moduswahl und Regelstatus aufbauen.
+- [x] Übersicht mit zentraler Ladeanzeige, Moduswahl und Regelstatus aufbauen.
   Energiefluss zwischen PV, Haus, Netz und Fahrzeug nur für belegte Werte
   animieren. Fehlende Messpfade nicht erfinden; reduzierte Bewegung respektieren.
-- [ ] Interaktive Diagramme mit lesbaren Achsen, Kurven und Zeitraumwahl
+- [x] Interaktive Diagramme mit lesbaren Achsen, Kurven und Zeitraumwahl
   gestalten. In der Diagnose Ursachen, Zeitstempel und Messwerte ordnen.
-- [ ] Ladeprofile mit kontextabhängigen Feldern und visueller Zeitplanung
+- [x] Ladeprofile mit kontextabhängigen Feldern und visueller Zeitplanung
   vereinfachen. Speichern und Aktivieren klar trennen.
-- [ ] Mobile Ansicht mit unterer Navigation, Touchbedienung und zugänglicher
+- [x] Mobile Ansicht mit unterer Navigation, Touchbedienung und zugänglicher
   Tastatursteuerung umsetzen. Bestehende Bedien- und Archivverträge erhalten,
   PWA-Cachewechsel und Offlineverhalten prüfen.
 
 **Abnahme:** Zwei unabhängige GUI-Prüfungen mit Vorher-/Nachherbildern und
 durchgängigen Bedienabläufen. Die [Abnahme auf Zielgeräten](#bedienung-und-mobile-darstellung)
 separat dokumentieren.
+
+3B und 3D sind auf `bd3e003` unabhängig bestätigt. Beide [Web-Durchgänge](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933)
+prüften die Reader-Anzeige, Bedienabläufe und PWA v48. Zu den zwei visuellen
+Vorher-/Nachherprüfungen und ihren Grenzen siehe [Prüfmatrix](documentation.md#phase-3--prüfmatrix-ohne-hardware).
 
 #### Reale Automatikabnahme – unabhängig vom Redesign
 

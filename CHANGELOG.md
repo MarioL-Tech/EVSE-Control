@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 23:52 (Europe/Vienna)
+
+- Hardwarefreie Abnahme von Regleranzeige und Weboverlay in Roadmap und Prüfmatrix belegt. Beide GUI-Nachprüfungen umfassen die schmalen Zeitachsen, getrennte Bedien- und Messdaten sowie den PWA-Wechsel. Reale Abnahmen bleiben offen.
+
 ## 2026-12-26 07:47 (Europe/Vienna)
 
 - Die Übersicht benennt die geprüfte Bedienverbindung ausdrücklich und erklärt, dass Messwerte getrennt abgerufen werden. Beide GUI-Durchgänge prüfen die Rückmeldung zusammen mit „Live“ bzw. „Offline“ und erreichbarem Stop. PWA v48.

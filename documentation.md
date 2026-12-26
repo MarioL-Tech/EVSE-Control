@@ -847,6 +847,31 @@ verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
 | Diagramme und Diagnose | `charts-browser.cjs`, `history-browser.cjs` und `house-history-browser.cjs`: Live- und Archivpunkte, Auswahl per Tastatur und Touch, Lücken und unbekannte Zustände. `gui-evidence-browser.cjs` unterscheidet zwei Bildserien mit getrennten Browserkontexten für vier Seiten, zwei Farbschemata und zwei Breiten je Serie. Die visuelle Prüfung ist ein eigener Schritt. |
 | Navigation und Offlinebetrieb | `theme-browser.cjs` und `layout-browser.cjs`: erreichbares Seitenende, Fokus und Bedienung beim Scrollen. `pwa-generation-browser.cjs` und `pwa-browser.cjs`: Shellwechsel, Offline-Seite, Wiederverbindung und Cachegrenzen. Kein Nachweis an einem realen Telefon. |
 
+**Integrierter Nachweis auf `bd3e003` (Docker-CI, simulierte Anlage):**
+
+- **3A/B:** [Reader](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325157) und [Web](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933):
+  vier Reader-Plattformen mit Owner- und Sanitizer-Tests. Je Weblauf 14.976
+  Vergleichsschritte, 26 Anzeigepunkte bei 390 und 1440 px, im durchgängigen
+  PV-Fall jeweils 10.000 W Budget und Bezugsgrenze, 8 A Ziel und 9 s Restzeit
+  beim Ablesen. 13 erwartete Schreibtelegramme im getrennten Bedienlauf, keine
+  Wiederholung nach unklarem Ausgang. `control-http.cjs` prüft das alte Schema,
+  die Formatwahl im Anzeige-GET und die unveränderte Stop-Vorprüfung.
+- **3C/D:** [Entwurfsvergleich](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325131) und zwei unabhängige
+  Sichtprüfungen: [vorher](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51892796179) auf `f48ea21` (gleicher Dateibaum
+  wie `ff26815`), nach dem Umbau auf `e76c67c`, mit gezielter Nachprüfung der
+  Änderungen auf `bd3e003`. [Durchgang 1](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933/job/160497052343)
+  (Artefakt `17898473159`): Live, befülltes Archiv, bestätigter Stop und
+  Speicherkonflikt. [Durchgang 2](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324933/job/160497052196)
+  (`17898582116`): Offline, leeres oder nicht verfügbares Archiv, unklare
+  Ergebnisse und Wiederkehr. Je 16 Seiten-/Theme-/Gerätekombinationen,
+  ausgewählte Bilder tatsächlich gesichtet. Beide Läufe prüfen Zeitbeschriftungen
+  auch bei 320 px und die Erreichbarkeit von Stop nach dem Scrollen.
+  Der PWA-Wechseltest ersetzt nicht den HTTP-Test für alte Tabs.
+- **Regression:** [Stack](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324951) mit Profilen, SQL-Ausfall und
+  zwei Docker-Daemon-Kaltstarts (kein Pi-Neustart), [Storage](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324937)
+  mit je 181 Tests auf drei MariaDB-Versionen, [UART](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325218)
+  mit 54 Tests und [ESP32](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324949) mit 42 nativen Fällen und Firmware-Build ohne Flash.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien
