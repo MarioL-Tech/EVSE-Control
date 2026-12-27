@@ -221,17 +221,17 @@ Das ist kein Schreibtest und keine reale Hardwareabnahme.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
 
-[Prüfvertrag](documentation.md#phase-4--zusammenspiel-und-dauerbetrieb):
+**Hardwarefrei unabhängig bestätigt.** [Prüfvertrag und Messwerte](documentation.md#phase-4--zusammenspiel-und-dauerbetrieb):
 Reader-Neustart und Störungen, fünf simulierte Wochen und getrennte
 Echtzeitmessung mit zwei Leerlaufvergleichen. Kein Eingriff an der Anlage.
 
 - [x] Wechsel zwischen manueller und automatischer Steuerung in beide Richtungen
   prüfen. Nach manuellem Eingriff darf die Automatik erst nach erneuter
   bewusster Aktivierung übernehmen.
-- [ ] Neustart, Verbindungsverlust, veraltete Messwerte, verspätete Antworten
+- [x] Neustart, Verbindungsverlust, veraltete Messwerte, verspätete Antworten
   und Uhrfehler simulieren. Keine selbstständige Reaktivierung nach Neustart
   oder Uhrfehler und keine Wiederholung unklarer Schreibaufträge.
-- [ ] Einen hardwarefreien Langzeittest mit wechselnden Betriebsarten durchführen.
+- [x] Einen hardwarefreien Langzeittest mit wechselnden Betriebsarten durchführen.
   Laufzeit, CPU, RAM, Reaktionszeiten und Fehlerverlauf dokumentieren und mit
   den Messungen unter „Leistung und Codequalität“ vergleichen.
 

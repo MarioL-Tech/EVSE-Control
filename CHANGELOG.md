@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 18:16 (Europe/Vienna)
+
+- Phase 4 nach unabhängigen Einzelprüfungen und integrierter Schlussprüfung hardwarefrei abgenommen. Keine Freigabe für unbeaufsichtigten Betrieb oder reale Tests.
+
 ## 2026-12-27 18:14 (Europe/Vienna)
 
 - Phase 4: Fünf simulierte Wochen, Reader-Neustart und 33 Minuten Echtzeit mit 20 Regelzyklen ausgewertet. Sieben Messfenster mit CPU, RSS, Deskriptoren, Polls, Reaktionszeiten und gezielten Hausausfällen dokumentiert.
