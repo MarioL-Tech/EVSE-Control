@@ -1226,6 +1226,48 @@ das allein beweist keinen Reader-Ausfall. Fehlt der GET, den Ladestatus von
 Keine Antwortinhalte, Cookies oder Header weitergeben. Keine Testbefehle senden,
 keine Origin-Prüfung abschalten und keine zusätzlichen Ports freigeben.
 
+#### Gleiche Webadresse im LAN und durch den SSH-Tunnel
+
+Im vertrauenswürdigen LAN direkt die bereits freigegebene Webadresse
+öffnen. Auch beim Tunnel muss **dieselbe Adresse in der Adressleiste**
+stehen. Nur das TCP-Ziel auf dem Browserrechner wird umgeleitet. Dafür
+weder die Container neu bauen noch eine zweite Origin erlauben.
+
+Beispiel mit Dokumentationsadresse: Für `http://192.0.2.1:18080` und einen
+bereits eingerichteten, nur lokal gebundenen SSH-Forward von `127.0.0.1:8080`
+zum passenden HTTP-Endpunkt auf dem Pi. **Beide** Vorkommen der
+Beispieladresse und die Ports an die eigene Konfiguration anpassen.
+Nicht verwenden, wenn ein vorgeschriebener Proxy, PAC oder eine
+Browserrichtlinie die Verbindung vermittelt. Keine Richtlinie abschalten.
+
+1. Zuerst den SSH-Forward mit `ExitOnForwardFailure=yes` starten. Bei einem
+   Bindefehler abbrechen, keinen fremden lokalen Dienst verwenden.
+2. In einem zweiten Terminal auf dem Browserrechner nur für diese Seite ein
+   separates Chromium-Profil öffnen (ggf. `helium` statt `chromium`):
+
+   ```bash
+   profil=$(mktemp -d) && chromium --user-data-dir="$profil" \
+     --host-resolver-rules="MAP 192.0.2.1:18080 127.0.0.1:8080" \
+     'http://192.0.2.1:18080/'
+   ```
+
+3. Unter **Network** beim Neuladen die Spalte **Remote address** einblenden.
+   Für den Dokumentabruf und den GET `/api/wallbox-control` muss dort das
+   lokale Tunnelende stehen, im Beispiel `127.0.0.1:8080`. Bei anderem
+   Ziel, fehlendem Nachweis oder Zertifikatswarnung abbrechen. Ein 200
+   allein beweist weder den Tunnelweg noch die Bedienbereitschaft.
+   Bedienhinweis prüfen, **keinen Testbefehl senden**.
+4. Das separate Browserfenster vollständig schließen, erst dann den
+   Tunnel beenden. Nur das neu erzeugte Profil anschließend verwerfen.
+
+Die Regel ist keine Netzwerksperre: Ein Browser, der sie ignoriert, kann
+die Adresse direkt ansprechen. Nur in einem vertrauenswürdigen Netz ohne
+Gefahr einer Adressverwechslung verwenden. Bei HTTPS muss der Tunnel zum
+HTTPS-Endpunkt führen, das Zertifikat für den freigegebenen Namen im
+separaten Profil vertrauenswürdig sein und die Regel den wirksamen Port
+(normalerweise 443) enthalten. Kein Wechsel auf HTTP. SSH schützt nur
+bis zum SSH-Server. Keine Host-, Origin- oder CSRF-Header umschreiben.
+
 ### Direkter Zugriff im vertrauenswürdigen LAN
 
 Separat autorisierter Zugang ohne SSH-/WireGuard-Tunnel: **eine Einstellung in

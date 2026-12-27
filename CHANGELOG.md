@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27 17:00 (Europe/Vienna)
+
+- Betreiberprüfung am lokalen Tunnelende ergänzt: vier erfolgreiche Bedienabfragen mit freigegebener Webadresse, alle drei Bedientasten wieder aktiv angezeigt. Keine reale Schreibabnahme.
+
+## 2026-12-27 16:54 (Europe/Vienna)
+
+- Gleiche Browseradresse im LAN und über einen lokalen SSH-Forward beschrieben, inklusive Kontrolle des tatsächlichen TCP-Ziels und Abbruchbedingungen. Keine zusätzliche Freigabe am Pi.
+
 ## 2026-12-27 16:53 (Europe/Vienna)
 
 - 3E.1 nach unabhängiger Prüfung des Browserbefunds und des lokalen Origin-Vergleichs bestätigt. Die Ablehnung der Bedienprüfung ist geklärt; ein erfolgreicher Zugriff am Standort bleibt separat nachzuweisen.

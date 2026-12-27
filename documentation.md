@@ -922,15 +922,23 @@ lieferten 403. Auf dem Vergleichsstand `fbf99a8` ist das der GET auf
 `/api/wallbox-control`. Der Betreiber verglich im laufenden Webcontainer
 die wirksame Origin mit beiden HTTP-Loopback-Varianten am Tunnelport:
 keine stimmte überein. Die Adressleiste war im Netzwerkausschnitt nicht
-sichtbar. Die konkrete abweichende Komponente ist nicht nachgewiesen.
+sichtbar. Weitere lokale Vergleiche des Betreibers bestätigten für die
+Freigabe HTTP und denselben Port, aber die LAN-Adresse des Pi als Host.
 
 `ControlHttp::checkOrigin()` prüft Host samt Port, gegebenenfalls Origin
 und Fetch-Site vor Sitzung und MQTT. Bei Ablehnung verwirft der Browser
 Bedienbereitschaft und CSRF-Token. Die Tasten sind dann absichtlich
 deaktiviert; ein verdecktes Klickziel ist zur Erklärung nicht nötig.
-Die unabhängige Nachprüfung bestätigt diese Ursache, nicht die Auslieferung
-der neuen Rückmeldung am Standort, eine erfolgreiche Bedienprüfung nach
-Umstellung der Browseradresse oder den Zustand der Wallbox.
+Die unabhängige Nachprüfung bestätigt diese Ursache.
+
+**Betreiberprüfung nach Adresswechsel:** Im separaten Helium-Profil blieb
+die freigegebene Webadresse erhalten. Die Auflösungsregel verwies auf das
+lokale Ende des bestehenden SSH-Forwards. Das Netzwerkfenster zeigte vier
+Fetches auf `wallbox-control` mit HTTP 200 und IPv4-Loopback am Tunnelport
+als Gegenstelle. Der Betreiber bestätigte, dass Start, Stop und Übernehmen
+nicht mehr ausgegraut waren. Kein Nachweis eines POST, einer Ladung oder
+der Auslieferung der neuen Cockpit-Version auf dem Pi. Weder eine neue
+Origin noch ein Container-Neubau waren für diese Prüfung erforderlich.
 
 **Instrument (Dial):** Der Bogen zeigt die frische Wirkleistung in kW.
 Die Skalenenden 11, 22 und darüber die nächste 5-kW-Stufe dienen nur der

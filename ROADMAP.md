@@ -215,9 +215,10 @@ Start, Stop und Übernehmen per Touch, Maus und Tastatur gegen eine simulierte
 Wallbox, einschließlich gesperrter Zustände. [Prüfnachweise zu `c110b07`](documentation.md#phase-3e--cockpit-prüfumfang-ohne-hardware).
 **Betreiberbefund:** Die Bedienprüfung im Browser wurde wiederholt mit 403
 abgewiesen. Die lokale Tunneladresse entspricht nicht der im laufenden
-Webcontainer freigegebenen Origin. Die Ursache ist damit geklärt. Ein
-erfolgreicher Zugriff über die freigegebene Adresse auf der Anlage und die
-reale Hardwareabnahme sind davon getrennt und nicht bestätigt.
+Webcontainer freigegebenen Origin. Mit der freigegebenen Webadresse über
+das lokale Tunnelende lieferte die Prüfung viermal 200. Der Betreiber
+bestätigte, dass Start, Stop und Übernehmen wieder aktiv angezeigt wurden.
+Das ist kein Schreibtest und keine reale Hardwareabnahme.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
 
