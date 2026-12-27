@@ -968,6 +968,14 @@ Eingabeart, die Sperr- und Mischversionstests sowie die PWA- und Reglerprüfung.
 Je Weblauf zeigen zwölf separate Editoraufnahmen den freigegebenen und den
 durch HTTP 403 gesperrten Zustand in beiden Farbschemata.
 
+Zwei voneinander unabhängige Prüfer sichteten 105 bzw. 78 PNGs aus den
+beiden Läufen, jeweils alle vier Seiten auf Desktop und Mobilgerät in Hell
+und Dunkel. Beide bestätigten die Profilbeschriftungen und die gescrollten
+Bedienansichten. In Lauf 2 fehlt in `charging-week-1440-dark.png` die
+deaktivierte Taste „Regeln speichern“. In der Gesamtaufnahme und in Lauf 1
+ist sie sichtbar. Die Ursache ist ungeklärt. Der Test prüft die Sperre bei
+unverändertem Entwurf und das tatsächliche Speichern nach einer Änderung.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

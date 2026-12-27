@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 16:24 (Europe/Vienna)
+
+- Übertragung des Dial-Entwurfs nach zwei unabhängigen Sichtprüfungen bestätigt. Abweichende Darstellung der gesperrten Speichertaste dokumentiert. Die Tunneldiagnose bleibt offen.
+
 ## 2026-12-27 16:20 (Europe/Vienna)
 
 - Beide v58-Bildsätze und den Eingabenachweis verlinkt. Die Profilbeschriftungen sind in beiden Läufen sichtbar, das geprüfte mobile Auswahlfeld erreicht rund 11,8:1 Kontrast.

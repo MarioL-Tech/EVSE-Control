@@ -198,7 +198,7 @@ erreichbar, ohne die Übersicht zu dominieren.
   Smartphone mit identischen Beispieldaten gegenüberstellen. Ladeleistung
   und Bedienung priorisieren, Erklärungstexte reduzieren. Laden, Pause,
   fehlende Messwerte und gesperrte Bedienung zeigen – ohne Gerätezugriff.
-- [ ] Die drei Entwürfe dem Projektinhaber zur Auswahl vorlegen. Erst nach
+- [x] Die drei Entwürfe dem Projektinhaber zur Auswahl vorlegen. Erst nach
   seiner Entscheidung die gewählte Gestaltung auf Übersicht, Diagramme,
   Diagnose und Settings übertragen. Originales blau-grünes EVSE-Schild,
   alle Funktionen, Tabs und Unteransichten beibehalten.
@@ -207,12 +207,15 @@ erreichbar, ohne die Übersicht zu dominieren.
 C Puls. Zwei unabhängige Sichtprüfungen bestätigen die Auswahlvorlage auf
 `62115e2` ([Docker-CI](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52026395359), Artefakt `cockpit`).
 Die 72 Ansichten zeigen simulierte Daten. Gewählt wurde **A – Instrument
-(Dial)**. Die Prüfung der Produktoberfläche steht noch aus.
+(Dial)**. Zwei unabhängige Sichtprüfungen bestätigen die Umsetzung auf
+allen vier Seiten einschließlich Stop neben Start und im Seitenkopf.
 
-**Abnahme:** Zwei unabhängige Sichtprüfungen auf Desktop und Mobilgerät in
-Hell und Dunkel. Start, Stop und Übernehmen per Touch, Maus und Tastatur
-gegen eine simulierte Wallbox prüfen, einschließlich gesperrter Zustände.
-Die reale Hardwareabnahme bleibt getrennt.
+**Hardwarefrei bestätigt:** Desktop und Mobilansicht in Hell und Dunkel;
+Start, Stop und Übernehmen per Touch, Maus und Tastatur gegen eine simulierte
+Wallbox, einschließlich gesperrter Zustände. [Prüfnachweise zu `c110b07`](documentation.md#phase-3e--cockpit-prüfumfang-ohne-hardware).
+**Offen:** Der 403 beim IPv4-Tunneltest belegt nicht die Ursache im Browser.
+Den tatsächlichen Browser-GET und Bedienhinweis prüfen. Die reale
+Hardwareabnahme bleibt getrennt.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
 
