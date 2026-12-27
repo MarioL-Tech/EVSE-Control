@@ -1,1 +1,1 @@
-Gesamtprüfung: Phase 3E – Dial, ältere Stromeditoren mit neuem JS, PWA v55.
+Gesamtprüfung: Phase 3E – Dial, HTTP-403-Negativfall und Wiederkehr, PWA v55.

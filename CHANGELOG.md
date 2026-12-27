@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:42 (Europe/Vienna)
+
+- Die absichtliche 403-Antwort im Browser-Negativtest erzeugt eine Chromium-Konsolenmeldung. Jetzt genau diesen GET und genau eine zugehörige Meldung im Sperrfall verlangen; alle übrigen Fehler bleiben Testfehler.
+
 ## 2026-12-27 01:31 (Europe/Vienna)
 
 - Prüfumfang von Phase 3E in der technischen Dokumentation abgegrenzt: Entwurfsauswahl, Übertragung, ältere HTML-Editoren und Aussagegrenzen des Tunneltests.
