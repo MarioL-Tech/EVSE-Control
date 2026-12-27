@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 18:14 (Europe/Vienna)
+
+- Phase 4: Fünf simulierte Wochen, Reader-Neustart und 33 Minuten Echtzeit mit 20 Regelzyklen ausgewertet. Sieben Messfenster mit CPU, RSS, Deskriptoren, Polls, Reaktionszeiten und gezielten Hausausfällen dokumentiert.
+
 ## 2026-12-27 18:11 (Europe/Vienna)
 
 - Phase 4: Vergleichsmaßstab des Readers präzisiert und den abgebrochenen Vorlauf mit nicht geklärter Telegrammabweichung aus der Messreihe ausgeschlossen.

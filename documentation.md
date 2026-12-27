@@ -1121,6 +1121,65 @@ vorherigen Hauswert auswerten. Ob das hier geschah, ist nicht belegt.
 Der neue Test stellt den Hauswert vorab bereit und prüft vor der Aktivierung
 den frischen Abruf. Die erwarteten Schreibtelegramme bleiben unverändert.
 
+**Messprotokoll vom 27.12.2026.** [Bookworm/amd64, `a78f40b`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588759):
+Ubuntu-26.04-Runner, Docker `debian:bookworm-slim` (Digest beginnt mit
+`8fc23199a669`), Release mit GCC 12.2.0, libmodbus 3.1.6-2.1+deb12u1,
+libmosquitto 2.0.21 mit Projektpatch, Broker 2.0.11-1.2+deb12u2.
+Alle vier Reader-Jobs bestanden je zehn Tests und den separaten
+Sanitizer-Test. Der beschleunigte Lauf ergab in 35 simulierten Tagen
+3.024.000 Schritte, 383 Aufträge, 35 simulierte unklare Antworten und
+18 Uhrschutz-Stopps. Der separate Prozessneustart mit erhaltenem PV-Plan
+und die MQTT-Neuverbindung erlaubten keinen eigenständigen Start.
+Die PTY sah genau zwei vorbereitete Starts, je einen pro bewusster Wahl.
+
+**Echtzeit:** 1.980 s einschließlich beider Leerlauffenster, davon 1.800 s
+Regelbetrieb mit 20 Zyklen. RSS und FD: Median / Stichprobenmaximum. Pollabstand: größter gemessener
+Abstand innerhalb des Fensters einschließlich der Teilstücke am Rand,
+nicht über Fenstergrenzen hinweg. Reaktionszeiten: Median / 95. Perzentil / Maximum
+je Fenster. Bei neun oder zwölf Werten entspricht das 95. Perzentil
+dem Maximum (aufgerundeter Rang).
+
+| Fenster | s | CPU % | RSS KiB | FD | Polls | Abstand s | Hausausfälle | Schreibtelegramme |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vorher | 90 | 0,244 | 12880 / 12888 | 10 / 10 | 45 | 2,001 | 0 | 0 |
+| Last 1 | 360 | 0,253 | 13038 / 13052 | 10 / 10 | 180 | 2,001 | 2 | 44 |
+| Last 2 | 360 | 0,253 | 13056 / 13060 | 10 / 10 | 180 | 2,000 | 2 | 44 |
+| Last 3 | 360 | 0,253 | 13072 / 13076 | 10 / 10 | 180 | 2,001 | 2 | 44 |
+| Last 4 | 360 | 0,253 | 13076 / 13076 | 10 / 10 | 179 | 2,001 | 2 | 44 |
+| Last 5 | 360 | 0,253 | 13080 / 13080 | 10 / 10 | 180 | 2,000 | 2 | 44 |
+| Nachher | 90 | 0,244 | 13080 / 13080 | 10 / 10 | 45 | 2,001 | 0 | 0 |
+
+| Fenster | Inspect ms | Manuell ms | Eingang → PTY ms |
+| --- | ---: | ---: | ---: |
+| Vorher | 44,68 / 44,77 / 44,77 | – | – |
+| Last 1 | 496,25 / 963,04 / 964,43 | 43,94 / 44,01 / 44,01 | 3955,84 / 3962,90 / 3964,10 |
+| Last 2 | 504,81 / 980,04 / 981,13 | 43,96 / 44,89 / 44,89 | 3972,67 / 3979,48 / 3981,05 |
+| Last 3 | 513,40 / 998,19 / 998,99 | 43,98 / 44,14 / 44,14 | 3990,18 / 3997,76 / 3998,51 |
+| Last 4 | 522,33 / 1014,21 / 1015,71 | 44,25 / 45,17 / 45,17 | 2008,71 / 3999,22 / 3999,49 |
+| Last 5 | 530,21 / 1030,63 / 1032,10 | 44,91 / 45,08 / 45,08 | 2023,51 / 2030,07 / 2031,89 |
+| Nachher | 44,76 / 46,72 / 46,72 | – | – |
+
+**Bewertung.** Die CPU lag unter Last um 0,009 Prozentpunkte über beiden
+Leerlaufwerten. Der RSS-Median stieg innerhalb der Lastfenster um 42 KiB,
+im Nachlauf blieb er 200 KiB über dem Vorlauf. FD-Median und -Maximum
+lagen in jedem Fenster bei 10. Bei 989 Telemetrieabfragen blieb auch
+das Fenster mit 179 statt 180 Polls unter der Abstandsgrenze.
+
+Bei 198 Inspect-Anfragen stieg der Fenstermedian unter Last von 496,25 auf
+530,21 ms und fiel danach auf 44,76 ms zurück (vorher 44,68 ms).
+Auch der langsamste Inspect blieb unter 3 s. Die 60 manuellen Befehle
+benötigten höchstens 45,17 ms. Bei den 100 automatischen Reaktionen
+sank der Median ab Last 4 auf rund 2 s; das Maximum lag dort noch bei
+knapp 4 s. Aus den Fensterwerten lässt sich keine Ursache ableiten.
+
+Kein unerwarteter Fehler in den geprüften Abläufen: je Lastfenster zwei
+gezielt ausgelöste Hausausfälle mit Stop und Wiederaufnahme sowie 44
+Schreibtelegramme in der erwarteten Reihenfolge, insgesamt 220. Maßgeblich
+sind die Zustands-, Frist- und Telegrammprüfungen samt erfolgreichem
+Abschluss, nicht das feste Feld `unexpected_errors` als Logzähler.
+Die Ressourcen blieben innerhalb der vereinbarten Grenzen. Kein Anlass,
+für diesen Lastfall Takt oder Sicherheitsprüfungen zu ändern.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

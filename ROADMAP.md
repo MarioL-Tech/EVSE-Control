@@ -299,6 +299,10 @@ Der Modellservo ist keine zertifizierte Diebstahlsicherung.
 
 ### Leistung und Codequalität
 
+[Reader-Vergleich aus Phase 4](documentation.md#phase-4--zusammenspiel-und-dauerbetrieb):
+Leerlauf und Regelbetrieb in Docker. Die übrigen Lastfälle, Komponenten
+und Messungen am Zielsystem bleiben offen.
+
 - [ ] Vergleichbare Lastfälle für Leerlauf, Liveanzeige, Archivabfragen und
   Regelbetrieb definieren. Version, Datenmenge, Umgebung und Messdauer festhalten.
 - [ ] CPU- und RAM-Verbrauch, Datenbanklast, Netzwerkverkehr und Reaktionszeiten
