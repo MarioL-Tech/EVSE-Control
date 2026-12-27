@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 15:52 (Europe/Vienna)
+
+- Profilaufnahmen nach dem Themewechsel stabilisieren. Fünf Beschriftungen im benutzerdefinierten Profil zusätzlich im gescrollten Browserfenster prüfen und abbilden.
+
 ## 2026-12-27 15:50 (Europe/Vienna)
 
 - Hardwarefreie Cockpit-Prüfung mit beiden Stop-Tasten, Mischversionen und drei Eingabearten dokumentiert. Die HTTP-Ablehnung am Tunnel ist vom noch offenen Browserbefund getrennt.

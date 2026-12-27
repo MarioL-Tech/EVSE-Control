@@ -232,9 +232,27 @@ const defaults = () => {
       assert(await page.locator('#charging-fields input:not([type=checkbox]), #charging-fields select, #env-key-WEB_PORT, #esp32-uid').evaluateAll(inputs =>
         inputs.every(input => parseFloat(getComputedStyle(input).fontSize) >= 16)), 'Touch editing text is at least 16px');
       fs.mkdirSync('/artifacts', { recursive: true });
-      await page.screenshot({ path: `/artifacts/charging-settings-${width}-${colorScheme}.png`, fullPage: true });
+      // Capture the actual editor viewport as well as the long page. Let the
+      // system theme change paint before inspecting labels below the fold.
+      await page.locator('#charging-custom-adjust_seconds').evaluate(async input => {
+        input.scrollIntoView({ block: 'center', behavior: 'instant' });
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
+      });
+      const customNumbers = page.locator('#charging-fields input[type=number][id^="charging-custom-"]');
+      assert.equal(await customNumbers.count(), 5);
+      assert.deepEqual(await customNumbers.evaluateAll(inputs => inputs.filter(input => {
+        const label = input.labels[0];
+        if (!label?.innerText.trim()) return true;
+        const r = label.getBoundingClientRect();
+        return r.width <= 0 || r.height <= 0 || r.bottom > input.getBoundingClientRect().top ||
+          !label.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }).map(input => input.id)), [], 'All five custom limit and timing labels visible above their fields');
+      await page.screenshot({ path: `/artifacts/charging-custom-${width}-${colorScheme}.png`, animations: 'disabled' });
+      await page.screenshot({ path: `/artifacts/charging-settings-${width}-${colorScheme}.png`, fullPage: true, animations: 'disabled' });
       await page.locator('#charging-week').evaluate(el => el.scrollIntoView({ block: 'center' }));
-      await page.screenshot({ path: `/artifacts/charging-week-${width}-${colorScheme}.png` });
+      await page.screenshot({ path: `/artifacts/charging-week-${width}-${colorScheme}.png`, animations: 'disabled' });
     }
     // Exercise actual focus, scrolling, wrapping and hit targets in a short
     // mobile viewport, rather than accepting a full-page screenshot as proof.
