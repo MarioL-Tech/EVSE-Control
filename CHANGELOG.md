@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 15:55 (Europe/Vienna)
+
+- In der Einrichtung beide Stop-Tasten und den rein lesenden Vergleich von localhost und IPv4-Loopback am selben SSH-Tunnel erklärt.
+
 ## 2026-12-27 15:52 (Europe/Vienna)
 
 - Profilaufnahmen nach dem Themewechsel stabilisieren. Fünf Beschriftungen im benutzerdefinierten Profil zusätzlich im gescrollten Browserfenster prüfen und abbilden.

@@ -167,8 +167,10 @@ bleibt ein Entwurf, kein Hardwareauftrag und keine Änderung einer bereits aktiv
 Regelung. Die spätere bewusste Moduswahl erfasst diesen Entwurf als unveränderlichen
 Snapshot. Die Modusauswahl zeigt den Bedienstand. Für die tatsächliche
 Regelung auf die Reader-Rückmeldung achten, für den Ladevorgang auf
-„Lädt tatsächlich“ und die Phasenströme. **Stop** bleibt im Kopf der
-Übersicht. Bei unbekanntem Ausgang nicht erneut senden. Unter **Diagnose →
+„Lädt tatsächlich“ und die Phasenströme. **Stop** steht rechts neben
+**Start** und bleibt beim Scrollen auch im Kopf der Übersicht erreichbar.
+Beide Tasten lösen denselben Auftrag aus. Bei unbekanntem Ausgang
+auch nicht mit der anderen Taste erneut senden. Unter **Diagnose →
 Stromlimit prüfen** den letzten Sendeversuch mit dem wirksamen Limit
 vergleichen. Einzelheiten: [Modusvertrag](documentation.md#charging-profiles).
 
@@ -1198,6 +1200,19 @@ curl -q --noproxy '*' --silent --max-time 15 --output /dev/null --write-out 'HTT
 Auf dem Pi meint `localhost` den Pi selbst, nicht das lokale Ende des Tunnels.
 Ein Aufruf dort prüft also weder den Tunnel noch die Browserfreigabe.
 Auch ein erfolgreicher curl-Aufruf prüft nicht die Sitzung des Browsers.
+
+Öffnest du die Übersicht als `http://localhost:8080`, kannst du genau diesen
+Namen am selben IPv4-Tunnel prüfen, ohne dass die Namensauflösung auf IPv6
+ausweicht. Der Vergleich ändert weder die Browseradresse noch die Freigabe:
+
+```bash
+curl -q --noproxy '*' --silent --max-time 15 --output /dev/null --write-out 'HTTP %{http_code}\n' \
+  --resolve localhost:8080:127.0.0.1 http://localhost:8080/api/wallbox-control
+```
+
+Kommt bei einem Namen 403 und beim anderen 200, ist die Gegenstelle
+erreichbar, akzeptiert aber nicht beide Namen. Das ist keine Aufforderung,
+über die andere Adresse einen Befehl zu senden.
 
 In den Browser-Entwicklertools unter Netzwerk die Übersicht neu laden und
 nur den Status des GET auf `/api/wallbox-control` prüfen. Bei 403 die genutzte
