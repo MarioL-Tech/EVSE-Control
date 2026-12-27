@@ -2,7 +2,12 @@
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
-  const browser = await chromium.launch();
+  // Docker has loopback only. In the keyboard run the listening socket
+  // represents the local end of a TCP forward, not the allowed web address.
+  const tunnel = process.env.CONTROL_INPUT === 'keyboard';
+  const origin = tunnel ? 'http://192.0.2.1:18080' : 'http://127.0.0.1:8080';
+  const browser = await chromium.launch({args: tunnel ?
+    ['--host-resolver-rules=MAP 192.0.2.1:18080 127.0.0.1:8080'] : []});
   try {
     const input = process.env.CONTROL_INPUT || 'mouse';
     assert(['keyboard', 'touch', 'mouse'].includes(input));
@@ -69,7 +74,20 @@ const assert = require('node:assert/strict');
       assert(!receipt.unreadable, 'Browser must receive a readable response to the original POST');
       return receipt;
     }
-    await page.goto('http://127.0.0.1:8080/');
+    if (tunnel) {
+      const denied = page.waitForResponse(r => r.url() === 'http://127.0.0.1:8080/api/wallbox-control');
+      await page.goto('http://127.0.0.1:8080/');
+      assert.equal((await denied).status(), 403);
+      await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('(403)'));
+      for (const id of ['apply', 'start', 'stop', 'stop-inline'])
+        assert(await page.locator('#control-' + id).isDisabled());
+      assert.deepEqual(posts, []);
+    }
+    const inspection = page.waitForResponse(r => r.url() === origin + '/api/wallbox-control');
+    await page.goto(origin + '/');
+    assert.equal((await inspection).status(), 200);
+    assert.equal(await page.evaluate(() => location.origin), origin);
+    if (tunnel) console.log('Same loopback socket: local URL 403, mapped allowed origin 200, no header override');
     const limit = (value, timeout = 20000) => page.waitForFunction(v =>
       document.getElementById('status').textContent === 'Live' &&
       document.getElementById('limit').textContent === v, value, {timeout});
@@ -79,7 +97,7 @@ const assert = require('node:assert/strict');
     await page.locator('#control-mode-pv').click();
     await page.waitForFunction(() => /Settings ergänzen: Netzbezugsgrenze/u.test(document.getElementById('automation-feedback').textContent));
     assert.deepEqual(posts, [], 'Incomplete draft must not be activated');
-    await page.goto('http://127.0.0.1:8080/einstellungen');
+    await page.goto(origin + '/einstellungen');
     const watts = page.locator('#charging-pv-max_import_w');
     await page.locator('details.charging-profile').filter({has: watts}).locator('summary').first().click();
     assert.equal(await watts.inputValue(), '');
@@ -88,7 +106,7 @@ const assert = require('node:assert/strict');
     await page.locator('#charging-pv-adjust_seconds').fill('12');
     const saved = await clickPost('/api/charging-settings', page.locator('#charging-save'));
     assert.equal(saved.status, 'ok');
-    await page.goto('http://127.0.0.1:8080/'); await limit('6,0 A');
+    await page.goto(origin + '/'); await limit('6,0 A');
     assert.deepEqual(posts, ['/api/charging-settings'], 'Saving the draft did not activate it');
     let previous;
     for (const [mode, label] of [['custom','10,0 A'], ['pv','8,0 A']]) {
@@ -168,14 +186,14 @@ const assert = require('node:assert/strict');
     await feedback('Angefordert: 12 A. Limit zurückgelesen: 13 A. Achtung: Limit über Vorgabe! Start: Nicht gesendet');
     await limit('13,0 A');
     assert.equal(await page.locator('#charging').textContent(), 'Nein');
-    await page.goto('http://127.0.0.1:8080/diagnose');
+    await page.goto(origin + '/diagnose');
     await page.locator('#read-limits').click();
     await page.locator('#limit-values').waitFor();
     for (const [key, value] of Object.entries({request: '12 A', effective: '13 A', difference: '+1 A',
       max: '16 A', timeout: '60 s'}))
       assert.equal(await page.locator('#diag-' + key).textContent(), value);
     assert.match(await page.locator('#diag-source').textContent(), /Manuell.*Protokoll-ACK erhalten/);
-    await page.goto('http://127.0.0.1:8080/'); await limit('13,0 A');
+    await page.goto(origin + '/'); await limit('13,0 A');
     await selectAmps(9);
     await command('apply','set_current','acknowledged'); await limit('9,0 A');
     await feedback('Stromvorgabe: Protokoll-ACK. Angefordert: 9 A. Limit zurückgelesen: 9 A.');

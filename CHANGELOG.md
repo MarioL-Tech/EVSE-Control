@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 16:52 (Europe/Vienna)
+
+- Im isolierten Tastaturtest denselben lokalen TCP-Endpunkt unter Loopback und unter der freigegebenen Browseradresse prüfen. Keine zusätzliche Origin, Freigabe oder Änderung an der Wallbox-Steuerung.
+
 ## 2026-12-27 16:29 (Europe/Vienna)
 
 - Nach Zeitüberschreitungen im älteren Weblauf die Wartezeit für stabile Profilaufnahmen begrenzt und den Mauszeiger vor dem Tastatur-Fokustest außerhalb der Hilfetasten positioniert. Keine Änderung der Produktoberfläche.

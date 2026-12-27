@@ -109,7 +109,7 @@ jobs:
           if [[ '${{ matrix.gui_pass }}' == 2 ]]; then inputs=(touch); fi
           for input in "${inputs[@]}"; do
             docker run -d --name mode-fixture --network none --read-only --tmpfs /tmp:mode=1777 \
-              --cap-drop ALL --security-opt no-new-privileges:true evse-control-e2e:test --browser-modes
+              --cap-drop ALL --security-opt no-new-privileges:true -e CONTROL_INPUT="$input" evse-control-e2e:test --browser-modes
             trap 'docker logs mode-fixture; docker rm -f mode-browser mode-fixture >/dev/null 2>&1 || :' EXIT
             timeout 40s bash -ec 'until docker exec mode-fixture test -f /tmp/mode-fixture-ready; do
               test "$(docker inspect -f "{{.State.Running}}" mode-fixture)" = true; sleep 1; done'
