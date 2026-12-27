@@ -368,8 +368,73 @@ void interrupted_delays() {
     }
 }
 
+void latched_clock_recovery() {
+    {
+        Engine e; auto i=input(); activate(e,i);
+        tick(i); i.utc+=60; i.sources.clock_error=true;
+        check(!e.step(i),"initial clock fault");
+        tick(i); check(!e.step(i),"first stable reference while latched");
+        tick(i); i.sources.settings.activation=std::string(32,'c');
+        check(!e.step(i) && e.status()==Status::Frozen,"coherent clock cannot bypass explicit fault");
+        tick(i); i.sources.clock_error=false;
+        check(!e.step(i) && e.status()==Status::Frozen,"activation under fault remains consumed");
+    }
+    // HttpSource invalidates both sources on a jump. Subsequent fresh polls
+    // keep the error latched until the plan supplies a different activation.
+    for (int jump : {-60,60}) for (bool unstable : {false,true}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings; activate(e,i);
+        tick(i); i.utc+=jump; i.sources.clock_error=true;
+        s.valid=i.sources.house.valid=false;
+        check(!e.step(i) && e.status()==Status::Frozen,"HTTP clock fault freezes control");
+        s.valid=i.sources.house.valid=true;
+        for (int n=0;n<3;++n) {
+            tick(i,2); i.sources.house.fetched_at=i.utc;
+            check(!e.step(i) && e.status()==Status::Frozen && !e.decision(),"stable polls cannot clear HTTP latch");
+        }
+        tick(i,2); i.sources.clock_error=false; s.activation=std::string(32,'c');
+        i.sources.house.fetched_at=i.utc;
+        if (unstable) {
+            i.utc+=jump; i.sources.house.fetched_at=i.utc;
+            check(!e.step(i) && e.status()==Status::Frozen,"second jump consumes simultaneous activation");
+            for (int n=0;n<3;++n) {
+                tick(i,2);
+                check(!e.step(i) && e.status()==Status::Frozen,"no deferred rearm after second jump");
+            }
+            s.activation=std::string(32,'d'); tick(i,2); i.sources.house.fetched_at=i.utc;
+        }
+        auto start=e.step(i);
+        check(start && start->operation==Operation::Start && start->target_ma==10000 && e.accepts(*start,i),
+              "first explicit activation after stable HTTP clock recovery must work");
+    }
+}
+
+void clock_stop_ticket() {
+    for (bool poll : {false,true}) for (int fault=0;fault<5;++fault) {
+        Engine e; auto i=input(); activate(e,i);
+        e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i); i.utc-=60; i.sources.clock_error=true;
+        auto stop=need(e,i,Operation::Stop);
+        check(stop.clock_protection && e.accepts(stop,i),"clock Stop covers outstanding Start");
+        auto bad=i;
+        switch (fault) {
+        case 0: bad.now=stop.deadline; break;
+        case 1: bad.bus_connected=false; break;
+        case 2: bad.now=stop.issued_at-1; break;
+        case 3: e.manual_override(); break;
+        case 4: bad.sources.settings.activation=std::string(32,'c'); bad.sources.settings.mode=Mode::Manual;
+                bad.sources.clock_error=false; break;
+        }
+        if (poll) check(!e.step(bad),"no second clock Stop during pending IO");
+        else check(!e.accepts(stop,bad),"invalid or superseded clock Stop refused at gate");
+        check(!e.accepts(stop,i),"restored input cannot revive refused clock Stop");
+        e.complete(stop,{});
+        tick(i,4); check(!e.step(i) && !e.accepts(stop,i),"no replacement clock Stop after refusal");
+    }
+}
+
 void tests() {
     initialize_vienna_timezone();
+    latched_clock_recovery(); clock_stop_ticket();
     solar_day(); voltage_and_import_edges(); custom_calendar_trace(); interrupted_delays();
     release_across_activations(); missing_reduction_readback();
     { Engine e; auto i=input(); i.utc+=58; i.sources.settings.mode=Mode::Custom;

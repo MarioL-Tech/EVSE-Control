@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:25 (Europe/Vienna)
+
+- Fristfälle für exakte, verspätete Modbus-Echos und fehlendes Empfangsbudget sowie Regressionstests zur Uhrkorrektur und zum einmaligen Schutz-Stop ergänzt.
+
 ## 2026-12-27 17:23 (Europe/Vienna)
 
 - Phase 4: gemeinsame Reader-Fixture für Prozessneustart und MQTT-Wiederverbindung, 35 simulierte Tage sowie 30 Minuten Echtzeit-Regelbetrieb mit Leerlaufvergleich in isolierter Docker-CI ergänzt.

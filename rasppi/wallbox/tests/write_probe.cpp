@@ -106,7 +106,9 @@ int main(int argc, char **argv) {
     const std::string scenarios[] = {"disabled", "set6", "set10", "set16", "set32",
         "stop", "start", "unprepared", "mismatch", "expired-preparation",
         "prepared-stop", "invalidate", "deadline", "missing-installation", "above-installation",
-        "rejected-replacement", "expired-replacement", "expires-during-preflight"};
+        "rejected-replacement", "expired-replacement", "expires-during-preflight",
+        "late-set-ack", "late-set-readback", "late-start-ack", "late-stop-ack",
+        "stop-no-receive-budget"};
     bool known = false;
     for (const auto &item : scenarios) known = known || item == scenario;
     if (!known) return 2;
@@ -131,7 +133,14 @@ int main(int argc, char **argv) {
         auto offset = wallbox::WriteClock::duration::zero();
         bool expire_during_start = false;
         unsigned start_clock_calls = 0;
+        const bool scripted = scenario.rfind("late-", 0) == 0 || scenario == "stop-no-receive-budget";
+        auto simulated = wallbox::WriteClock::now();
+        unsigned until_expiry = 0;
         const auto now = [&] {
+            if (scripted) {
+                if (until_expiry && --until_expiry == 0) simulated += std::chrono::seconds(3);
+                return simulated;
+            }
             // Deterministic fake clock: request timestamp, validation, hardware
             // preflight, telemetry preflight, then the final send checkpoint.
             // Expire the OLD preparation only after both preflights succeeded.
@@ -146,7 +155,20 @@ int main(int argc, char **argv) {
                     ? std::chrono::milliseconds(5000) :
                  (scenario == "expired-replacement" && std::strcmp(stage, "replacement") == 0
                     ? std::chrono::milliseconds(-1) : std::chrono::milliseconds(2000)));
-            auto r = core.execute({op, ma, now() + lifetime});
+            const auto deadline = now() + lifetime;
+            // Count only core checkpoints. Stop: validate, send, receive budget,
+            // post-ACK. Set adds hardware + attempt timestamp; Start adds two
+            // preflights. The next Set checkpoint follows the actual FC03 reply.
+            if (std::strcmp(stage, "result") == 0) {
+                if (scenario == "stop-no-receive-budget") until_expiry = 3;
+                if (scenario == "late-stop-ack") until_expiry = 4;
+                if (scenario == "late-start-ack") until_expiry = 6;
+            } else if (std::strcmp(stage, "prepare") == 0) {
+                if (scenario == "late-set-ack") until_expiry = 6;
+                if (scenario == "late-set-readback") until_expiry = 7;
+            }
+            auto r = core.execute({op, ma, deadline});
+            if (until_expiry) throw std::runtime_error("missed_expiry_checkpoint");
             print(stage, r, std::chrono::duration_cast<std::chrono::microseconds>(
                 wallbox::WriteClock::now() - start).count(), ctx.get());
             return r;
@@ -154,12 +176,14 @@ int main(int argc, char **argv) {
         using Op = wallbox::WriteOperation;
         std::uint32_t ma = scenario == "set6" ? 6000 : scenario == "set16" ? 16000 :
                            scenario == "set32" ? 32000 : 10000;
-        Op operation = scenario == "stop" ? Op::Stop : Op::SetCurrent;
+        Op operation = scenario == "stop" || scenario == "late-stop-ack" ||
+            scenario == "stop-no-receive-budget" ? Op::Stop : Op::SetCurrent;
         if (scenario == "unprepared") operation = Op::Start;
         const bool prepare = scenario == "start" || scenario == "mismatch" ||
             scenario == "expired-preparation" || scenario == "prepared-stop" || scenario == "invalidate" ||
             scenario == "rejected-replacement" || scenario == "expired-replacement" ||
-            scenario == "expires-during-preflight";
+            scenario == "expires-during-preflight" || scenario == "late-start-ack" ||
+            scenario == "late-set-ack" || scenario == "late-set-readback";
         if (prepare) {
             execute("prepare", Op::SetCurrent, ma);
             operation = scenario == "prepared-stop" ? Op::Stop : Op::Start;

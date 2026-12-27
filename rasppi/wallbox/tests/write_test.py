@@ -401,6 +401,41 @@ def write_failures(binary):
     status(rows, "recovery_required", "read_failure_latched")
 
 
+def late_responses(binary):
+    # No sleep: advance the probe's clock across the deadline while libmodbus
+    # still returns an exact PTY reply. The wire ACK survives, not permission
+    # to start. A completed FC03 is evidence, not a timely preparation.
+    for scenario, script, effective in (("late-set-ack", prepare()[:-1], None),
+                                        ("late-set-readback", prepare(effective=6000), 6000)):
+        rows, _ = run(binary, scenario, scenario, script)
+        row = status(rows, "acknowledged", "prepare", True, "deadline_after_ack")
+        check(row["effective_ma"] == effective and not row["current_limit_checked"],
+              scenario + ": confused observed limit with timely preparation")
+        status(rows, "preparation_required")
+        status(rows, "preparation_required", "consumed")
+
+    for start in (False, True):
+        scenario = "late-start-ack" if start else "late-stop-ack"
+        prefix = prepare() + [exchange(read_request(0x4006, 2), read_response(pair(32000))),
+                              exchange(read_request(0x4008, 24), telemetry(6000))] if start else []
+        request = stop_request(start)
+        rows, _ = run(binary, scenario, scenario, prefix + [exchange(request, request)])
+        row = status(rows, "acknowledged", attempted=True, reason="deadline_after_ack")
+        check(row["state_raw"] is None and row["charging"] is None,
+              scenario + ": invented post-ACK observation")
+        if start:
+            check(row["effective_ma"] == 6000, "Start lost its preflight observation")
+            status(rows, "preparation_required", "consumed")
+
+    # In contrast, a send which used up the receive budget has no verified ACK.
+    scenario = "stop-no-receive-budget"
+    rows, _ = run(binary, scenario, scenario, [exchange(stop_request(), None)] + recovery())
+    status(rows, "outcome_unknown", attempted=True, reason="write_outcome_unknown")
+    status(rows, "recovery_required", "latched")
+    check(rows["recovery_observation"]["ok"], "Explicit recovery reads failed")
+    status(rows, "recovery_required", "still_latched")
+
+
 def cancellation_and_deadline(binary):
     def terminate_pending(fd, process, request):
         process.send_signal(signal.SIGTERM)  # Deliberately lose this write ACK.
@@ -444,6 +479,7 @@ if __name__ == "__main__":
     successful(binary)
     starts(binary)
     write_failures(binary)
+    late_responses(binary)
     cancellation_and_deadline(binary)
     print("PTY-only write simulation: wire sequences, preparation, limits, strict ACKs, "
           "exceptions, caller recovery, SIGTERM, termios and remaining deadlines passed")
