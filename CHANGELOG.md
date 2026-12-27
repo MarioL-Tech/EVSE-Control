@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 15:50 (Europe/Vienna)
+
+- Hardwarefreie Cockpit-Prüfung mit beiden Stop-Tasten, Mischversionen und drei Eingabearten dokumentiert. Die HTTP-Ablehnung am Tunnel ist vom noch offenen Browserbefund getrennt.
+
 ## 2026-12-27 01:57 (Europe/Vienna)
 
 - Stop neben Start erst mit passender Bedienlogik anzeigen. Gemeinsame Sofortsperre, beide Stop-Ziele bei Prüffehlern und einen simulierten älteren Controller testen. Erwarteten Chromium-403 mit der URL des abgewiesenen GET abgleichen. PWA v57.

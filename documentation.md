@@ -894,7 +894,9 @@ erforderliche Neuwahl und ein unklarer Ausgang sind am Link erkennbar.
 steht der Hinweis außerhalb des Editors. `wallbox-control-browser.cjs`
 stellt beide Formen vor der Skriptinitialisierung nach (ohne und mit
 Schrittregler). Erwartet werden genau Übernehmen und Start mit 9 A sowie
-Stop ohne Stromvorgabe. Das prüft die Kompatibilität der Bedienlogik,
+Stop ohne Stromvorgabe. Im Gegenversuch kennt die simulierte ältere
+Bedienlogik nur den Stop im Kopf. Dieser bleibt bedienbar, der zweite
+Stop bleibt verborgen. Das prüft die Kompatibilität der Bedienlogik,
 nicht den Updatezeitpunkt eines installierten Clients.
 
 **Browserfreigabe.** `control-http.cjs` vergleicht dieselbe
@@ -913,7 +915,11 @@ Viewport mit der festen Navigation, keine zusammengesetzte Gesamtseite.
 **Aussagegrenzen.** Eine Anfrage auf dem Pi gegen dessen eigenes Loopback
 ohne HTTP-Antwort ist kein Befund zur Browserfreigabe. Der
 [Tunneltest](SETUP.md#browserzugriff-über-vorhandenes-sshwireguard) gehört
-auf den Browserrechner. Kein UI-Test ersetzt die Hardwareabnahme.
+auf den Browserrechner. Dort wurde per curl über IPv4-Loopback ein 403
+beobachtet. Bei direktem GET ohne Origin und Fetch-Site prüft
+`ControlHttp::checkOrigin()` den Host einschließlich Port. Das spricht
+für eine abweichende Adresse, belegt aber nicht den Status des Browser-GET
+unter dem Namen `localhost`. Kein UI-Test ersetzt die Hardwareabnahme.
 
 **Instrument (Dial):** Der Bogen zeigt die frische Wirkleistung in kW.
 Die Skalenenden 11, 22 und darüber die nächste 5-kW-Stufe dienen nur der
@@ -928,6 +934,16 @@ mit Maus und Tastatur (1440 px) sowie Touch (390 px) aus. Jeder Durchlauf
 startet eine eigene isolierte Gegenstelle. Pro Lauf fordert `control-e2e.py`
 genau 13 PTY-Schreibframes. Nach Brokerverlust prüft der Browser die gesperrten
 Trefferflächen bzw. den verweigerten Fokus und das Ausbleiben weiterer POSTs.
+
+**Prüfstand `c7b1214`, PWA v57.** Im [Weblauf](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52034781874)
+bestätigten [Maus und Tastatur](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52034781874/job/160889494425)
+und [Touch](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52034781874/job/160889494234)
+je Eingabeart die 13 erwarteten Schreibtelegramme ohne Wiederholung.
+Der Stop neben Start erhielt das simulierte ACK, beim Stop im Kopf blieb
+das Ergebnis nach ACK-Verlust unklar. Die zusätzliche 403-Prüfung erfolgt
+im Browser mit simuliertem HTTP, nicht durch einen realen Gerätezugriff.
+Beide Läufe prüften 14.976 Vergleichswerte, 26 Reglerzustände bei 390 und
+1440 px, 38 Theme-Fälle sowie den PWA-Wechsel mit offenem Altclient.
 
 ### Änderungs-/Prüfledger
 
