@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 18:19 (Europe/Vienna)
+
+- Changelog-Konflikt zwischen kompakter Bedienung (PWA v59) und Phase 4 aufgelöst. Beide Eintragsfolgen bleiben erhalten.
+
 ## 2026-12-27 18:16 (Europe/Vienna)
 
 - Phase 4 nach unabhängigen Einzelprüfungen und integrierter Schlussprüfung hardwarefrei abgenommen. Keine Freigabe für unbeaufsichtigten Betrieb oder reale Tests.
@@ -43,6 +47,10 @@
 ## 2026-12-27 17:23 (Europe/Vienna)
 
 - Phase 4: gemeinsame Reader-Fixture für Prozessneustart und MQTT-Wiederverbindung, 35 simulierte Tage sowie 30 Minuten Echtzeit-Regelbetrieb mit Leerlaufvergleich in isolierter Docker-CI ergänzt.
+
+## 2026-12-27 17:11 (Europe/Vienna)
+
+- Übersicht gekürzt: Entwurf und Sperrgrund nur einmal, kürzere Links und weniger doppelte Modushinweise. Bei fehlender Verbindung verweisen die Bedienelemente direkt auf den konkreten Status. PWA v59.
 
 ## 2026-12-27 17:00 (Europe/Vienna)
 

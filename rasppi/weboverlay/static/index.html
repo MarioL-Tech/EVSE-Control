@@ -75,7 +75,7 @@
         <div class="card-top"><h2 id="control-heading">Wallbox bedienen</h2></div>
         <p id="control-status" class="subtle" role="status">Bedienverbindung wird geprüft.</p>
         <div class="control-editor">
-          <label for="control-current">Stromvorgabe · Entwurf</label>
+          <label for="control-current">Ladestrom · Entwurf</label>
           <p id="control-hint" class="subtle">Grenzen werden geprüft.</p>
           <div class="amp-stepper">
             <button type="button" id="control-minus" aria-label="Entwurf um ein Ampere senken" disabled>−</button>
@@ -98,7 +98,7 @@
         <p id="automation-status" class="subtle" role="status"></p>
         <a id="automation-setup-link" class="text-link" href="/einstellungen#charging-heading" hidden>Einstellungen öffnen</a>
         <div id="automation-feedback" class="subtle" role="status"></div>
-        <a id="automation-profile-link" class="text-link" href="/einstellungen#charging-heading" hidden>Regelprofile öffnen</a>
+        <a id="automation-profile-link" class="text-link" href="/einstellungen#charging-heading" hidden>Ladeprofile</a>
         <div id="regulation" class="notice" hidden>
           <strong>Reglerentscheidung</strong>
           <dl class="control-facts">
@@ -109,7 +109,7 @@
           <p id="reg-delay"></p>
         </div>
         <p id="reg-history" class="subtle" hidden></p>
-        <a class="text-link" href="/diagnose#read-limits">Letzten Sendeversuch und Limit prüfen ↗</a>
+        <a class="text-link" href="/diagnose#read-limits">Stromlimit prüfen ↗</a>
         <section id="esp32-control" class="esp32-panel" aria-labelledby="esp32-heading">
           <h3 id="esp32-heading">Diebstahlsicherung</h3>
           <p id="esp32-status" class="subtle" role="status"></p>

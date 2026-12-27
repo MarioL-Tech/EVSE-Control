@@ -293,6 +293,12 @@
       if (setupLink) { if (setupLink.hidden !== !href) setupLink.hidden = !href; if (href && setupLink.getAttribute('href') !== href) setupLink.setAttribute('href', href); }
       const hideProfileLink = !linkProfile || href === profiles;
       if (profileLink && profileLink.hidden !== hideProfileLink) profileLink.hidden = hideProfileLink;
+      // The dial already marks an unknown mode. Keep distinct profile errors
+      // and explicit action results, especially uncertain activation outcomes.
+      if (!observed && shortcut) {
+        actual = '';
+        if (!message && feedback === 'Derzeit nicht verfügbar.') feedback = '';
+      }
       if (status.textContent !== actual) status.textContent = actual;
       const choice = feedback ? `Moduswahl: ${feedback}` : '';
       if (selection.textContent !== choice) selection.textContent = choice;

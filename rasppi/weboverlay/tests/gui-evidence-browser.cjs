@@ -310,7 +310,7 @@ async function interactions(page, name, observed, shot, touch) {
         if (name === 'overview') {
           await page.waitForFunction(() => !document.getElementById('control-stop').disabled);
           assert.equal(await page.locator('#control-status').textContent(),
-            'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.');
+            'Bedienverbindung geprüft.');
           assert.equal(await page.locator('#status').textContent(), negative ? 'Offline' : 'Live');
         }
         if (name === 'diagrams' && !negative) await page.waitForFunction(() => document.querySelector('#chart-grid .chart-line') && document.querySelector('#chart-house .chart-line'));
