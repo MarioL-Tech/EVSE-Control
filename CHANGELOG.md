@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:12 (Europe/Vienna)
+
+- Nach Sichtprüfung der ersten Dial-Ansichten Stromsteller und Aktionen vor Modus- und Fahrzeugdetails platziert. Mobil kompaktere Messwerte; Moduslink springt direkt zur Auswahl. Geometrie und Navigation in den Browsertests nachgezogen. PWA v53.
+
 ## 2026-12-27 01:09 (Europe/Vienna)
 
 - Die drei Eingabewege bis zur simulierten Wallbox und nach Brokerverlust prüfen. Bei abgewiesenem POST ohne Versand Zugriff/Sitzung (403) und fehlende Bedienverbindung (503) unterscheiden. PWA v52.

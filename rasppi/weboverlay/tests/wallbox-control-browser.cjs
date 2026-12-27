@@ -140,7 +140,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert.equal(postCount, 0, 'Initial settings GET and local input never POST');
     await range.focus(); await page.keyboard.press('Home');
     assert.equal(await range.inputValue(), '6');
-    assert.equal(await page.locator('.overview .summary-card').count(), 4);
+    assert.equal(await page.locator('.dashboard .summary-card').count(), 4);
     assert(await page.locator('.overview').evaluate(el => el.nextElementSibling.id === 'wallbox-control'));
     assert.equal(await page.locator('.page-header .readonly').count(), 0);
     assert.equal(await page.locator('main > section.current-data').count(), 0);

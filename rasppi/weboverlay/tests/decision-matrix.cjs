@@ -155,7 +155,7 @@ async function check(browser, width, { key, v, state, budget, amps, seconds, mea
   await text('#grid-status', gap === 'house' ? 'Veraltet' : 'Live');
   await text('#grid-direction', gap === 'house' ? 'Unbekannt' :
     v.grid > 0 ? 'Netzbezug' : v.grid < 0 ? 'Einspeisung' : 'Ausgeglichen');
-  assert.match(await el('.power-card').innerText(), /PV-Erzeugung nicht gemessen/);
+  assert.match(await el('.connections').innerText(), /PV-Erzeugung nicht gemessen/);
   assert(await el('#control-mode-' + (v.type ? 'custom' : 'pv')).isChecked());
   assert(await el('#esp32-control').isHidden());
   if (latePanel) assert.equal(espReads, 0, 'No manual panel poll after automatic mode was already observed');

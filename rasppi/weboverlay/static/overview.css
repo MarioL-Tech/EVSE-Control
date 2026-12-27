@@ -26,7 +26,7 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 .dashboard { display: grid; gap: 18px; align-items: start; }
 .dashboard > * { min-width: 0; }
 .dashboard .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dashboard .power-card, .dashboard .vehicle-card { grid-column: 1 / -1; }
+.dashboard .power-card { grid-column: 1 / -1; }
 .dashboard .summary-card { min-height: 0; overflow-wrap: anywhere; }
 .dashboard .summary-card .card-top { flex-wrap: wrap; }
 .dashboard .summary-card { padding-inline: 0; }
@@ -45,7 +45,8 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
   font-size: 13cqi; line-height: 1.1; font-weight: 400;
   margin: 0; letter-spacing: -.06em; color: var(--text);
 }
-#dial-state { font-weight: 600; color: var(--text); }
+#dial-state { font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .85em; }
+.dashboard:has([data-charging]) #dial-state { color: var(--accent); }
 .dashboard .vehicle-card { padding-block: 14px; }
 .dashboard .vehicle-card[data-charging] .metric-icon { color: var(--accent); }
 .dashboard .vehicle-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem),1fr)); }
@@ -54,10 +55,10 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
   align-self: center; color: var(--accent); font-weight: 600;
   padding: 11px 20px; min-height: 46px; background: var(--fill); border-radius: 40px;
 }
-.power-card .subtle, #reg-brief { text-align: center; }
+.connections .subtle, #reg-brief { text-align: center; }
 .dashboard .paths { margin: 18px 0 6px; color: var(--muted); font-size: .9rem; }
 .dashboard .paths div { grid-template-columns: 1fr 2fr 1fr; }
-#wallbox-control { scroll-margin-block-start: 10rem; }
+#wallbox-control, #mode-options { scroll-margin-block-start: 10rem; }
 .paths { display: grid; gap: 10px; margin-block: 8px; }
 .paths div { display: grid; align-items: center; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; }
 .paths span:last-child { text-align: right; }
@@ -108,6 +109,18 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 @media (min-width: 1201px) {
   #reg-brief { display: none; }
   .dashboard { grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); }
+  #wallbox-control { grid-column: 2; grid-row: 1 / span 2; }
+  .connections { grid-column: 1; }
+}
+@media (max-width: 1200px) {
+  .dial { width: min(94%, 365px, 42vh); min-width: min(100%, 260px); }
+  .dashboard .overview .summary-card:not(.power-card) { padding: 10px 0 0; }
+  .overview .summary-card:not(.power-card) .metric-icon { display: none; }
+  .dashboard .overview .card-top { margin-bottom: 4px; }
+  .dashboard .overview .hero-value { font-size: 1.3rem; margin: 0; font-weight: 500; }
+  #wallbox-control { padding-block-start: 12px; }
+  #wallbox-control > .card-top { margin: 0; }
+  .dashboard .control-editor { gap: 4px; }
 }
 @media (max-width: 480px) {
   .page-header h1 { font-size: 1.25rem; }

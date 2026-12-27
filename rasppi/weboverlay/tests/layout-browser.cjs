@@ -100,13 +100,15 @@ async function layoutFreeze(page, width, route) {
     assert.equal(layout.overview.gap, width > 480 ? '16px' : '10px');
     assert.equal(layout.summary.minHeight, '0px');
     {
-      const [power, vehicle, energy, limit] = await page.locator('.summary-card').evaluateAll(cards => cards.map(card => {
+      const [power, energy, limit, vehicle] = await page.locator('.summary-card').evaluateAll(cards => cards.map(card => {
         const { left, right, top, bottom } = card.getBoundingClientRect(); return { left, right, top, bottom };
       }));
       near(power.left, energy.left, 'power spans left edge'); near(power.right, limit.right, 'power spans right edge');
       near(vehicle.left, power.left, 'vehicle spans left edge'); near(vehicle.right, power.right, 'vehicle spans right edge');
       near(energy.top, limit.top, 'energy and limit share one row'); assert(energy.right < limit.left);
-      assert(power.bottom <= vehicle.top && vehicle.bottom <= energy.top);
+      assert(power.bottom <= energy.top && Math.max(energy.bottom, limit.bottom) <= vehicle.top);
+      if (width <= 1200) assert(panels[1].bottom < vehicle.top, 'Mobile controls precede vehicle details');
+      else assert(vehicle.right < panels[1].left, 'Vehicle details stay beside the controls');
     }
     assert.equal(columns(layout.measurements), width >= 704 ? 2 : 1, 'Phase/house measurements retain auto-fit layout');
     assert.equal(layout.measurements.gap, '16px');
@@ -535,6 +537,13 @@ async function skipLinkState(page, visible) {
         // Verify native activation (not DOM dispatch) at the original viewport.
         const ready = () => page.waitForFunction(() => !document.getElementById('control-start').disabled);
         await ready();
+        await page.locator('#mode-shortcut').click();
+        await page.waitForFunction(() => {
+          const option = document.querySelector('#mode-options label').getBoundingClientRect();
+          const nav = document.querySelector('.sidebar nav').getBoundingClientRect();
+          return option.top >= document.querySelector('.page-header').getBoundingClientRect().bottom &&
+            option.bottom <= (innerWidth < 768 ? nav.top : innerHeight);
+        });
         const beforeEdit = payloads.length;
         const slider = page.locator('#control-current');
         await slider.fill('6');
