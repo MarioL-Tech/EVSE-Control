@@ -80,6 +80,8 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 }
 @keyframes travel { from { left: 3%; } to { left: 94%; } }
 #wallbox-control { display: block; margin-top: 0; }
+#wallbox-control > .text-link { margin-right: 1rem; }
+#automation-status:empty, #automation-feedback:empty { display: none; }
 .dashboard .esp32-panel { margin-top: 18px; }
 .dashboard .control-editor { grid-template-columns: minmax(0,1fr); }
 .dashboard .control-editor label { justify-content: center; color: var(--muted); }

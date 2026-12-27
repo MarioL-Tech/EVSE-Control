@@ -153,12 +153,20 @@
     // A configured installation maximum is intentionally NOT a Stop condition.
     disabled('stop', !usable);
     if (get('stop-inline')) disabled('stop-inline', !usable);
-    text('draft', limits ? `${draft} A` : `${draft} A · Entwurf`);
+    text('draft', `${draft} A`);
+    const disconnected = !ready || !csrf;
     const blocked = busy ? 'Auftrag läuft.' : document.hidden || suspended ? 'Bedienung pausiert.' :
       activationPending ? 'Moduswahl wird geprüft.' :
-      mode !== 'manual' ? 'Manuelle Stromvorgaben nur im Modus Manuell.' :
-      !ready || !csrf ? 'Keine geprüfte Bedienverbindung.' : limits ? '' : limitReason(inspection);
-    text('hint', blocked || (limits?.max === 6 ? 'Nur 6 A zulässig – nicht verstellbar.' : `6–${limits.max} A`));
+      disconnected ? '' : mode !== 'manual' ? 'Nur im Modus Manuell.' :
+      limits ? '' : limitReason(inspection);
+    // The status already gives the specific connection failure.
+    const statusOnly = disconnected && !blocked;
+    get('hint').hidden = statusOnly;
+    text('hint', statusOnly ? '' : blocked || (limits?.max === 6 ? 'Nur 6 A zulässig – nicht verstellbar.' : `6–${limits.max} A`));
+    const description = statusOnly ? 'control-status' : 'control-hint';
+    for (const el of [range, get('apply'), get('start')]) {
+      if (el.getAttribute('aria-describedby') !== description) el.setAttribute('aria-describedby', description);
+    }
     for (const id of ['apply', 'start']) {
       const button = get(id);
       if (button.title !== blocked) button.title = blocked;
@@ -189,7 +197,7 @@
     csrf = body.csrf;
     ready = body.status === 'ok' && inspection?.status === 'ok';
     text('status', !ready ? inspectionFailure(inspection) : !csrf ? 'Bediensitzung fehlt.' :
-      'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.');
+      'Bedienverbindung geprüft.');
     window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: {
       automation: body.command?.automation ?? body.inspection?.automation ?? null,
       started: ready && !body.command_sent ? started : null,
@@ -212,7 +220,7 @@
       if (token !== generation || controller.signal.aborted) return;
       if (!response.ok) {
         if (response.status === 403 && body.status === 'forbidden')
-          failure = 'Zugriff gesperrt (403). Freigegebene Webadresse prüfen.';
+          failure = 'Zugriff gesperrt (403). Webadresse prüfen.'
         else if (response.status === 503 && body.status === 'unavailable')
           failure = 'Bedienverbindung nicht verfügbar (503).';
         throw new Error('http');
@@ -271,6 +279,7 @@
       clearTimeout(timeout);
       if (activePost === controller) activePost = null;
       busy = false; ready = false; csrf = null;
+      if (!document.hidden && !suspended) text('status', 'Bedienverbindung wird neu geprüft.');
       render();
       if (!document.hidden && !suspended) void inspect();
     }

@@ -564,17 +564,20 @@ async function skipLinkState(page, visible) {
         }
         assert.equal(payloads.length, beforeEdit, 'Stepper edits only the draft');
         async function editorView(state) {
+          assert.equal(await page.locator('#control-hint').isVisible(), state === 'ready');
+          assert.equal(await slider.getAttribute('aria-describedby'), state === 'ready' ? 'control-hint' : 'control-status');
+          assert.equal((await page.locator('.control-editor').innerText()).match(/Entwurf/g)?.length, 1);
           await page.locator('.control-editor').evaluate(el =>
             el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-          const visible = await page.evaluate(() => {
+          const visible = await page.evaluate(ready => {
             const top = document.querySelector('.page-header').getBoundingClientRect().bottom;
             const bottom = innerWidth <= 740 ? document.querySelector('.sidebar nav').getBoundingClientRect().top : innerHeight;
-            return ['status', 'hint', 'minus', 'plus', 'apply', 'start', 'stop-inline'].filter(id => {
+            return ['status', ...(ready ? ['hint'] : []), 'minus', 'plus', 'apply', 'start', 'stop-inline'].filter(id => {
               const el = document.getElementById('control-' + id), r = el.getBoundingClientRect();
               return r.top < top || r.bottom > bottom ||
                 !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
             });
-          });
+          }, state === 'ready');
           assert.deepEqual(visible, [], state + ': status, limits and controls clear of header and navigation');
           const start = await page.locator('#control-start').boundingBox();
           const stop = await page.locator('#control-stop-inline').boundingBox();

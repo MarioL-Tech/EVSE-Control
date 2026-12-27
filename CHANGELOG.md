@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:11 (Europe/Vienna)
+
+- Übersicht gekürzt: Entwurf und Sperrgrund nur einmal, kürzere Links und weniger doppelte Modushinweise. Bei fehlender Verbindung verweisen die Bedienelemente direkt auf den konkreten Status. PWA v59.
+
 ## 2026-12-27 17:00 (Europe/Vienna)
 
 - Betreiberprüfung am lokalen Tunnelende ergänzt: vier erfolgreiche Bedienabfragen mit freigegebener Webadresse, alle drei Bedientasten wieder aktiv angezeigt. Keine reale Schreibabnahme.
