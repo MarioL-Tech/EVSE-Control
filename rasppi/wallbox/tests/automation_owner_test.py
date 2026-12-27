@@ -118,12 +118,16 @@ class Fixture:
                    MQTT_CLIENT_ID="automation-owner-test", MQTT_USERNAME="", MQTT_PASSWORD="",
                    MQTT_PASSWORD_FILE="", WALLBOX_INSTALLATION_MAX_MA="32000",
                    WALLBOX_AUTOMATION_WEB_URL=f"http://127.0.0.1:{self.server.server_port}")
-        self.process = subprocess.Popen([binary, "--device", os.ttyname(self.slave),
-                                         "--interval-ms", str(interval_ms), "--timeout-ms", str(timeout_ms)],
-                                        env=env, stdout=self.log, stderr=self.log)
+        self.reader_args = [binary, "--device", os.ttyname(self.slave),
+                            "--interval-ms", str(interval_ms), "--timeout-ms", str(timeout_ms)]
+        self.reader_env = env
+        self.process = self.launch_reader()
         self.serial = threading.Thread(target=self.serve, daemon=True)
         self.serial.start()
         self.reply = None
+
+    def launch_reader(self):
+        return subprocess.Popen(self.reader_args, env=self.reader_env, stdout=self.log, stderr=self.log)
 
     def serve(self):
         parser = Parser()
@@ -676,8 +680,9 @@ def slow_cap(binary, directory):
         f.close()
 
 
-with tempfile.TemporaryDirectory(prefix="evse-auto-owner-") as temp:
-    diagnostics(sys.argv[1], Path(temp))
-    run(sys.argv[1], Path(temp))
-    slow_cap(sys.argv[1], Path(temp))
-print("automation owner integration fixtures passed")
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="evse-auto-owner-") as temp:
+        diagnostics(sys.argv[1], Path(temp))
+        run(sys.argv[1], Path(temp))
+        slow_cap(sys.argv[1], Path(temp))
+    print("automation owner integration fixtures passed")

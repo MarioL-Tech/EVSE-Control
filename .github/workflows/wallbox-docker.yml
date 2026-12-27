@@ -18,7 +18,7 @@ jobs:
   docker:
     name: docker (${{ matrix.label }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -62,3 +62,19 @@ jobs:
               grep -q "Unknown option" /tmp/err
             done
           '
+      - name: Simulate five weeks and restart the Reader with its existing plan
+        if: matrix.label == 'bookworm'
+        run: |
+          docker build --target build --build-arg DEBIAN_RELEASE=bookworm -t evse-reader-fixture:test rasppi/wallbox
+          docker run --rm --network none --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true \
+            evse-reader-fixture:test sh -ec '
+              g++ -O2 -Wall -Wextra -Werror -std=c++17 -Isrc tests/automation_endurance.cpp src/automation.cpp -o /tmp/month
+              /tmp/month
+              python3 -B tests/automation_recovery_test.py build/evse-wallbox
+            '
+      - name: Measure 30 minutes of regulation between matched idle references
+        if: matrix.label == 'bookworm'
+        run: |
+          docker run --rm --network none --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true \
+            --read-only --tmpfs /tmp:mode=1777 evse-reader-fixture:test \
+            python3 -Bu tests/automation_soak.py build/evse-wallbox
