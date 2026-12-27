@@ -138,6 +138,8 @@
     const fill = `${editing.max > editing.min ? (draft - editing.min) / (editing.max - editing.min) * 100 : 0}%`;
     if (range.style.getPropertyValue('--control-fill') !== fill) range.style.setProperty('--control-fill', fill);
     disabled('current', busy || document.hidden || suspended || editing.max === editing.min);
+    if (get('minus')) disabled('minus', range.disabled || draft <= editing.min);
+    if (get('plus')) disabled('plus', range.disabled || draft >= editing.max);
     disabled('apply', !usable || !limits || !manualAllowed());
     disabled('start', !usable || !limits || !manualAllowed());
     if (reportedBusy !== busy) {
@@ -268,9 +270,12 @@
       if (!document.hidden && !suspended) void inspect();
     }
   }
-  get('current').addEventListener('input', event => {
-    const value = Number(event.target.value);
+  function editDraft(value) {
     if (draftAmps(value, draftBounds(inspection)) !== null) { draftEdited = true; draft = value; render(); }
+  }
+  get('current').addEventListener('input', event => editDraft(Number(event.target.value)));
+  for (const [id, delta] of [['minus', -1], ['plus', 1]]) get(id)?.addEventListener('click', () => {
+    if (!get(id).disabled && !get('current').disabled) editDraft(draft + delta);
   });
   window.addEventListener('evse:automation-mode', event => {
     if (!['manual', 'pv', 'custom'].includes(event.detail?.mode)) return;

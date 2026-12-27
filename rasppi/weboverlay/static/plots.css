@@ -1,27 +1,70 @@
 /* Shared electrical and diagnostic figures. Keep the plot itself unpadded:
    the SVG viewBox is calibrated to its available width in CSS pixels. */
-.history-section .calendar-toolbar { gap: 12px; align-items: end; }
-.calendar-toolbar .calendar-periods { gap: 5px; }
+.history-heading { gap: 8px; margin: var(--section-gap) 0 8px; }
+.history-section .calendar-toolbar, .history-section .house-history, .house-history .chart-card {
+  padding: 0;
+  border: 0;
+}
+.history-section .calendar-toolbar {
+  gap: 10px 18px;
+  align-items: center;
+  padding-bottom: var(--section-gap);
+  border-bottom: 1px solid var(--border);
+}
+.calendar-toolbar :is(input, select) { min-height: 44px; border-radius: 2rem; }
+.history-section button { background: transparent; }
+.history-section button:hover:enabled { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#reset-display { color: var(--accent); }
+.calendar-toolbar .calendar-periods {
+  gap: 4px;
+  flex: 1 1 34rem;
+  padding: 0;
+  border: 0;
+}
 .calendar-toolbar .calendar-periods button {
-  border-radius: 10px;
+  border-color: transparent;
   font-size: .875rem;
-  font-weight: 650;
+  padding-inline: 8px;
   min-width: 0;
 }
 .calendar-toolbar .calendar-periods button[aria-pressed=true] {
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, currentColor 40%, transparent);
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: none;
 }
-.calendar-toolbar :is(input, select) { min-height: 46px; font-size: 1rem; border-radius: 10px; }
+.calendar-toolbar :is(input, select) { min-width: 0; font-size: 1rem; padding-inline: 12px; }
+.calendar-toolbar label[for=chart-range] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.calendar-toolbar .calendar-navigation { gap: 4px; }
 .calendar-toolbar .calendar-navigation button:not(#calendar-now) { font-size: 1.35rem; padding-block: 0; }
 .calendar-toolbar .calendar-label {
   font-size: .875rem;
   font-weight: 650;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
-  border-inline-start: 3px solid var(--accent);
-  padding-inline-start: 10px;
+  color: var(--muted);
 }
-.history-section .history-state { margin: 20px 0 12px; font-size: .875rem; }
+.history-section .house-history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--section-gap);
+  margin: 0;
+  padding-block: var(--section-gap);
+  border-bottom: 1px solid var(--border);
+}
+.house-live { min-width: 0; padding-inline-end: var(--section-gap); border-inline-end: 1px solid var(--border); }
+.house-live .card-top h2 { font-size: 1.125rem; }
+.house-live .hero-value { margin: 0; font-size: clamp(2rem, 3.4vw, 3.75rem); font-weight: 500; letter-spacing: -.055em; }
+.house-live .smartmeter-direction { font-size: 1rem; font-weight: 500; }
+.house-live .subtle { margin-top: 8px; }
+.house-history .chart-card { margin: 0; }
+.house-history figcaption { display: inline-block; margin-inline-end: 12px; }
+.history-section .history-state { align-items: baseline; margin: var(--section-gap) 0 0; font-size: .875rem; }
+.history-state .eyebrow { color: var(--accent); margin: 0; }
+#history-source { color: var(--text); font-weight: 600; }
+.history-section .chart-grid { column-gap: clamp(24px, 4vw, 64px); row-gap: 0; margin-top: 12px; }
+/* charts.js reserves 40px per Wallbox figure, unlike the full-width house plot. */
+.chart-grid .chart-card { padding: var(--section-gap) 20px; }
 .chart-card {
   --plot-0: #007261;
   --plot-1: #2159bb;
@@ -50,15 +93,14 @@
 .chart-card .chart-options li { min-width: 0; }
 .chart-card :is(.chart-options label, .house-choice) {
   transition-property: background-color;
-  border: 1px solid var(--border);
-  padding: 6px 10px;
+  border-radius: 2rem;
+  padding: 6px 9px;
   font-size: .85rem;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
 .chart-card label:has(input:checked) {
-  background: color-mix(in srgb, currentColor 7%, var(--surface));
-  border-color: color-mix(in srgb, currentColor 35%, var(--surface));
+  background: color-mix(in srgb, currentColor 6%, var(--bg));
 }
 .chart-card label:not(:has(input:checked)) { color: var(--muted); }
 .chart-card label input[type=checkbox] { margin: 0; flex: none; color: inherit; accent-color: currentColor; }
@@ -66,23 +108,31 @@
 .chart-card svg:focus-visible { outline-offset: -2px; }
 .chart-card .plot-cursor { stroke: var(--text); stroke-dasharray: 4 3; stroke-opacity: .8; pointer-events: none; }
 .chart-card .plot-readout {
-  padding: 10px 12px;
+  padding: 6px 0;
   margin: 8px 0 0;
-  border-radius: 10px;
-  background: var(--bg);
   color: var(--muted);
   line-height: 1.5;
   font-size: .835rem;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
-.chart-card .plot-readout[data-active=true] { color: var(--text); border-inline-start: 3px solid var(--accent); }
+.chart-card .plot-readout[data-active=true] { color: var(--text); border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
 .chart-card .plot-readout::first-line { font-weight: 650; }
-@media (max-width: 740px) {
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1100px) {
+  .history-section .house-history { grid-template-columns: minmax(0, 1fr); }
+  .house-live { padding: 0; border: 0; }
+  .house-live .card-top { margin-bottom: 6px; }
+}
+@media (max-width: 760px) {
   .history-section :is(button, input, select, svg[tabindex]) { scroll-margin-block-end: var(--dock-space, 88px); }
-  .calendar-toolbar .calendar-periods { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .calendar-toolbar .calendar-periods { display: flex; flex-basis: 100%; }
   .calendar-toolbar .calendar-periods button { padding-inline: 2px; }
-  .calendar-toolbar .calendar-periods button:last-child { grid-column: 1 / -1; }
-  .calendar-toolbar .calendar-navigation { width: 100%; }
-  .calendar-toolbar .calendar-navigation button { flex: 1; }
+  .calendar-toolbar label[for=chart-range] { justify-content: space-between; }
+}
+@media (max-width: 540px) {
+  .calendar-toolbar .calendar-periods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calendar-toolbar .calendar-periods button:last-child { grid-column: span 2; }
+}
+@media (forced-colors: active) {
+  .calendar-toolbar .calendar-periods button[aria-pressed=true] { text-decoration: underline; }
 }

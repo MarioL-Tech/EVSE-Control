@@ -7,8 +7,8 @@ const origin = new URL(base).origin;
 const key = 'evse-theme-v1';
 const routes = ['/', '/diagramme'];
 const palette = {
-  light: ['rgb(237, 243, 242)', 'rgb(16, 45, 56)'],
-  dark: ['rgb(12, 26, 33)', 'rgb(237, 250, 249)']
+  light: ['rgb(237, 243, 245)', 'rgb(17, 41, 66)'],
+  dark: ['rgb(9, 21, 32)', 'rgb(242, 247, 255)']
 };
 let cases = 0;
 function sample() {
@@ -198,7 +198,7 @@ async function protectedUI(page, route) {
   assert.equal(await page.locator('#timestamp, #freshness').count(), 0);
   assert.equal(await page.locator('.sidebar').count(), 1);
   assert.deepEqual(await page.locator('button:not([data-calendar-period])').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-    (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-toggle'] : ['calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
+    (route === '/' ? ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'esp32-toggle'] : ['calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
   if (route === '/') {
     assert(await page.locator('#esp32-toggle').isDisabled(), 'Unavailable ESP32 never enables management');
   }
@@ -490,7 +490,7 @@ async function secondGuiPass(browser, width, colorScheme) {
           assert.equal(before.transform, selected === 'dark' ? 'matrix(1, 0, 0, 1, 108, 0)' : 'none');
           assert.match(before.caption, selected === 'dark' ? /DARK/ : /LIGHT/);
           assert.equal(before.moon, selected === 'dark' ? 'block' : 'none');
-          assert.equal(before.track, selected === 'dark' ? 'rgb(36, 79, 87)' : 'rgb(194, 227, 231)');
+          assert.equal(before.track, selected === 'dark' ? 'rgb(23, 35, 45)' : 'rgb(224, 231, 234)');
           release();
           await run.page.waitForLoadState('load');
           await mode(run.page, selected);

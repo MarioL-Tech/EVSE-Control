@@ -62,7 +62,7 @@ const fs = require('node:fs');
     assert.deepEqual(await page.locator('input:not([type="checkbox"]), form').evaluateAll(nodes => nodes.map(n => n.id)),
       ['control-mode-pv', 'control-mode-manual', 'control-mode-custom', 'control-current']);
     assert.deepEqual(await page.locator('button').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-      ['control-apply', 'control-start', 'control-stop', 'esp32-toggle']);
+      ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'esp32-toggle']);
     assert.equal(await page.locator('.display-options, #metric-options, #reset-display').count(), 0);
     assert.equal(await page.locator('.current-data').count(), 0);
     assert.equal(await page.locator('#theme-toggle').getAttribute('type'), 'checkbox');

@@ -52,15 +52,17 @@
           <label id="calendar-picker-label" class="calendar-picker" hidden><span id="calendar-picker-caption">Datum · Europe/Vienna</span><input id="calendar-date" type="date" aria-label="Datum wählen · Europe/Vienna" hidden></label>
           <div class="calendar-navigation"><button id="calendar-prev" type="button" aria-label="Vorheriger Zeitraum" disabled>‹</button><button id="calendar-now" type="button">Heute</button><button id="calendar-next" type="button" aria-label="Nächster Zeitraum" disabled>›</button></div>
           <p id="calendar-label" class="calendar-label" role="status">Live-Verlauf</p>
-          <form id="calendar-custom" hidden><label for="calendar-from">Von · Europe/Vienna<input id="calendar-from" type="datetime-local" required></label><label for="calendar-to">Bis (exklusiv) · Europe/Vienna<input id="calendar-to" type="datetime-local" required></label><button id="calendar-load" type="submit">Zeitraum laden</button><span>Maximal ein Kalenderjahr; Grenzen werden serverseitig geprüft.</span></form>
+          <form id="calendar-custom" hidden><label for="calendar-from">Von · Europe/Vienna<input id="calendar-from" type="datetime-local" required></label><label for="calendar-to">Bis (exklusiv) · Europe/Vienna<input id="calendar-to" type="datetime-local" required></label><button id="calendar-load" type="submit">Zeitraum laden</button><span>Maximal ein Kalenderjahr. Der Server prüft die Grenzen.</span></form>
         </div>
         <section class="card house-history" id="smartmeter" aria-labelledby="house-title">
-          <div class="card-top"><h2 id="house-title">Netzleistung Haus</h2><span id="grid-status" class="badge" data-tone="muted" role="status">Warten</span></div>
-          <div class="smartmeter-reading"><p id="grid-power" class="hero-value">—</p><p id="grid-direction" class="smartmeter-direction">Unbekannt</p></div>
-          <p id="grid-reason" class="subtle">Verbindung zum Haus-Smartmeter wird hergestellt.</p>
+          <div class="house-live">
+            <div class="card-top"><h2 id="house-title">Netzleistung Haus</h2><span id="grid-status" class="badge" data-tone="muted" role="status">Warten</span></div>
+            <div class="smartmeter-reading"><p id="grid-power" class="hero-value">—</p><p id="grid-direction" class="smartmeter-direction">Unbekannt</p></div>
+            <p id="grid-reason" class="subtle">Verbindung zum Haus-Smartmeter wird hergestellt.</p>
+          </div>
           <figure id="chart-house" class="chart-card"><figcaption>Netzleistung · kW</figcaption><label class="house-choice"><input id="show-house-power" type="checkbox" checked> Netzleistung anzeigen</label><svg id="house-chart-svg" role="img" aria-label="Netzleistung Haus im gewählten Zeitraum"></svg><p id="house-chart-description" class="chart-description">Verlauf wird geladen.</p></figure>
         </section>
-        <p class="history-state" role="status"><span id="history-source">Live-Verlauf</span><span id="history-detail">Browserverlauf seit Seitenöffnung.</span></p>
+        <p class="history-state" role="status"><span class="eyebrow">Wallbox</span><span id="history-source">Live-Verlauf</span><span id="history-detail">Browserverlauf seit Seitenöffnung.</span></p>
         <div id="chart-grid" class="chart-grid"></div>
       </section>
       <noscript><p class="notice">Für Messwerte und Zeitverläufe muss JavaScript aktiviert sein.</p></noscript>

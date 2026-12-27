@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:07 (Europe/Vienna)
+
+- Phase 3E: Auswahl A (Dial) auf alle vier Ansichten übertragen. Messbogen nur bei frischen Daten, Plus/Minus bearbeiten ausschließlich den lokalen Strom-Entwurf. Tests für Skala, Frische, Bedienung und die präzise 503-Meldung nach Brokerverlust angepasst. PWA v51.
+
 ## 2026-12-27 00:53 (Europe/Vienna)
 
 - Nach einem fehlgeschlagenen Stack-Build prüft die isolierte Smartmeter-Fixture den Abruf je Fehlerfall und den genauen Rückkehrwert. Fehlerdiagnose trennt Quellenstatus, Redirect-Prüfung, Liveness und Wallbox-API ohne Antwortinhalte. Ursache des ursprünglichen Ausfalls offen.

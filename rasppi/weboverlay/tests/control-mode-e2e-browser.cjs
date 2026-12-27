@@ -189,11 +189,13 @@ const assert = require('node:assert/strict');
     assert.equal(disconnected.status, 'outcome_unknown');
     assert.equal(disconnected.sent, true);
     await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
-    await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('fehlgeschlagen'));
+    const inspectionLost = () => page.waitForFunction(() =>
+      document.getElementById('control-status').textContent === 'Bedienverbindung nicht verfügbar (503).');
+    await inspectionLost();
     assert(await page.locator('#control-stop').isDisabled());
     await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
     await page.reload();
-    await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('fehlgeschlagen'));
+    await inspectionLost();
     assert.deepEqual(posts, ['/api/charging-settings', '/api/charging-mode', '/api/charging-mode', '/api/wallbox-control',
       '/api/charging-mode', ...Array(7).fill('/api/wallbox-control')]);
     console.log('Browser: Moduswahl und Limits; manuelle Vorlage, Apply/Stop/Start, Geräteablehnung und ungewisser Ausgang ohne Nachholen.');

@@ -104,6 +104,25 @@
     return { freshness: view.values ? `${number(view.remaining / 1000, 1)} s` : '—' };
   }
   function present(view) { return { ...presentStatic(view), ...presentFreshness(view) }; }
+  function dialState(v) {
+    if (!v) return 'Keine Messung';
+    if (v.charging === true) return 'Lädt';
+    if (v.plugged_in === true) return 'Angesteckt';
+    if (v.plugged_in === false) return 'Nicht verbunden';
+    return v.charging === false ? 'Lädt nicht' : 'Unbekannt';
+  }
+  function renderDial(arc, write, v) {
+    // Display range in kW only, independent of all current limits and phases.
+    const kw = v ? Math.max(0, v.active_power_w / 1000) : 0;
+    const scale = kw <= 11 ? 11 : kw <= 22 ? 22 : Math.ceil(kw / 5) * 5;
+    const percent = Math.min(100, Math.round(kw / scale * 10000) / 100);
+    const dash = `${percent} 100`;
+    // A round stroke cap would otherwise leave a dot at zero length.
+    const visibility = percent > 0 ? 'visible' : 'hidden';
+    if (arc.getAttribute('stroke-dasharray') !== dash) arc.setAttribute('stroke-dasharray', dash);
+    if (arc.getAttribute('visibility') !== visibility) arc.setAttribute('visibility', visibility);
+    write({ 'dial-scale': v ? String(scale) : '—', 'dial-state': dialState(v) });
+  }
   function createRenderer({ document, charts, formatStatic = presentStatic }) {
     let previous = null;
     // Page routes load separate static documents. Diagramme owns the warning
@@ -112,6 +131,7 @@
     const timing = !!document.getElementById('freshness');
     const vehicle = document.getElementById('charging')?.closest?.('.vehicle-card');
     const carPath = document.querySelector?.('.car-path');
+    const arc = document.getElementById('dial-arc');
     const warning = document.getElementById('wallbox-warning');
     const write = values => {
       for (const [id, value] of Object.entries(values)) {
@@ -132,6 +152,7 @@
         if (vehicle) vehicle.toggleAttribute('data-charging', view.status === 'live' && view.values?.charging === true);
         carPath?.toggleAttribute('data-flow', view.status === 'live' && view.values?.charging === true &&
           view.values.plugged_in === true && view.values.active_power_w > 0);
+        if (arc) renderDial(arc, write, view.status === 'live' ? view.values : null);
         if (readings) {
           write(formatStatic(view));
           tone('status', view.status === 'live' ? 'good' : ['waiting', 'offline'].includes(view.status) ? 'offline' : 'warning');

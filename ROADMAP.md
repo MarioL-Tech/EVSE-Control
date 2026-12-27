@@ -206,8 +206,8 @@ erreichbar, ohne die Übersicht zu dominieren.
 [Entwürfe öffnen](docs/web-entwuerfe-cockpit.html): A Instrument, B Studio,
 C Puls. Zwei unabhängige Sichtprüfungen bestätigen die Auswahlvorlage auf
 `62115e2` ([Docker-CI](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52026395359), Artefakt `cockpit`).
-Die 72 Ansichten zeigen simulierte Daten. Die Auswahl und die Prüfung
-der späteren Produktoberfläche stehen noch aus.
+Die 72 Ansichten zeigen simulierte Daten. Gewählt wurde **A – Instrument
+(Dial)**. Die Prüfung der Produktoberfläche steht noch aus.
 
 **Abnahme:** Zwei unabhängige Sichtprüfungen auf Desktop und Mobilgerät in
 Hell und Dunkel. Start, Stop und Übernehmen per Touch, Maus und Tastatur

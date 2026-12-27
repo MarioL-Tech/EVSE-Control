@@ -15,8 +15,17 @@ const live = (overrides = {}) => ({ schema_version: 1, read_only: true, status: 
   last_success_at: '2026-01-01T12:00:00Z', age_seconds: 0, fresh_for_seconds: 5,
   values: { ...telemetry }, error: null, ...overrides });
 
+function dialArc(writes) {
+  const attributes = new Map();
+  return {
+    getAttribute: name => attributes.get(name) ?? null,
+    setAttribute(name, value) { writes.push(['dial-arc', name, value]); attributes.set(name, value); }
+  };
+}
+
 for (const script of ['app', 'smartmeter']) test(`${script}: no hidden/frozen idle clock, resume refetches and stale still expires`, async () => {
   const intervals = new Map(), timeouts = new Map(), listeners = {}, elements = new Map();
+  elements.set('dial-arc', dialArc([]));
   let next = 0, requests = 0, now = Date.parse('2026-01-01T12:00:00Z'), pending;
   const listen = (name, callback) => { (listeners[name] ||= []).push(callback); };
   const emit = (name, event = {}) => { for (const callback of listeners[name] || []) callback(event); };
@@ -174,7 +183,8 @@ test('invalid envelope and invalid telemetry fail closed', () => {
 
 function rendererSetup() {
   const context = setup(), elements = new Map(), writes = [], chartViews = [];
-  const ids = [...Object.keys(present(context.state.snapshot())), 'wallbox-warning'];
+  elements.set('dial-arc', dialArc(writes));
+  const ids = [...Object.keys(present(context.state.snapshot())), 'wallbox-warning', 'dial-state', 'dial-scale'];
   for (const id of ids) {
     let text = '', hidden = false, tone;
     elements.set(id, {
@@ -227,14 +237,55 @@ test('unchanged freshness ticks cache static presentation but keep every chart/l
   r.writes.length = 0; r.draw();
   assert.deepEqual(r.writes, [], 'identical tick writes neither text nor attributes');
 });
+function checkDial(r, scale, dash, visibility, state) {
+  const arc = r.elements.get('dial-arc');
+  assert.equal(arc.getAttribute('stroke-dasharray'), dash);
+  assert.equal(arc.getAttribute('visibility'), visibility);
+  assert.equal(r.elements.get('dial-scale').textContent, scale);
+  assert.equal(r.elements.get('dial-state').textContent, state);
+}
+test('dial scales measured power only and keeps charging independent of watts', () => {
+  const r = rendererSetup();
+  r.draw(); checkDial(r, '—', '0 100', 'hidden', 'Keine Messung');
+  for (const [watts, scale, dash, plugged, charging, label] of [
+    [5500, '11', '50 100', true, false, 'Angesteckt'],
+    [11000, '11', '100 100', false, false, 'Nicht verbunden'],
+    [16500, '22', '75 100', null, false, 'Lädt nicht'],
+    [22000, '22', '100 100', true, null, 'Angesteckt'],
+    [24000, '25', '96 100', null, null, 'Unbekannt'],
+    [0, '11', '0 100', true, true, 'Lädt']
+  ]) {
+    const values = { ...telemetry, active_power_w: watts, plugged_in: plugged, charging };
+    r.state.receive(r.state.begin(), live({ values })); r.draw();
+    checkDial(r, scale, dash, watts ? 'visible' : 'hidden', label);
+    assert.equal(r.elements.get('power').textContent, present(r.state.snapshot()).power);
+    r.writes.length = 0;
+    r.state.receive(r.state.begin(), live({ values: { ...values } })); r.draw();
+    assert.deepEqual(r.writes, []);
+  }
+  assert.equal(r.elements.get('power').textContent, '0,00 kW');
+});
+test('dial discards the previous reading on null power or stale payloads', () => {
+  const r = rendererSetup();
+  const values = { ...telemetry, active_power_w: 2750, charging: true };
+  for (const bad of [live({ values: { ...values, active_power_w: null } }), live({ status: 'stale', values })]) {
+    r.state.receive(r.state.begin(), live({ values })); r.draw();
+    checkDial(r, '11', '25 100', 'visible', 'Lädt');
+    r.state.receive(r.state.begin(), bad); r.draw();
+    checkDial(r, '—', '0 100', 'hidden', 'Keine Messung');
+    assert.equal(r.elements.get('power').textContent, '—');
+  }
+});
 test('cached presentation expires at the exact freshness boundary without another response', () => {
   const r = rendererSetup();
-  r.state.receive(r.state.begin(), live({ fresh_for_seconds: 1 })); r.draw();
+  r.state.receive(r.state.begin(), live({ fresh_for_seconds: 1, values: { ...telemetry, active_power_w: 5500 } })); r.draw();
   r.state.begin(); // A pending request must not extend the old value lifetime.
   r.advance(999); r.draw();
   assert.equal(r.staticCalls, 1);
   assert.notEqual(r.elements.get('power').textContent, '—');
+  checkDial(r, '11', '50 100', 'visible', 'Angesteckt');
   r.advance(1); r.draw();
+  checkDial(r, '—', '0 100', 'hidden', 'Keine Messung');
   assert.equal(r.staticCalls, 2);
   assert.equal(r.elements.get('power').textContent, '—');
   assert.equal(r.elements.get('plugged').textContent, 'Unbekannt');
