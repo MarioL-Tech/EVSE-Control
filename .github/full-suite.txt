@@ -1,1 +1,1 @@
-Gesamtprüfung: Phase 4 – Uhrkorrektur, einmaliger Schutz-Stop und Regler-Dauerbetrieb.
+Gesamtprüfung: Phase 4 – Uhrwechsel beim Senden, Modusübergabe und Leerlaufvergleich.

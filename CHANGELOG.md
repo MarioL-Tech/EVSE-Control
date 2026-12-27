@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:29 (Europe/Vienna)
+
+- Uhrfehler im letzten I/O-Schritt und Übergabe einer ausstehenden Startfreigabe an Manuell abgesichert. Im Test die Ergebnisanmeldung bestätigen, Hauswerte vor Aktivierung stabilisieren, Startvorprüfungen vom Polltakt trennen und Ressourcen auch gegen den Leerlauf prüfen.
+
 ## 2026-12-27 17:26 (Europe/Vienna)
 
 - Uhrkorrektur gegen die jüngste Beobachtung prüfen, auch bei Rückkehr zur alten Zeitachse. Ein verworfenes Uhrschutz-Ticket bleibt gesperrt; nur eine neue, zum Guard passende manuelle Wahl erhält Vorrang vor diesem Stop.

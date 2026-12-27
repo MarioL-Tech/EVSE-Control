@@ -369,6 +369,18 @@ void interrupted_delays() {
 }
 
 void latched_clock_recovery() {
+    for (int jump : {-60,60}) {
+        Engine e; auto i=input(); activate(e,i);
+        auto ticket=need(e,i,Operation::Start,10000);
+        auto gate=i; gate.utc+=jump;
+        check(!e.accepts(ticket,gate),"gate-only jump rejected");
+        e.complete(ticket,{});
+        tick(i); i.sources.settings.activation=std::string(32,'c');
+        check(!e.step(i) && e.status()==Status::Frozen,"return jump after gate consumes activation");
+        tick(i); check(!e.step(i),"no automatic restart after correction");
+        tick(i); i.sources.settings.activation=std::string(32,'d');
+        need(e,i,Operation::Start,10000);
+    }
     {
         Engine e; auto i=input(); activate(e,i);
         tick(i); i.utc+=60; i.sources.clock_error=true;
@@ -428,6 +440,12 @@ void clock_stop_ticket() {
         }
         if (ticket) e.complete(*ticket,{});
         check(e.status()==Status::Frozen && !e.step(i),"selection during fault cannot rearm");
+        if (choice==0) {
+            tick(i); i.sources.clock_error=false;
+            check(!e.step(i) && e.status()==Status::Frozen,"handover cannot clear clock latch");
+            tick(i); s.mode=Mode::Pv; s.activation=std::string(32,'d');
+            need(e,i,Operation::Start,10000); // previous manual takeover retired the old Start
+        }
     }
     for (bool poll : {false,true}) for (int fault=0;fault<5;++fault) {
         Engine e; auto i=input(); activate(e,i);

@@ -63,10 +63,14 @@ def window(f, number, cycles):
         if not idle:
             with f.lock:
                 if phase in (0, 6):
+                    # The HTTP worker publishes plan and meter separately.
+                    # Stage the new surplus while manual control still owns it.
+                    at, power, state = f.last_meter_read
+                    check(issued - 4 < at <= issued + .1 and state == "live" and
+                          power == (-4500 if phase == 0 else -5000), "meter not settled before activation")
                     f.mode = "pv" if phase == 0 else "custom"
                     f.guard = f.reply["automation"]["guard"]
                     f.activation = uuid.uuid4().hex
-                    f.power = -4500 if phase == 0 else -5000
                     frames = [current(6 if phase == 0 else 7), START]
                 elif phase == 1:
                     f.power = -6300
@@ -87,7 +91,7 @@ def window(f, number, cycles):
                 elif phase == 5:
                     # An old active PV profile still sees enough surplus.
                     # Neither the new sample nor Inspect may release the latch.
-                    f.power = -8400
+                    f.power = -5000
                 elif phase == 7:
                     operation, frames = "set_current", [current(8)]
             if operation:
@@ -95,6 +99,9 @@ def window(f, number, cycles):
                 elapsed = time.monotonic() - issued
                 check(ack["status"] == "acknowledged" and elapsed < 3, "manual deadline or result")
                 manual.append(elapsed * 1000)
+                if phase == 8:
+                    with f.lock:
+                        f.power = -4500
         expected.extend(frames)
         sleep_until(issued + 7)
         sent = time.monotonic()
@@ -129,16 +136,18 @@ def window(f, number, cycles):
     duration = time.monotonic() - begin
     utilization = 100 * (resources(f.process.pid)[0] - cpu) / duration
     with f.lock:
-        polls = [at for at, address in f.reads[reads:] if address == 0x4008]
+        # A compound Start also reads 4008, immediately after 4006.
+        polls = [at for n, (at, addr) in enumerate(f.reads[reads:], reads)
+                 if addr == 0x4008 and f.reads[n-1][1] != 0x4006]
         check(len(f.writes) == baseline + len(expected), "unexpected trailing write")
     gaps = [b - a for a, b in zip([begin] + polls, polls + [time.monotonic()])]
     emit(window=number, idle=idle, seconds=round(duration, 2), cpu_one_core_pct=round(utilization, 3),
          rss_kib=summary(memory), fd=summary(descriptors), inspect_ms=summary(inspections),
          manual_ms=summary(manual) if manual else None, input_to_wire_ms=summary(automatic) if automatic else None,
-         writes=len(expected), reads_4008=len(polls), max_gap_s=round(max(gaps), 3),
+         writes=len(expected), telemetry_polls=len(polls), max_gap_s=round(max(gaps), 3),
          injected_house_losses=faults, unexpected_errors=0)
     check(max(gaps) < 3 and utilization < 15, "missing polls or excessive CPU")
-    return utilization, statistics.median(memory), statistics.median(descriptors)
+    return utilization, statistics.median(memory), statistics.median(descriptors), max(memory), max(descriptors)
 
 
 def run(binary, directory):
@@ -150,12 +159,14 @@ def run(binary, directory):
             f.topology = dict(phases=3, meter_includes_wallbox=True)
         wait(lambda: len([1 for _, a in f.reads if a == 0x4008]) >= 4, "initial polls", seconds=12)
         check(not f.writes and f.command()["status"] == "ok", "startup")
-        window(f, 0, 0)
+        before = window(f, 0, 0)
         series = [window(f, n, 4) for n in range(1, 6)]
-        window(f, 6, 0)
-        cpu, rss, fd = zip(*series)
+        after = window(f, 6, 0)
+        cpu, rss, fd, peaks, handles = zip(*series)
         check(max(cpu) - min(cpu) < 3 and max(rss) - min(rss) <= 4096 and max(fd) - min(fd) <= 2,
               "unstable resources across matched load windows")
+        check(after[0] - before[0] < 3 and max(after[3], *peaks) - before[1] <= 4096
+              and max(after[4], *handles) - before[2] <= 2, "growth above initial idle reference")
         check(len(f.writes) == 20 * 11, "unexpected total wire trace")
     finally:
         f.close()

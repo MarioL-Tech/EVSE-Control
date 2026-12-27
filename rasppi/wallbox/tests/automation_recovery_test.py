@@ -69,6 +69,10 @@ def run(binary, directory):
         f.broker.start()
         wait_for_polls(f)
         f.broker.receive("availability", lambda value: value == "online")
+        # Telemetry and the control subscription reconnect independently.
+        online = inspect(f, "awaiting_activation")
+        check(online["session"] != baseline["session"], "control session did not rotate")
+        f.reply = baseline
         stale = f.command("start", 6000)  # still using the pre-outage Inspect
         check(stale["status"] == "rejected" and stale["reason"] == "invalid_session",
               "broker reconnect accepted stale authority")
