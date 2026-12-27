@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 18:11 (Europe/Vienna)
+
+- Phase 4: Vergleichsmaßstab des Readers präzisiert und den abgebrochenen Vorlauf mit nicht geklärter Telegrammabweichung aus der Messreihe ausgeschlossen.
+
 ## 2026-12-27 17:57 (Europe/Vienna)
 
 - Phase 4: Betriebswechsel nach unabhängiger Prüfung hardwarefrei bestätigt und Grenzen der beiden Sichtprüfungen dokumentiert. Störfälle und Dauerlauf bleiben offen.

@@ -1104,6 +1104,23 @@ bei einem zweiten Sprung mit gleichzeitiger Neuwahl, keine Wiederverwendung
 dieser Wahl. Der Test setzt Zeit und HTTP-Fehler am Engine-Eingang. Er
 verstellt nicht die Systemuhr eines Rechners oder laufenden HTTP-Workers.
 
+**Vergleichsmaßstab.** Beide Leerlauffenster verwenden denselben Prozess,
+Telemetrietakt und Inspect-Verkehr wie die Lastfenster. Vorher fehlt eine
+neue Aktivierung, nachher gilt die manuelle Sperre. Gegenübergestellt werden
+Betriebsarten derselben Version, nicht zwei Codeversionen. Der frühere
+[MQTT-Grenztest](rasppi/wallbox/tests/mqtt_limit_test.py) misst `VmRSS`
+nur 1,6 s bei einem übergroßen Header. Er liefert ebenso wenig eine
+Dauerbetriebsreferenz wie Archivlesezeiten oder DOM-Zugriffe.
+
+**Ausgeschlossener Vorlauf.** Auf [`00237e5`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52137126222/job/161217246184)
+wich die Telegrammfolge in Lastfenster 2, Slot 18 beim Wechsel auf PV ab.
+Die konkrete Abweichung ist nicht protokolliert. Die Testquelle änderte
+Plan und Messwert gleichzeitig. Der Reader veröffentlicht den Plan jedoch
+vor dem nächsten Hauswert. Er konnte daher den neuen Plan noch mit dem
+vorherigen Hauswert auswerten. Ob das hier geschah, ist nicht belegt.
+Der neue Test stellt den Hauswert vorab bereit und prüft vor der Aktivierung
+den frischen Abruf. Die erwarteten Schreibtelegramme bleiben unverändert.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien
