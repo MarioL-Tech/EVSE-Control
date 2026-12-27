@@ -270,7 +270,9 @@ async function setup(browser, options = {}, denied = false) {
   } }));
   context.on('page', page => {
     page.on('pageerror', error => errors.push(String(error)));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push({ text: message.text(), url: message.location().url });
+    });
     page.on('request', request => requests.push({ method: request.method(), url: request.url(), document: page.url() }));
   });
   return { context, page: await context.newPage(), errors, requests };
@@ -632,13 +634,16 @@ async function skipLinkState(page, visible) {
           response.request().method() === 'GET' &&
           response.url() === new URL('/api/wallbox-control', base).href);
         await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-        await denied;
+        const forbidden = await denied;
         await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('(403)'));
         for (const id of ['apply', 'start', 'stop-inline', 'stop']) assert(await page.locator('#control-' + id).isDisabled());
         await editorView('forbidden');
         // Chromium also reports this deliberately rejected GET to the console.
         // Require exactly one such message, only inside this negative case.
-        assert.deepEqual(run.errors, ['Failed to load resource: the server responded with a status of 403 (Forbidden)']);
+        assert.deepEqual(run.errors, [{
+          text: 'Failed to load resource: the server responded with a status of 403 (Forbidden)',
+          url: forbidden.url()
+        }]);
         run.errors.shift();
         // Wait for a fresh read as a barrier and check requests as well as replies.
         blocked = false;

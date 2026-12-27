@@ -296,6 +296,8 @@
   // Both Stop targets share the same admission, in-flight lock and result.
   for (const [id, op] of [['apply', 'set_current'], ['start', 'start'], ['stop', 'stop'], ['stop-inline', 'stop']])
     get(id)?.addEventListener('click', () => { void send(op); });
+  // Cached scripts without the second handler must not show a dead button.
+  if (get('stop-inline')) get('stop-inline').hidden = false;
   function reset(hiding = false) {
     suspended = hiding || document.hidden;
     generation++; clearTimeout(timer); ready = false; csrf = null;

@@ -216,7 +216,13 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       await page.locator('#wallbox-control').screenshot({ path: path.join(artifacts, `phase1-limit-${width}.png`), animations: 'disabled' });
     }
     partial = false;
-    await page.locator('#control-stop').click(); await untilText('control-result', /^Stop:/); await untilText('control-result', /Protokoll-ACK/); await ready();
+    assert(await page.locator('#control-stop').evaluate(header => {
+      const inline = document.getElementById('control-stop-inline');
+      header.click();
+      inline.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return header.disabled && inline.disabled;
+    }), 'Both Stop buttons lock synchronously, including against a second synthetic click');
+    await untilText('control-result', /^Stop:/); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 3); assert.deepEqual(payloads[2], { operation: 'stop', current_ma: 0 });
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some(key => /wallbox|command|control-request/.test(key))), false);
     await page.goto(new URL('/wallbox', base).href); await ready();
@@ -303,7 +309,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       getFailure = code;
       await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
       await untilText('control-status', reason);
-      for (const action of ['apply', 'start', 'stop']) {
+      for (const action of ['apply', 'start', 'stop-inline', 'stop']) {
         const button = page.locator('#control-' + action);
         assert(await button.isDisabled());
         await button.dispatchEvent('click');
@@ -492,6 +498,17 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       assert.equal(await page.locator('.page-header #control-result').count(), 1);
       console.log('Older editor with current JS: Apply, Start, Stop; stepper:', stepper);
     }
+    // Model an older controller that knows only the header Stop.
+    const controller = fs.readFileSync(path.join(__dirname, '../static/wallbox-control.js'), 'utf8');
+    await page.route('**/static/wallbox-control.js', route => route.fulfill({
+      contentType: 'application/javascript', body: controller.replaceAll("'stop-inline'", "'absent-in-old-controller'")
+    }), { times: 1 });
+    const beforeLegacy = postCount;
+    await page.goto(new URL('/', base).href); await ready();
+    assert.equal(await page.locator('#control-stop-inline[hidden]').count(), 1);
+    await page.locator('#control-stop').click(); await untilText('control-result', /^Stop: Protokoll-ACK/); await ready();
+    assert.deepEqual(payloads.slice(beforeLegacy), [{ operation: 'stop', current_ma: 0 }]);
+    console.log('Current editor with header-only controller: one Stop');
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Wallbox mocked browser checks passed');

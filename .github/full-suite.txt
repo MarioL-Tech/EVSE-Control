@@ -1,1 +1,1 @@
-Gesamtprüfung: Phase 3E – Stop direkt neben Start und im Seitenkopf, PWA v56.
+Gesamtprüfung: Phase 3E – gemeinsame Stop-Sperre und ältere Bedienlogik, PWA v57.

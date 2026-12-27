@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:57 (Europe/Vienna)
+
+- Stop neben Start erst mit passender Bedienlogik anzeigen. Gemeinsame Sofortsperre, beide Stop-Ziele bei Prüffehlern und einen simulierten älteren Controller testen. Erwarteten Chromium-403 mit der URL des abgewiesenen GET abgleichen. PWA v57.
+
 ## 2026-12-27 01:54 (Europe/Vienna)
 
 - Stop direkt rechts neben Start ergänzt, Übernehmen darüber. Der feste Stop im Kopf bleibt erreichbar. Beide nutzen denselben Steuerpfad. Layout-, Sperr-, Mischversions- und PTY-Tests angepasst, PWA v56.
