@@ -14,6 +14,8 @@ let phase = 'startup';
 let mode = 'positive';
 let hits = 0;
 let redirectFollows = 0;
+let lastStatus = 'none';
+let scenarioStart = 0;
 let child;
 let childDone;
 let stoppedPid;
@@ -71,6 +73,9 @@ async function state() {
   assert.equal(value.read_only, true);
   assert.equal(value.schema_version, 1);
   if (value.status !== 'live') { assert.equal(value.power_w, null); assert.equal(value.fresh_for_seconds, 0); }
+  // Only fixed labels may appear in failure diagnostics.
+  lastStatus = ['waiting', 'live', 'read_error', 'offline', 'stale', 'clock_error', 'disabled']
+    .includes(value.status) ? value.status : 'unknown';
   return value;
 }
 
@@ -161,15 +166,25 @@ async function workerPid() {
   assert(hits - before <= 1, 'API reads must not fetch source'); completed++;
   for (const failure of ['500', 'malformed', 'oversize', 'headers', 'redirect', 'slow']) {
     phase = 'source-failure';
+    scenarioStart = hits;
+    lastStatus = 'none';
     mode = failure;
-    await until(async () => (await state()).status === 'read_error');
+    await until(async () => hits > scenarioStart && (await state()).status === 'read_error');
+    phase = 'redirect-guard';
     if (failure === 'redirect') assert.equal(redirectFollows, 0, 'Never follow source redirects');
+    phase = 'source-failure-health';
     assert.equal((await request('/healthz')).code, 200);
+    phase = 'source-failure-wallbox';
     assert.equal((await request('/api/state')).code, 200);
     completed++;
+    phase = 'source-recovery';
     mode = 'positive';
-    await until(async () => (await state()).status === 'live');
+    await until(async () => {
+      const sample = await state();
+      return sample.status === 'live' && sample.power_w === 1549.4;
+    });
   }
+  assert.equal(redirectFollows, 0, 'No delayed source redirect');
   for (const method of ['POST', 'PUT']) {
     phase = 'read-only-methods';
     assert.equal((await request('/api/smartmeter', method)).code, 405); completed++;
@@ -192,7 +207,9 @@ async function workerPid() {
   console.log(`Smartmeter integration: ${completed} scenarios passed`);
 })().catch(() => {
   // Do not expose source URLs, bodies, logs or environment even on failure.
-  console.error(`Smartmeter integration failed (${completed} completed, phase=${phase}, mode=${mode})`); process.exitCode = 1;
+  console.error(`Smartmeter integration failed (${completed} completed, phase=${phase}, mode=${mode}, ` +
+    `sourceHits=${hits - scenarioStart}, lastStatus=${lastStatus}, redirects=${redirectFollows})`);
+  process.exitCode = 1;
 }).finally(async () => {
   await stop();
   source.closeAllConnections();

@@ -1,5 +1,117 @@
 # Changelog
 
+## 2026-12-27 17:00 (Europe/Vienna)
+
+- Betreiberprüfung am lokalen Tunnelende ergänzt: vier erfolgreiche Bedienabfragen mit freigegebener Webadresse, alle drei Bedientasten wieder aktiv angezeigt. Keine reale Schreibabnahme.
+
+## 2026-12-27 16:54 (Europe/Vienna)
+
+- Gleiche Browseradresse im LAN und über einen lokalen SSH-Forward beschrieben, inklusive Kontrolle des tatsächlichen TCP-Ziels und Abbruchbedingungen. Keine zusätzliche Freigabe am Pi.
+
+## 2026-12-27 16:53 (Europe/Vienna)
+
+- 3E.1 nach unabhängiger Prüfung des Browserbefunds und des lokalen Origin-Vergleichs bestätigt. Die Ablehnung der Bedienprüfung ist geklärt; ein erfolgreicher Zugriff am Standort bleibt separat nachzuweisen.
+
+## 2026-12-27 16:52 (Europe/Vienna)
+
+- Im isolierten Tastaturtest denselben lokalen TCP-Endpunkt unter Loopback und unter der freigegebenen Browseradresse prüfen. Keine zusätzliche Origin, Freigabe oder Änderung an der Wallbox-Steuerung.
+
+## 2026-12-27 16:29 (Europe/Vienna)
+
+- Nach Zeitüberschreitungen im älteren Weblauf die Wartezeit für stabile Profilaufnahmen begrenzt und den Mauszeiger vor dem Tastatur-Fokustest außerhalb der Hilfetasten positioniert. Keine Änderung der Produktoberfläche.
+
+## 2026-12-27 16:24 (Europe/Vienna)
+
+- Übertragung des Dial-Entwurfs nach zwei unabhängigen Sichtprüfungen bestätigt. Abweichende Darstellung der gesperrten Speichertaste dokumentiert. Die Tunneldiagnose bleibt offen.
+
+## 2026-12-27 16:20 (Europe/Vienna)
+
+- Beide v58-Bildsätze und den Eingabenachweis verlinkt. Die Profilbeschriftungen sind in beiden Läufen sichtbar, das geprüfte mobile Auswahlfeld erreicht rund 11,8:1 Kontrast.
+
+## 2026-12-27 15:57 (Europe/Vienna)
+
+- In Settings wechseln Auswahlfelder und Schaltflächen Text- und Hintergrundfarbe ohne kontrastarmen Übergang. Die Druckbewegung bleibt erhalten. Browserprüfung der Übergangsregeln ergänzt, PWA v58.
+
+## 2026-12-27 15:55 (Europe/Vienna)
+
+- In der Einrichtung beide Stop-Tasten und den rein lesenden Vergleich von localhost und IPv4-Loopback am selben SSH-Tunnel erklärt.
+
+## 2026-12-27 15:52 (Europe/Vienna)
+
+- Profilaufnahmen nach dem Themewechsel stabilisieren. Fünf Beschriftungen im benutzerdefinierten Profil zusätzlich im gescrollten Browserfenster prüfen und abbilden.
+
+## 2026-12-27 15:50 (Europe/Vienna)
+
+- Hardwarefreie Cockpit-Prüfung mit beiden Stop-Tasten, Mischversionen und drei Eingabearten dokumentiert. Die HTTP-Ablehnung am Tunnel ist vom noch offenen Browserbefund getrennt.
+
+## 2026-12-27 01:57 (Europe/Vienna)
+
+- Stop neben Start erst mit passender Bedienlogik anzeigen. Gemeinsame Sofortsperre, beide Stop-Ziele bei Prüffehlern und einen simulierten älteren Controller testen. Erwarteten Chromium-403 mit der URL des abgewiesenen GET abgleichen. PWA v57.
+
+## 2026-12-27 01:54 (Europe/Vienna)
+
+- Stop direkt rechts neben Start ergänzt, Übernehmen darüber. Der feste Stop im Kopf bleibt erreichbar. Beide nutzen denselben Steuerpfad. Layout-, Sperr-, Mischversions- und PTY-Tests angepasst, PWA v56.
+
+## 2026-12-27 01:42 (Europe/Vienna)
+
+- Die absichtliche 403-Antwort im Browser-Negativtest erzeugt eine Chromium-Konsolenmeldung. Jetzt genau diesen GET und genau eine zugehörige Meldung im Sperrfall verlangen; alle übrigen Fehler bleiben Testfehler.
+
+## 2026-12-27 01:31 (Europe/Vienna)
+
+- Prüfumfang von Phase 3E in der technischen Dokumentation abgegrenzt: Entwurfsauswahl, Übertragung, ältere HTML-Editoren und Aussagegrenzen des Tunneltests.
+
+## 2026-12-27 01:24 (Europe/Vienna)
+
+- Ältere HTML-Editoren mit Hinweis außerhalb des Stromstellers abfangen. Rückmeldung vor der Busy-Sperre platzieren, damit Stop nach Übernehmen oder Start nicht durch einen DOM-Fehler gesperrt bleibt. Mischversionstest mit und ohne Plus/Minus ergänzt. PWA v55.
+
+## 2026-12-27 01:19 (Europe/Vienna)
+
+- Dial-Sichtprüfung: unbestätigte Moduswechsel bereits am Instrument kennzeichnen, Sperrgrund und Grenzen direkt beim Entwurf zeigen. Zusätzliche Viewport-Prüfung mit bedienbaren Aktionen und HTTP 403 bei 320, 390 und 1440 px in Hell und Dunkel. PWA v54.
+
+## 2026-12-27 01:17 (Europe/Vienna)
+
+- Tunnel-Diagnose präzisiert: Testrechner, Loopback- und LAN-Bindung, curl-Anzeige 000 und wirksame Browserfreigabe getrennt erklären.
+
+## 2026-12-27 01:12 (Europe/Vienna)
+
+- Nach Sichtprüfung der ersten Dial-Ansichten Stromsteller und Aktionen vor Modus- und Fahrzeugdetails platziert. Mobil kompaktere Messwerte; Moduslink springt direkt zur Auswahl. Geometrie und Navigation in den Browsertests nachgezogen. PWA v53.
+
+## 2026-12-27 01:09 (Europe/Vienna)
+
+- Die drei Eingabewege bis zur simulierten Wallbox und nach Brokerverlust prüfen. Bei abgewiesenem POST ohne Versand Zugriff/Sitzung (403) und fehlende Bedienverbindung (503) unterscheiden. PWA v52.
+
+## 2026-12-27 01:07 (Europe/Vienna)
+
+- Phase 3E: Auswahl A (Dial) auf alle vier Ansichten übertragen. Messbogen nur bei frischen Daten, Plus/Minus bearbeiten ausschließlich den lokalen Strom-Entwurf. Tests für Skala, Frische, Bedienung und die präzise 503-Meldung nach Brokerverlust angepasst. PWA v51.
+
+## 2026-12-27 00:53 (Europe/Vienna)
+
+- Nach einem fehlgeschlagenen Stack-Build prüft die isolierte Smartmeter-Fixture den Abruf je Fehlerfall und den genauen Rückkehrwert. Fehlerdiagnose trennt Quellenstatus, Redirect-Prüfung, Liveness und Wallbox-API ohne Antwortinhalte. Ursache des ursprünglichen Ausfalls offen.
+
+## 2026-12-27 00:49 (Europe/Vienna)
+
+- Die Layoutprüfung testet auch nach einem simulierten Verbindungsverlust alle drei gesperrten Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur Wiederkehr.
+
+## 2026-12-27 00:46 (Europe/Vienna)
+
+- Die isolierte Layoutprüfung betätigt Übernehmen, Start und Stop zusätzlich per Touch, Maus und Tastatur und vergleicht jeden simulierten HTTP-Auftrag mit dem erwarteten Wert.
+
+## 2026-12-27 00:44 (Europe/Vienna)
+
+- Die drei Cockpit-Studien sind unabhängig als Auswahlvorlage bestätigt. Bei HTTP 200 unterscheidet die Übersicht nun fehlende Bediensitzung, ausgelasteten Reader und fehlgeschlagene Wallbox-Abfrage. Zugriffsschutz unverändert, PWA v50.
+
+## 2026-12-27 00:40 (Europe/Vienna)
+
+- Cockpit-Entwürfe: Skala vom letzten Teilstrich abgesetzt und manuelle Aktionen auch bei laufendem Ladevorgang wie im Bestand verfügbar. Test für Stop bei fehlender Messung im Demoablauf ergänzt.
+
+## 2026-12-27 00:39 (Europe/Vienna)
+
+- Die Bedienprüfung unterscheidet gesperrten Zugriff (403) von fehlender Verfügbarkeit (503). Tunnelhinweise und Tests für Host, Port und gesperrte Aktionen ergänzt. Keine Freigabe geändert. PWA v49.
+
+## 2026-12-27 00:38 (Europe/Vienna)
+
+- Phase 3E: Drei getrennt gestaltete, lokal bedienbare Cockpit-Studien mit simulierten Zuständen und eigenem Docker-Browsertest ergänzt. Keine Änderung der laufenden Website oder ihrer Zugriffsregeln.
+
 ## 2026-12-27 00:34 (Europe/Vienna)
 
 - Phase 3E „Cockpit“ vor Phase 4 eingeplant: gesperrte Bedienung untersuchen und drei Entwürfe für Desktop und Smartphone vor der Umsetzung zur Auswahl stellen.

@@ -8,14 +8,14 @@ const titles = { '/': 'Übersicht', '/diagramme': 'Diagramme', '/diagnose': 'Dia
 const electrical = ['power', 'energy', 'limit', 'current-0', 'current-1', 'current-2', 'voltage-0', 'voltage-1', 'voltage-2'];
 const diagnostic = ['plugged', 'charging', 'below', 'wallbox-error', 'charging-state', 'charging-raw', 'lock'];
 const palettes = {
-  dark: { bg: '#0c1a21', surface: '#142831', 'surface-top': '#19313a', border: '#334952',
-    text: '#edfaf9', muted: '#abc1c6', accent: '#76e5cf', 'on-accent': '#0c1a21',
-    blue: '#8bc7ec', 'blue-soft': '#1b3646', 'power-top': '#183f40',
-    'power-bg': '#143438', 'power-text': '#edfaf9' },
-  light: { bg: '#edf3f2', surface: '#ffffff', 'surface-top': '#ffffff', border: '#cfdddc',
-    text: '#102d38', muted: '#506871', accent: '#006e69', 'on-accent': '#ffffff',
-    blue: '#16638e', 'blue-soft': '#e3f0f7', 'power-top': '#d5f3eb',
-    'power-bg': '#e4f7f2', 'power-text': '#102d38' }
+  dark: { bg: '#091520', surface: '#091520', 'surface-top': '#091520', border: '#333e48',
+    text: '#f2f7ff', muted: '#9fafc3', accent: '#53e0ce', 'on-accent': '#0b1c25',
+    blue: '#8bc7ec', 'blue-soft': '#1b3646', 'power-top': '#091520',
+    'power-bg': '#091520', 'power-text': '#f2f7ff' },
+  light: { bg: '#edf3f5', surface: '#edf3f5', 'surface-top': '#edf3f5', border: '#c5cfd5',
+    text: '#112942', muted: '#52647a', accent: '#007578', 'on-accent': '#ffffff',
+    blue: '#16638e', 'blue-soft': '#e3f0f7', 'power-top': '#edf3f5',
+    'power-bg': '#edf3f5', 'power-text': '#112942' }
 };
 
 async function compactTheme(page, scheme) {
@@ -34,10 +34,10 @@ async function compactTheme(page, scheme) {
       }),
       weights: [...document.querySelectorAll('h1, h2, #power')].map(element =>
         ({ selector: element.id || element.tagName, weight: getComputedStyle(element).fontWeight,
-          expected: element.matches('.summary-card .card-top h2') ? '650' : '700' }))
+          expected: element.matches('.summary-card .card-top h2') ? '650' : element.matches('h2') ? '600' : '400' }))
     };
   }, palettes[scheme]);
-  assert.deepEqual(signature.tokens, palettes[scheme], `${scheme}: effective Energiefluss palette`);
+  assert.deepEqual(signature.tokens, palettes[scheme], `${scheme}: effective Dial palette`);
   if (locationPath(page) !== '/diagramme') assert(signature.badges.some(badge => badge.selector === '#status'), 'Live wallbox badge is checked');
   else assert.equal(await page.locator('#grid-status').count(), 1, 'Independent house-status badge is present');
   for (const badge of signature.badges) {
@@ -100,13 +100,15 @@ async function layoutFreeze(page, width, route) {
     assert.equal(layout.overview.gap, width > 480 ? '16px' : '10px');
     assert.equal(layout.summary.minHeight, '0px');
     {
-      const [power, vehicle, energy, limit] = await page.locator('.summary-card').evaluateAll(cards => cards.map(card => {
+      const [power, energy, limit, vehicle] = await page.locator('.summary-card').evaluateAll(cards => cards.map(card => {
         const { left, right, top, bottom } = card.getBoundingClientRect(); return { left, right, top, bottom };
       }));
       near(power.left, energy.left, 'power spans left edge'); near(power.right, limit.right, 'power spans right edge');
       near(vehicle.left, power.left, 'vehicle spans left edge'); near(vehicle.right, power.right, 'vehicle spans right edge');
       near(energy.top, limit.top, 'energy and limit share one row'); assert(energy.right < limit.left);
-      assert(power.bottom <= vehicle.top && vehicle.bottom <= energy.top);
+      assert(power.bottom <= energy.top && Math.max(energy.bottom, limit.bottom) <= vehicle.top);
+      if (width <= 1200) assert(panels[1].bottom < vehicle.top, 'Mobile controls precede vehicle details');
+      else assert(vehicle.right < panels[1].left, 'Vehicle details stay beside the controls');
     }
     assert.equal(columns(layout.measurements), width >= 704 ? 2 : 1, 'Phase/house measurements retain auto-fit layout');
     assert.equal(layout.measurements.gap, '16px');
@@ -219,7 +221,7 @@ async function systemTheme(page, scheme) {
   async function settle(expected) {
     await page.waitForFunction(value => getComputedStyle(document.documentElement).colorScheme === value
       && document.documentElement.dataset.effectiveTheme === value
-      && getComputedStyle(document.body).backgroundColor === (value === 'dark' ? 'rgb(12, 26, 33)' : 'rgb(237, 243, 242)'), expected);
+      && getComputedStyle(document.body).backgroundColor === (value === 'dark' ? 'rgb(9, 21, 32)' : 'rgb(237, 243, 245)'), expected);
   }
   const colors = () => page.evaluate(() => ['body', '#main-content', '.card'].map(selector => {
     const style = getComputedStyle(document.querySelector(selector));
@@ -231,7 +233,7 @@ async function systemTheme(page, scheme) {
   assert(await page.evaluate(value => matchMedia(`(prefers-color-scheme: ${value})`).matches, scheme));
   await settle(scheme);
   const initial = await colors();
-  assert.equal(await page.locator('.card').first().evaluate(element => getComputedStyle(element).borderTopLeftRadius), '16px', 'Shared card rounding');
+  assert.equal(await page.locator('.card').first().evaluate(element => getComputedStyle(element).borderTopLeftRadius), '0px', 'Flat Dial sections');
   await compactTheme(page, scheme);
   await textContrast(page, scheme);
   await page.emulateMedia({ colorScheme: scheme === 'light' ? 'dark' : 'light', reducedMotion: 'reduce' });
@@ -268,7 +270,9 @@ async function setup(browser, options = {}, denied = false) {
   } }));
   context.on('page', page => {
     page.on('pageerror', error => errors.push(String(error)));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push({ text: message.text(), url: message.location().url });
+    });
     page.on('request', request => requests.push({ method: request.method(), url: request.url(), document: page.url() }));
   });
   return { context, page: await context.newPage(), errors, requests };
@@ -354,7 +358,7 @@ async function skipLinkState(page, visible) {
          assert.deepEqual(await page.locator('form, input:not([type="checkbox"]), [role="button"], [role="checkbox"]').evaluateAll(nodes => nodes.map(n => n.id).sort()),
            route === '/' ? ['control-current', 'control-mode-custom', 'control-mode-manual', 'control-mode-pv'] : ['calendar-custom', 'calendar-date', 'calendar-from', 'calendar-to']);
          assert.deepEqual(await page.locator('button').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-           (route === '/' ? ['control-apply', 'control-start', 'control-stop', 'esp32-toggle'] :
+           (route === '/' ? ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'control-stop-inline', 'esp32-toggle'] :
              ['', '', '', '', '', '', '', 'calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display',
                ...(route === '/diagnose' ? ['read-limits'] : [])]).sort());
         if (route !== '/') {
@@ -465,24 +469,34 @@ async function skipLinkState(page, visible) {
       } finally { await context.close(); }
     }
     // Actual keyboard and pointer input; no focus/CSS injection or screenshot masking.
-    // The isolated HTTP Stop fixture never reaches MQTT or hardware.
+    // The isolated HTTP controls never reach MQTT or hardware.
     for (const width of [320, 390, 1440]) for (const scheme of ['light', 'dark']) {
-      const run = await setup(browser, { viewport: { width, height: 844 }, colorScheme: scheme });
+      const run = await setup(browser, { viewport: { width, height: 844 }, colorScheme: scheme,
+        hasTouch: width < 768, serviceWorkers: 'block' });
       const { page, context } = run;
-      let stops = 0;
+      const payloads = [];
+      let blocked = false;
       const inspection = { schema_version: 1, status: 'ok', minimum_ma: 6000, software_max_ma: 32000,
         id: 'a'.repeat(32), operation: 'inspect', reason: 'read_only_inspection', session: 'b'.repeat(32),
         lease: 'c'.repeat(32), fresh_for_seconds: 8, read_only: true, hardware_max_ma: 16000,
         installation_max_ma: 16000, effective_max_ma: 16000, firmware_raw: 123, write: null, preparation: null };
       await context.route('**/api/wallbox-control', route => {
         const post = route.request().method() === 'POST';
-        if (post) {
-          assert.deepEqual(route.request().postDataJSON(), { operation: 'stop', current_ma: 0 });
-          stops++;
-        }
+        const payload = post ? route.request().postDataJSON() : null;
+        if (post) payloads.push(payload);
+        if (blocked === 'address' && !post) return route.fulfill({ status: 403, json: {
+          status: 'forbidden', csrf: null, command_sent: false, command: null, inspection: null
+        } });
+        if (blocked && !post) return route.fulfill({ json: {
+          status: 'ok', csrf: 'fixture-csrf', command_sent: false, command: null,
+          inspection: { ...inspection, status: 'unavailable', reason: 'modbus_unavailable',
+            hardware_max_ma: null, effective_max_ma: null, firmware_raw: null,
+            fresh_for_seconds: 0, lease: null }
+        } });
+        const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
         return route.fulfill({ json: { status: 'ok', csrf: 'fixture-csrf', inspection, command_sent: post,
-          command: post ? { ...inspection, operation: 'stop', write: {
-            status: 'acknowledged', attempted: true, acknowledged: true } } : null } });
+          command: post ? { ...inspection, operation: payload.operation, write: ack,
+            preparation: payload.operation === 'start' ? ack : null } : null } });
       });
       try {
         await page.goto(new URL('/', base).href); await live(page);
@@ -508,7 +522,8 @@ async function skipLinkState(page, visible) {
         }), 'Original Stop remains reachable at page end');
         await page.locator('#control-stop').click();
         await page.waitForFunction(() => document.getElementById('control-result').textContent.includes('Protokoll-ACK'));
-        assert.equal(stops, 1, 'Exactly one synthetic Stop');
+        const expected = [{ operation: 'stop', current_ma: 0 }];
+        assert.deepEqual(payloads, expected, 'Exactly one synthetic Stop');
         assert(await page.locator('#control-result').evaluate(el => {
           const r = el.getBoundingClientRect();
           return r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.x + 8, r.y + 8) === el;
@@ -524,11 +539,119 @@ async function skipLinkState(page, visible) {
         await skipLinkState(page, false);
         await page.screenshot({ path: `/artifacts/skip-after-stop-${scheme}-${width}.png`, fullPage: true });
         await skipLinkState(page, false);
+        // Verify native activation (not DOM dispatch) at the original viewport.
+        const ready = () => page.waitForFunction(() => !document.getElementById('control-start').disabled);
+        await ready();
+        await page.locator('#mode-shortcut').click();
+        await page.waitForFunction(() => {
+          const option = document.querySelector('#mode-options label').getBoundingClientRect();
+          const nav = document.querySelector('.sidebar nav').getBoundingClientRect();
+          return option.top >= document.querySelector('.page-header').getBoundingClientRect().bottom &&
+            option.bottom <= (innerWidth < 768 ? nav.top : innerHeight);
+        });
+        const beforeEdit = payloads.length;
+        const slider = page.locator('#control-current');
+        await slider.fill('6');
+        assert(await page.locator('#control-minus').isDisabled());
+        await slider.fill('16');
+        assert(await page.locator('#control-plus').isDisabled());
+        await slider.fill('9');
+        for (const [step, amps] of [['plus', '10'], ['minus', '9']]) {
+          const key = page.locator('#control-' + step);
+          if (width < 768) await key.tap(); else await key.press('Enter');
+          assert.equal(await slider.inputValue(), amps);
+          assert.equal(await page.locator('#control-draft').textContent(), amps + ' A');
+        }
+        assert.equal(payloads.length, beforeEdit, 'Stepper edits only the draft');
+        async function editorView(state) {
+          await page.locator('.control-editor').evaluate(el =>
+            el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const visible = await page.evaluate(() => {
+            const top = document.querySelector('.page-header').getBoundingClientRect().bottom;
+            const bottom = innerWidth <= 740 ? document.querySelector('.sidebar nav').getBoundingClientRect().top : innerHeight;
+            return ['status', 'hint', 'minus', 'plus', 'apply', 'start', 'stop-inline'].filter(id => {
+              const el = document.getElementById('control-' + id), r = el.getBoundingClientRect();
+              return r.top < top || r.bottom > bottom ||
+                !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            });
+          });
+          assert.deepEqual(visible, [], state + ': status, limits and controls clear of header and navigation');
+          const start = await page.locator('#control-start').boundingBox();
+          const stop = await page.locator('#control-stop-inline').boundingBox();
+          assert(Math.abs(start.y - stop.y) < 1 && stop.x >= start.x + start.width + 8 &&
+            stop.height >= 58, state + ': Stop directly right of Start with separate touch targets');
+          await page.screenshot({path: `/artifacts/dial-${state}-${width}-${scheme}.png`, animations: 'disabled'});
+        }
+        await editorView('ready');
+        for (const input of width < 768 ? ['touch'] : ['mouse', 'keyboard']) {
+          for (const [id, operation, label] of [['apply', 'set_current', 'Stromvorgabe'],
+            ['start', 'start', 'Start'], ['stop-inline', 'stop', 'Stop']]) {
+            const button = page.locator('#control-' + id);
+            if (id !== 'stop') await button.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            if (input === 'touch') await button.tap();
+            else if (input === 'keyboard') await button.press('Enter');
+            else await button.click();
+            await page.waitForFunction(name => document.getElementById('control-result').textContent
+              .includes(name + ': Protokoll-ACK'), label);
+            await ready();
+            expected.push({ operation, current_ma: operation === 'stop' ? 0 : 9000 });
+            assert.deepEqual(payloads, expected, `${width} ${scheme} ${input} ${id}`);
+          }
+          console.log('Control targets:', width, scheme, input, 'apply/start/stop');
+        }
         // Also exercise an explicitly expanded layout viewport, independent of
         // which Chrome version implements fullPage via resize versus captureBeyondViewport.
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
         await page.setViewportSize({ width, height });
         await skipLinkState(page, false);
+        // A failed inspection must revoke the earlier successful inspection.
+        // Use coordinates because locator.click/tap would wait for enabled.
+        await page.setViewportSize({ width, height: 844 });
+        blocked = true;
+        await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        await page.waitForFunction(() => document.getElementById('control-status').textContent === 'Keine Verbindung zur Wallbox.');
+        for (const id of ['apply', 'start', 'stop-inline', 'stop']) {
+          const button = page.locator('#control-' + id);
+          assert(await button.isDisabled());
+          await page.locator('#control-current').focus();
+          assert(await button.evaluate(el => {
+            el.focus();
+            return document.activeElement !== el;
+          }), 'Disabled actions cannot take keyboard focus');
+          await page.keyboard.press('Enter');
+          if (id !== 'stop') await button.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const [x, y, hit] = await button.evaluate(el => {
+            const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+            return [x, y, document.elementFromPoint(x, y) === el];
+          });
+          assert(hit, `Disabled ${id} is not obscured at ${width}px`);
+          if (width < 768) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+        }
+        assert.deepEqual(run.errors, []);
+        blocked = 'address';
+        const denied = page.waitForResponse(response => response.status() === 403 &&
+          response.request().method() === 'GET' &&
+          response.url() === new URL('/api/wallbox-control', base).href);
+        await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        const forbidden = await denied;
+        await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('(403)'));
+        for (const id of ['apply', 'start', 'stop-inline', 'stop']) assert(await page.locator('#control-' + id).isDisabled());
+        await editorView('forbidden');
+        // Chromium also reports this deliberately rejected GET to the console.
+        // Require exactly one such message, only inside this negative case.
+        assert.deepEqual(run.errors, [{
+          text: 'Failed to load resource: the server responded with a status of 403 (Forbidden)',
+          url: forbidden.url()
+        }]);
+        run.errors.shift();
+        // Wait for a fresh read as a barrier and check requests as well as replies.
+        blocked = false;
+        await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        await ready();
+        assert.deepEqual(payloads, expected);
+        assert.equal(run.requests.filter(r => r.method === 'POST').length, expected.length);
+        console.log('Blocked controls: no POST', width, scheme);
         assert.deepEqual(run.errors, []);
       } finally { await context.close(); }
     }

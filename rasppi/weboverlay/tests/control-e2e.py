@@ -186,6 +186,8 @@ def main():
     web_port = 8080 if mode_test else port()
     mqtt_port = port()
     origin = f'http://127.0.0.1:{web_port}'
+    tunnel = mode_test and os.environ.get('CONTROL_INPUT') == 'keyboard'
+    browser_origin = 'http://192.0.2.1:18080' if tunnel else origin
     simulator = Simulator(mode_test)
     processes = []
     try:
@@ -209,13 +211,13 @@ def main():
                    'MQTT_CLIENT_ID': 'control-e2e-reader', 'MQTT_USERNAME': '',
                    'MQTT_PASSWORD': '', 'MQTT_PASSWORD_FILE': '',
                    'WALLBOX_INSTALLATION_MAX_MA': '16000', 'WALLBOX_AUTOMATION_WEB_URL': '',
-                   'SETTINGS_EDITOR_ENABLED': '0', 'WEB_CONTROL_ORIGIN': origin}
+                   'SETTINGS_EDITOR_ENABLED': '0', 'WEB_CONTROL_ORIGIN': browser_origin}
             router = '/app/public/index.php'
             if mode_test:
                 root_settings = root + '/settings'
                 os.makedirs(root_settings + '/weboverlay', mode=0o700)
                 env.update(SETTINGS_EDITOR_ROOT=root_settings, SETTINGS_EDITOR_ENABLED='1',
-                           SETTINGS_EDITOR_ORIGIN=origin, WALLBOX_AUTOMATION_WEB_URL=origin)
+                           SETTINGS_EDITOR_ORIGIN=browser_origin, WALLBOX_AUTOMATION_WEB_URL=origin)
                 subprocess.run(['php', '/app/tests/mode-profile.php'], env=env, check=True, timeout=5)
                 router = '/app/tests/mode-router.php'
                 processes.append(subprocess.Popen(['php', '/app/php/worker.php'],
@@ -235,7 +237,9 @@ def main():
             jar = http.cookiejar.CookieJar()
             client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), urllib.request.ProxyHandler({}))
             def request(path='/api/wallbox-control', body=None, token=None):
-                headers = {'Origin': origin}
+                headers = {'Origin': browser_origin}
+                if tunnel:  # Python readiness only; Chromium below sends its own unmodified headers.
+                    headers['Host'] = '192.0.2.1:18080'
                 if body is not None:
                     headers.update({'Content-Type': 'application/json', 'X-CSRF-Token': token})
                 req = urllib.request.Request(origin + path, data=json.dumps(body).encode() if body is not None else None,

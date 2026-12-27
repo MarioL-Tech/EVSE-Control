@@ -1,68 +1,96 @@
-/* Telemetrie, Statusregister und Einzelabfrage bleiben getrennte Quellen. */
+/* Separate rows for telemetry, register values and the one-off Modbus read. */
 .current-data, .diagnosis-readings .card, #limit-check {
-  padding: clamp(16px, 2vw, 24px);
+  padding: 0;
+  border: 0;
   overflow-wrap: anywhere;
-  background: var(--surface);
 }
-.current-data { margin-top: 16px; border-block-start: 3px solid var(--blue); }
-.current-data h2, .diagnosis-readings h2 { font-size: 1.1rem; letter-spacing: -.025em; }
-.current-data .status-line, .diagnosis-readings .diagnostic {
-  background: var(--blue-soft);
-  border-radius: 10px;
-  padding: 10px 12px;
-  gap: 8px 12px;
+.current-data, .current-data + .diagnosis-readings, #limit-check {
+  margin: 0;
+  padding-block: var(--section-gap);
+  border-block-end: 1px solid var(--border);
 }
-.current-data .badge { padding: 4px 10px; border-radius: 8px; font-size: .875rem; }
+.current-data { padding-block-start: 0; }
+.telemetry-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.current-data h2, .diagnosis-readings h2 { font-size: 1.125rem; margin: 0; }
+.telemetry-heading .eyebrow, .diagnosis-readings .eyebrow, #limit-check .eyebrow {
+  color: var(--accent);
+  margin: 3px 0 0;
+}
+.current-data .status-line { margin-top: 12px; gap: 8px 12px; }
 #reason { flex: 1 1 14rem; font-size: .925rem; }
 .current-data :is(.metadata, .timestamps) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 20px;
-  font-size: .85rem;
+  font-size: .875rem;
   margin-top: 16px;
 }
 .current-data .timestamps > div { display: block; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border); }
 .current-data :is(.metadata strong, .timestamps dd) {
   display: block;
-  max-width: none;
   margin: 3px 0 0;
   text-align: left;
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 600;
 }
+.current-data .metadata strong { font-size: clamp(1.125rem, 2vw, 1.55rem); letter-spacing: -.035em; }
 .diagnosis-note, #limit-status { color: var(--muted); font-size: .875rem; }
 .diagnosis-note { margin-top: 12px; }
 .diagnosis-next {
   margin-top: 12px;
   padding-inline-start: 12px;
-  border-inline-start: 3px solid var(--blue);
+  border-inline-start: 3px solid var(--warn);
+  font-size: .925rem;
 }
 .current-data:has(#status[data-tone=good]) .diagnosis-next,
 #wallbox-error:not([data-tone=warning]) + .diagnosis-next { display: none; }
-.current-data:has(#status[data-tone=warning]),
-#wallbox-error + .diagnosis-next { border-color: var(--warn); }
-#wallbox-error[data-tone=warning] { background: var(--warn-soft); }
+#wallbox-error { font-size: 1rem; }
+#wallbox-error[data-tone=warning] { color: var(--warn); }
 .diagnosis-readings, #limit-values .details-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 clamp(32px, 5vw, 80px);
 }
 .diagnosis-readings table { margin-top: 14px; table-layout: fixed; }
 .diagnosis-readings th:first-child { width: 23%; }
-.diagnosis-readings thead th { text-transform: none; letter-spacing: normal; font-size: .8rem; }
-.diagnosis-readings td { font-size: 1rem; font-weight: 650; }
+.diagnosis-readings thead th { text-transform: none; letter-spacing: normal; font-size: .875rem; }
+.diagnosis-readings td { font-size: 1.125rem; font-weight: 600; letter-spacing: -.02em; }
 .facts dt, #diag-source { font-size: .875rem; }
-.facts dd { font-size: .95rem; }
-#diag-source { border-inline-start-color: var(--blue); }
+.facts dd { font-size: 1rem; }
+#diag-source { padding: 12px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
 #read-limits {
-  font-weight: 650;
-  color: var(--blue);
-  background: var(--blue-soft);
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+  padding-inline: 1.25rem;
   scroll-margin-block-end: var(--dock-space, 88px);
 }
-#read-limits:hover:enabled { border-color: currentColor; }
+#read-limits:hover:enabled { box-shadow: inset 0 0 0 2px var(--on-accent); }
+#read-limits:disabled { opacity: .6; }
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1040px) {
+  .diagnosis-readings { grid-template-columns: minmax(0, 1fr); }
+  .diagnosis-readings .card + .card {
+    margin-top: var(--section-gap);
+    padding-top: var(--section-gap);
+    border-top: 1px solid var(--border);
+  }
+}
 @media (max-width: 680px) {
-  .current-data :is(.metadata, .timestamps) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .current-data .metadata span { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
-  .current-data .timestamps > div { padding-top: 6px; }
+  .current-data :is(.metadata, .timestamps) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .current-data :is(.metadata span, .timestamps > div) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding-block: 6px;
+  }
+  .current-data .timestamps { margin-top: 4px; }
   #read-limits { width: 100%; }
   #limit-check .facts > div { display: block; }
   #limit-check dd { text-align: left; max-width: none; }

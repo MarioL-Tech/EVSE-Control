@@ -26,19 +26,39 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 .dashboard { display: grid; gap: 18px; align-items: start; }
 .dashboard > * { min-width: 0; }
 .dashboard .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dashboard .power-card, .dashboard .vehicle-card { grid-column: 1 / -1; }
+.dashboard .power-card { grid-column: 1 / -1; }
 .dashboard .summary-card { min-height: 0; overflow-wrap: anywhere; }
 .dashboard .summary-card .card-top { flex-wrap: wrap; }
-.dashboard .power-card { background: var(--accent-soft); border: none; padding: clamp(16px, 2vw, 32px); }
-.power-card .card-top .eyebrow { font-size: .85rem; }
-.dashboard .power-card .hero-value { font-size: clamp(2.4rem, 5vw, 4.5rem); color: var(--accent); }
-.dashboard .power-card .metric-icon { color: var(--accent); background: var(--surface); }
-.dashboard .vehicle-card { border-left: 5px solid var(--border); }
-.dashboard .vehicle-card[data-charging] { border-left-color: var(--accent); }
+.dashboard .summary-card { padding-inline: 0; }
+.dashboard .power-card { border: none; padding: 0; }
+.dial {
+  position: relative; width: min(100%, 500px); margin-inline: auto;
+  container-type: inline-size; color: var(--accent);
+}
+.dial svg { display: block; width: 100%; }
+.dial-reading {
+  position: absolute; inset: 12% 0 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2cqi;
+  text-align: center; color: var(--muted); font-size: clamp(.85rem, 4cqi, 1.1rem);
+}
+.dashboard .dial #power {
+  font-size: 13cqi; line-height: 1.1; font-weight: 400;
+  margin: 0; letter-spacing: -.06em; color: var(--text);
+}
+#dial-state { font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .85em; }
+.dashboard:has([data-charging]) #dial-state { color: var(--accent); }
+.dashboard .vehicle-card { padding-block: 14px; }
+.dashboard .vehicle-card[data-charging] .metric-icon { color: var(--accent); }
 .dashboard .vehicle-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem),1fr)); }
 .dashboard .vehicle-facts dt { font-size: .82rem; }
-#mode-shortcut { align-self: flex-start; font-weight: 650; color: var(--accent); padding-block: 10px; min-height: 44px; }
-#wallbox-control { scroll-margin-block-start: 10rem; }
+#mode-shortcut {
+  align-self: center; color: var(--accent); font-weight: 600;
+  padding: 11px 20px; min-height: 46px; background: var(--fill); border-radius: 40px;
+}
+.connections .subtle, #reg-brief { text-align: center; }
+.dashboard .paths { margin: 18px 0 6px; color: var(--muted); font-size: .9rem; }
+.dashboard .paths div { grid-template-columns: 1fr 2fr 1fr; }
+#wallbox-control, #mode-options { scroll-margin-block-start: 10rem; }
 .paths { display: grid; gap: 10px; margin-block: 8px; }
 .paths div { display: grid; align-items: center; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; }
 .paths span:last-child { text-align: right; }
@@ -62,19 +82,53 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 #wallbox-control { display: block; margin-top: 0; }
 .dashboard .esp32-panel { margin-top: 18px; }
 .dashboard .control-editor { grid-template-columns: minmax(0,1fr); }
-.dashboard .control-actions { grid-column: 1; grid-row: auto; display: flex; }
-.dashboard .control-actions button { flex: 1 1 8rem; padding-inline: 8px; overflow-wrap: anywhere; }
+.dashboard .control-editor label { justify-content: center; color: var(--muted); }
+#control-hint { margin: 0; text-align: center; color: var(--text); }
+#mode-shortcut { max-width: 100%; text-align: center; }
+.amp-stepper {
+  display: grid; align-items: center; grid-template-columns: 50px minmax(0, 1fr) 50px;
+  max-width: 24rem; width: 100%; margin-inline: auto; text-align: center;
+}
+.amp-stepper button {
+  width: 50px; height: 50px; padding: 0; border-radius: 50%; font-size: 1.6rem;
+  background: var(--fill); border: none; color: var(--text);
+}
+.amp-stepper button:disabled { opacity: .5; }
+.amp-stepper button:enabled:hover { background: var(--accent-soft); }
+#control-draft { background: none; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
+.dashboard .control-actions {
+  grid-column: 1; grid-row: auto; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px;
+}
+#control-apply { grid-column: 1 / -1; }
+#control-stop-inline:enabled { color: var(--bad); border-color: var(--bad); background: var(--surface); }
+#control-stop-inline:enabled:hover { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+.dashboard .control-actions button, #control-stop { border-radius: 40px; }
+.dashboard .esp32-panel { border: none; border-top: 1px solid var(--border); padding-inline: 0; background: none; border-radius: 0; }
+.dashboard .control-actions button { padding-inline: 8px; overflow-wrap: anywhere; }
 .dashboard .control-mode-options { gap: 6px; }
 .dashboard .control-mode-options label { padding: 10px; box-shadow: none; min-height: 80px; font-size: .86rem; }
-#automation-status:not(:empty), #reg-history:not(:empty) { padding: 12px; background: var(--blue-soft); border-radius: 10px; }
+#automation-status:not(:empty), #reg-history:not(:empty) { color: var(--muted); padding-block: 6px; }
 #reg-history { margin-top: 14px; color: var(--muted); }
 #regulation .control-facts > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
 #regulation :is(dt,dd) { font-size: .9rem; margin: 0; }
-#reg-delay { margin-top: 10px; }
+#reg-delay { margin-top: 10px; font-size: .875rem; }
 #reg-brief { font-size: .9rem; line-height: 1.4; min-height: 2lh; }
 @media (min-width: 1201px) {
   #reg-brief { display: none; }
   .dashboard { grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); }
+  #wallbox-control { grid-column: 2; grid-row: 1 / span 2; }
+  .connections { grid-column: 1; }
+}
+@media (max-width: 1200px) {
+  .dial { width: min(94%, 365px, 42vh); min-width: min(100%, 260px); }
+  .dashboard .overview .summary-card:not(.power-card) { padding: 10px 0 0; }
+  .overview .summary-card:not(.power-card) .metric-icon { display: none; }
+  .dashboard .overview .card-top { margin-bottom: 4px; }
+  .dashboard .overview .hero-value { font-size: 1.3rem; margin: 0; font-weight: 500; }
+  #wallbox-control { padding-block-start: 12px; }
+  #wallbox-control > .card-top { margin: 0; }
+  .dashboard .control-editor { gap: 4px; }
 }
 @media (max-width: 480px) {
   .page-header h1 { font-size: 1.25rem; }

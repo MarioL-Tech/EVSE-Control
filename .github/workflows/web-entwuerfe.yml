@@ -15,6 +15,23 @@ jobs:
       - run: |
           docker build -f rasppi/weboverlay/Dockerfile.browser -t evse-web-browser:test rasppi/weboverlay
           mkdir -p artifacts
+          docker run --rm --network none \
+            -v "$PWD/docs/web-entwuerfe-cockpit.html:/docs/web-entwuerfe-cockpit.html:ro" \
+            -v "$PWD/docs/web-entwuerfe-studio.svg:/docs/web-entwuerfe-studio.svg:ro" \
+            -v "$PWD/rasppi/weboverlay/static/icon.svg:/rasppi/weboverlay/static/icon.svg:ro" \
+            -v "$PWD/docs/web-entwuerfe-cockpit.cjs:/tests/cockpit.cjs:ro" \
+            -v "$PWD/artifacts/cockpit:/out" evse-web-browser:test node cockpit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cockpit
+          path: |
+            docs/web-entwuerfe-cockpit.html
+            docs/web-entwuerfe-studio.svg
+            rasppi/weboverlay/static/icon.svg
+            artifacts/cockpit/*.png
+          if-no-files-found: error
+      - run: |
           docker run --rm --network none -v "$PWD/docs/web-entwuerfe-vergleich.cjs:/tests/comparison.cjs:ro" \
             -v "$PWD/artifacts:/out" evse-web-browser:test node comparison.cjs
           docker run --rm --network none -v "$PWD/docs/web-entwuerfe.html:/design.html:ro" \

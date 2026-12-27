@@ -43,8 +43,9 @@
       <div class="settings-placeholder">
         <details open class="card setting-category">
           <summary><h2 id="charging-heading">Ladeprofile</h2></summary>
-          <p class="section-intro">Hier bearbeitest du Vorlagen. Leere Felder bleiben offen. Den Modus wählst du separat auf der Übersicht.</p>
+          <div class="profile-layout">
           <form id="charging-form" autocomplete="off">
+            <p class="section-intro">Leere Felder bleiben offen. Den Modus wählst du auf der Übersicht.</p>
             <fieldset id="charging-fields" disabled><legend class="sr-only">Moduskonfiguration</legend></fieldset>
             <p id="charging-save-note">Speichern aktiviert keinen Modus. Alle Profile werden zusammen gespeichert.</p>
             <p id="charging-status" role="status">Lade Einstellungen …</p>
@@ -53,7 +54,7 @@
           </form>
           <section id="preview" aria-labelledby="preview-heading">
             <h3 id="preview-heading" class="settings-group-title">Vorschau des Entwurfs</h3>
-            <p class="section-intro">Nur hier im Browser. Die Vorschau speichert nichts, aktiviert keinen Modus und sendet keine Befehle.</p>
+            <p class="section-intro">Simulation im Browser. Kein Speichern, keine Aktivierung, keine Befehle.</p>
             <div class="charging-profile-fields charging-installation">
               <label class="setting-field" for="preview-mode">Profil
                 <select id="preview-mode" autocomplete="off"><option value="pv">PV-Regelung</option><option value="custom">Benutzerdefiniert</option></select>
@@ -63,21 +64,21 @@
               </label>
             </div>
             <div id="preview-body" hidden>
-              <p>Angenommen: Ein ladebereites Fahrzeug folgt jedem Ziel sofort. Auch ohne Fahrzeug zeigt die Rechnung das Potenzial, nicht den tatsächlichen Ladestrom. Zeiten gelten für Wien.</p>
-              <p>Beide Grenzen sind lokale Annahmen, keine ausgelesenen oder geprüften Werte.</p>
+              <p>Annahme: Das Fahrzeug folgt jedem Ziel sofort. Auch ohne Fahrzeug siehst du mögliche, nicht gemessene Ladeströme. Zeit: Wien.</p>
+              <p>Beide Grenzen sind Annahmen, weder ausgelesen noch geprüft.</p>
               <div class="charging-profile-fields charging-installation">
                 <label class="setting-field" for="preview-installation">Installation (A)<input id="preview-installation" autocomplete="off" type="number" min="6" max="32" step="0.001" placeholder="6–32"></label>
                 <label class="setting-field" for="preview-hardware">Gerät (A)<input id="preview-hardware" autocomplete="off" type="number" min="6" max="32" step="0.001" placeholder="6–32"></label>
               </div>
               <div id="preview-synthetic" hidden>
-                <p>Testwerte bleiben bis zur Änderung konstant. Netzleistung: positiv für Bezug, negativ für Einspeisung. Bei mitgemessener Wallbox deren Anteil angeben, auch bei 0 W.</p>
+                <p>Testwerte bleiben konstant. Bezug positiv, Einspeisung negativ. Bei mitgemessener Wallbox den Anteil auch bei 0 W angeben.</p>
                 <div class="charging-profile-fields">
                   <label class="setting-field" for="preview-voltage">Spannung je Phase (V)<input id="preview-voltage" autocomplete="off" type="number" min="150" max="300" step="any" placeholder="150–300"></label>
                   <label class="setting-field" for="preview-grid">Netzleistung (W)<input id="preview-grid" autocomplete="off" type="number" step="any"></label>
                   <label class="setting-field" for="preview-wallbox">Wallboxanteil (W)<input id="preview-wallbox" autocomplete="off" type="number" min="0" step="any"></label>
                 </div>
               </div>
-              <p id="preview-live" hidden>Live: Spannungen und bei Bedarf Wallboxleistung sowie Netzleistung. Einspeisung ist keine Messung der PV-Erzeugung. Simulierte Last fließt nicht in die Messwerte ein.</p>
+              <p id="preview-live" hidden>Live: Spannungen, bei Bedarf Wallbox- und Netzleistung. Die Einspeisung zeigt nicht die gesamte PV-Erzeugung. Die simulierte Last zählt nicht mit.</p>
             </div>
             <p id="preview-status" role="status">Vorschau aus.</p>
             <p id="preview-countdown" hidden></p>
@@ -93,25 +94,32 @@
               <div><dt>Simulierter Strom</dt><dd id="preview-current"></dd></div>
             </dl>
           </section>
+          </div>
         </details>
         <details open class="card setting-category" id="esp32-rfid">
           <summary><h2 id="esp32-rfid-heading">RFID-Karten</h2></summary>
           <p id="esp32-rfid-status" class="subtle" role="status">ESP32 noch nicht geprüft.</p>
           <dl class="facts"><div><dt>Gespeicherte Karten</dt><dd id="esp32-rfid-count">Unbekannt</dd></div>
             <div><dt>Anlernen</dt><dd id="esp32-rfid-enrolling">Unbekannt</dd></div></dl>
-          <div class="setting-heading" data-setting-info="esp32-enroll" data-title="Karte anlernen" data-help="Das Anlernfenster gilt für eine Karte und endet nach 30 Sekunden. Karte erst nach dem Start neu auflegen. Abbrechen beendet das Fenster."><strong>Karte anlernen</strong></div>
-          <div class="esp32-actions"><button type="button" id="esp32-enroll" disabled>Anlernen starten</button>
-            <button type="button" id="esp32-cancel" disabled>Abbrechen</button></div>
-          <div class="esp32-revoke"><div class="setting-heading" data-setting-info="esp32-uid" data-title="Karte widerrufen" data-help="Trage die privat notierte UID ein. Erst „Karte widerrufen“ sendet sie. Gespeicherte UIDs werden nicht angezeigt."><label for="esp32-uid">Private Karten-UID</label></div>
-            <input id="esp32-uid" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="29" pattern="(?:[0-9A-Fa-f]{2}:){3}(?:(?:[0-9A-Fa-f]{2}:){3}){0,2}[0-9A-Fa-f]{2}" aria-describedby="uid-format-error" placeholder="Format: XX:XX:XX:XX …">
-            <button type="button" id="esp32-revoke" disabled>Karte widerrufen</button></div>
-          <p class="setting-error" id="uid-format-error" role="status" hidden>Bitte 4, 7 oder 10 Hexadezimalpaare mit Doppelpunkt trennen.</p>
+          <div class="rfid-layout">
+            <div>
+              <div class="setting-heading" data-setting-info="esp32-enroll" data-title="Karte anlernen" data-help="Das Anlernfenster gilt für eine Karte und endet nach 30 Sekunden. Karte erst nach dem Start neu auflegen. Abbrechen beendet das Fenster."><strong>Karte anlernen</strong></div>
+              <div class="esp32-actions"><button type="button" id="esp32-enroll" disabled>Anlernen starten</button>
+                <button type="button" id="esp32-cancel" disabled>Abbrechen</button></div>
+            </div>
+            <div class="esp32-revoke">
+              <div class="setting-heading" data-setting-info="esp32-uid" data-title="Karte widerrufen" data-help="Trage die privat notierte UID ein. Erst „Karte widerrufen“ sendet sie. Gespeicherte UIDs werden nicht angezeigt."><label for="esp32-uid">Private Karten-UID</label></div>
+              <input id="esp32-uid" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="29" pattern="(?:[0-9A-Fa-f]{2}:){3}(?:(?:[0-9A-Fa-f]{2}:){3}){0,2}[0-9A-Fa-f]{2}" aria-describedby="uid-format-error" placeholder="Format: XX:XX:XX:XX …">
+              <button type="button" id="esp32-revoke" disabled>Karte widerrufen</button>
+              <p class="setting-error" id="uid-format-error" role="status" hidden>Bitte 4, 7 oder 10 Hexadezimalpaare mit Doppelpunkt trennen.</p>
+            </div>
+          </div>
           <p id="esp32-rfid-result" class="subtle" role="status" hidden></p>
         </details>
         <details open class="card setting-category">
           <summary><h2 id="env-heading">Dienstkonfiguration (.env)</h2></summary>
           <p class="section-intro">Gespeicherte Änderungen gelten erst nach Neuerstellung des Dienstes.</p>
-          <p id="env-service-label">Dienst auswählen</p>
+          <p id="env-service-label" class="sr-only">Dienst auswählen</p>
           <div id="env-services" class="env-services" role="group" aria-labelledby="env-service-label">
             <details class="env-service-category" data-service="uart"><summary>UART</summary></details>
             <details class="env-service-category" data-service="wallbox"><summary>Wallbox</summary></details>

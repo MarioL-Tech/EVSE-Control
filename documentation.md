@@ -873,6 +873,128 @@ verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
   mit je 181 Tests auf drei MariaDB-Versionen, [UART](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325218)
   mit 54 Tests und [ESP32](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324949) mit 42 nativen Fällen und Firmware-Build ohne Flash.
 
+### Phase 3E – Cockpit: Prüfumfang ohne Hardware
+
+**Auswahl und Übertragung.** Die [interaktive Auswahlvorlage](docs/web-entwuerfe-cockpit.html)
+zeigt Instrument, Studio und Puls mit identischen Beispieldaten, ohne Dienstzugriff.
+[Vergleichslauf](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52026395359)
+auf `62115e2`: 3 Varianten × 4 Zustände × 3 Breiten × 2 Farbschemata.
+Die Produktumsetzung der gewählten Variante A (Dial) begann mit `01d2c76`.
+Die vier Seiten behalten gegenüber `7b21aea` alle 197 vorhandenen IDs,
+die bisherigen Bedienelemente und das Originalschild. Der Link am Instrument
+springt jetzt direkt zu `#mode-options`; `#wallbox-control` bleibt erreichbar.
+Unter Übernehmen stehen Start und Stop nebeneinander. Der zusätzliche Stop
+rechts von Start und der beim Scrollen erreichbare Stop im Seitenkopf teilen
+sich Freigabe, laufenden Auftrag und Rückmeldung. Beide benötigen weder einen
+bestimmten Modus noch eine gültige Stromgrenze.
+Die Moduswahl ist keine Bestätigung: Ein noch ausstehender Wechsel, eine
+erforderliche Neuwahl und ein unklarer Ausgang sind am Link erkennbar.
+
+**Mischversionen.** Bei den Editorstrukturen aus `7b21aea` und `902ab7a`
+steht der Hinweis außerhalb des Editors. `wallbox-control-browser.cjs`
+stellt beide Formen vor der Skriptinitialisierung nach (ohne und mit
+Schrittregler). Erwartet werden genau Übernehmen und Start mit 9 A sowie
+Stop ohne Stromvorgabe. Im Gegenversuch kennt die simulierte ältere
+Bedienlogik nur den Stop im Kopf. Dieser bleibt bedienbar, der zweite
+Stop bleibt verborgen. Das prüft die Kompatibilität der Bedienlogik,
+nicht den Updatezeitpunkt eines installierten Clients.
+
+**Browserfreigabe.** `control-http.cjs` vergleicht dieselbe
+TCP-Gegenstelle mit passendem Host, abweichendem Namen und abweichendem
+Port. Ein abgelehnter Host darf weder eine Sitzung anlegen noch MQTT erreichen.
+`wallbox-control-browser.cjs` prüft die getrennten Hinweise für 403 und 503,
+negative Reader-Prüfungen trotz HTTP 200 (Auslastung, fehlende Verbindung,
+Lesefehler), gesperrte Aktionen und den Erhalt eines unklaren Auftragsergebnisses.
+`layout-browser.cjs` bedient Übernehmen, Start und Stop per Touch (320 und
+390 px), Maus und Enter (1440 px). Nach negativer Prüfung werden die
+Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur
+Wiederkehr geprüft. Die Antworten sind simuliert. Die Aufnahmen
+`dial-ready-*.png` und `dial-forbidden-*.png` zeigen den zum Editor gescrollten
+Viewport mit der festen Navigation, keine zusammengesetzte Gesamtseite.
+
+**Aussagegrenzen.** Eine Anfrage auf dem Pi gegen dessen eigenes Loopback
+ohne HTTP-Antwort ist kein Befund zur Browserfreigabe. Der
+[Tunneltest](SETUP.md#browserzugriff-über-vorhandenes-sshwireguard) gehört
+auf den Browserrechner. Dort wurde per curl über IPv4-Loopback ein 403
+beobachtet. Entscheidend ist der anschließende Betreiberbefund im Browser:
+`wallbox-control.js` lud mit 200, sieben von Zeile 185 ausgelöste Fetches
+lieferten 403. Auf dem Vergleichsstand `fbf99a8` ist das der GET auf
+`/api/wallbox-control`. Der Betreiber verglich im laufenden Webcontainer
+die wirksame Origin mit beiden HTTP-Loopback-Varianten am Tunnelport:
+keine stimmte überein. Die Adressleiste war im Netzwerkausschnitt nicht
+sichtbar. Weitere lokale Vergleiche des Betreibers bestätigten für die
+Freigabe HTTP und denselben Port, aber die LAN-Adresse des Pi als Host.
+
+`ControlHttp::checkOrigin()` prüft Host samt Port, gegebenenfalls Origin
+und Fetch-Site vor Sitzung und MQTT. Bei Ablehnung verwirft der Browser
+Bedienbereitschaft und CSRF-Token. Die Tasten sind dann absichtlich
+deaktiviert; ein verdecktes Klickziel ist zur Erklärung nicht nötig.
+Die unabhängige Nachprüfung bestätigt diese Ursache.
+
+**Betreiberprüfung nach Adresswechsel:** Im separaten Helium-Profil blieb
+die freigegebene Webadresse erhalten. Die Auflösungsregel verwies auf das
+lokale Ende des bestehenden SSH-Forwards. Das Netzwerkfenster zeigte vier
+Fetches auf `wallbox-control` mit HTTP 200 und IPv4-Loopback am Tunnelport
+als Gegenstelle. Der Betreiber bestätigte, dass Start, Stop und Übernehmen
+nicht mehr ausgegraut waren. Kein Nachweis eines POST, einer Ladung oder
+der Auslieferung der neuen Cockpit-Version auf dem Pi. Weder eine neue
+Origin noch ein Container-Neubau waren für diese Prüfung erforderlich.
+
+**Instrument (Dial):** Der Bogen zeigt die frische Wirkleistung in kW.
+Die Skalenenden 11, 22 und darüber die nächste 5-kW-Stufe dienen nur der
+Anzeige. Sie sind weder Gerätegrenzen noch eine Phasenerkennung. Bei 0 kW
+bleibt die Skala sichtbar, bei Messausfall entfallen Skalenmaximum und
+Ausschlag. Plus, Minus und Schieberegler ändern denselben lokalen Entwurf.
+Ein abgewiesener POST ohne Versand unterscheidet Zugriff bzw. Sitzung
+(403) von einer fehlenden Bedienverbindung (503).
+
+Zusätzlich zu den HTTP-Fixtures führt die Web-CI `control-mode-e2e-browser.cjs`
+mit Maus und Tastatur (1440 px) sowie Touch (390 px) aus. Jeder Durchlauf
+startet eine eigene isolierte Gegenstelle. Pro Lauf fordert `control-e2e.py`
+genau 13 PTY-Schreibframes. Nach Brokerverlust prüft der Browser die gesperrten
+Trefferflächen bzw. den verweigerten Fokus und das Ausbleiben weiterer POSTs.
+
+**Prüfstand `c7b1214`, PWA v57.** Im [Weblauf](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52034781874)
+bestätigten [Maus und Tastatur](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52034781874/job/160889494425)
+und [Touch](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52034781874/job/160889494234)
+je Eingabeart die 13 erwarteten Schreibtelegramme ohne Wiederholung.
+Der Stop neben Start erhielt das simulierte ACK, beim Stop im Kopf blieb
+das Ergebnis nach ACK-Verlust unklar. Die zusätzliche 403-Prüfung erfolgt
+im Browser mit simuliertem HTTP, nicht durch einen realen Gerätezugriff.
+Beide Läufe prüften 14.976 Vergleichswerte, 26 Reglerzustände bei 390 und
+1440 px, 38 Theme-Fälle sowie den PWA-Wechsel mit offenem Altclient.
+
+**Nachprüfung der Ladeprofile (PWA v58).** Die vorherige 390-px-Aufnahme
+zeigte während des Farbwechsels im ersten Auswahlfeld einen Kontrast von
+nur rund 1,1:1. Auf einer von zwei 1440-px-Gesamtaufnahmen fehlten zudem
+die fünf Feldbeschriftungen im benutzerdefinierten Profil. Die Ursache des
+Unterschieds zwischen diesen beiden Gesamtaufnahmen ist nicht nachgewiesen.
+Settings schaltet jetzt Text und Fläche ohne Farbüberblendung um.
+`charging-settings-browser.cjs` prüft die CSS-Übergänge sowie Zuordnung,
+Lage und Erreichbarkeit aller fünf Beschriftungen. Für die Sichtprüfung
+entstehen neben den Gesamtseiten auch gescrollte Ausschnitte bei 320, 390
+und 1440 px. [Lauf 1](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52126474395/artifacts/17983569327)
+und [Lauf 2](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52126474395/artifacts/17984335565)
+gehören zum Stand `c110b07`. In beiden Läufen sind alle fünf Beschriftungen in
+der Gesamtseite (1440 px, dunkel) und den drei gescrollten Profilansichten
+sichtbar. Im ersten Auswahlfeld der 390-px-Aufnahme ergeben die beiden
+häufigsten Farben im Textbereich (#112942 auf #e0e7ea) etwa 11,8:1.
+Das ist eine Stichprobe, keine Kontrastfreigabe für die gesamte Website.
+
+Die [Web-CI für v58](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52126474395)
+wiederholte die obige Eingabematrix mit 13 exakten PTY-Schreibtelegrammen je
+Eingabeart, die Sperr- und Mischversionstests sowie die PWA- und Reglerprüfung.
+Je Weblauf zeigen zwölf separate Editoraufnahmen den freigegebenen und den
+durch HTTP 403 gesperrten Zustand in beiden Farbschemata.
+
+Zwei voneinander unabhängige Prüfer sichteten 105 bzw. 78 PNGs aus den
+beiden Läufen, jeweils alle vier Seiten auf Desktop und Mobilgerät in Hell
+und Dunkel. Beide bestätigten die Profilbeschriftungen und die gescrollten
+Bedienansichten. In Lauf 2 fehlt in `charging-week-1440-dark.png` die
+deaktivierte Taste „Regeln speichern“. In der Gesamtaufnahme und in Lauf 1
+ist sie sichtbar. Die Ursache ist ungeklärt. Der Test prüft die Sperre bei
+unverändertem Entwurf und das tatsächliche Speichern nach einer Änderung.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

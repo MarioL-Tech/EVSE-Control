@@ -189,24 +189,36 @@ Standortnachweise getrennt führen.
 ist und was sich als Nächstes bedienen lässt. Technische Details bleiben
 erreichbar, ohne die Übersicht zu dominieren.
 
-- [ ] Klären, warum Start, Stop und Übernehmen beim Zugriff über den SSH-Tunnel
+- [x] Klären, warum Start, Stop und Übernehmen beim Zugriff über den SSH-Tunnel
   nicht bedienbar waren. Bedienverbindung, freigegebene Browseradresse und
   Klickziele getrennt prüfen. Bei einer Sperre den konkreten Grund knapp
   anzeigen. Origin- und CSRF-Schutz erhalten; Stop bei frischer Bedienverbindung
   nicht an Modus, Stromgrenzen oder ESP32 koppeln.
-- [ ] Drei deutlich verschiedene, interaktive Entwürfe für Desktop und
+- [x] Drei deutlich verschiedene, interaktive Entwürfe für Desktop und
   Smartphone mit identischen Beispieldaten gegenüberstellen. Ladeleistung
   und Bedienung priorisieren, Erklärungstexte reduzieren. Laden, Pause,
   fehlende Messwerte und gesperrte Bedienung zeigen – ohne Gerätezugriff.
-- [ ] Die drei Entwürfe dem Projektinhaber zur Auswahl vorlegen. Erst nach
+- [x] Die drei Entwürfe dem Projektinhaber zur Auswahl vorlegen. Erst nach
   seiner Entscheidung die gewählte Gestaltung auf Übersicht, Diagramme,
   Diagnose und Settings übertragen. Originales blau-grünes EVSE-Schild,
   alle Funktionen, Tabs und Unteransichten beibehalten.
 
-**Abnahme:** Zwei unabhängige Sichtprüfungen auf Desktop und Mobilgerät in
-Hell und Dunkel. Start, Stop und Übernehmen per Touch, Maus und Tastatur
-gegen eine simulierte Wallbox prüfen, einschließlich gesperrter Zustände.
-Die reale Hardwareabnahme bleibt getrennt.
+[Entwürfe öffnen](docs/web-entwuerfe-cockpit.html): A Instrument, B Studio,
+C Puls. Zwei unabhängige Sichtprüfungen bestätigen die Auswahlvorlage auf
+`62115e2` ([Docker-CI](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52026395359), Artefakt `cockpit`).
+Die 72 Ansichten zeigen simulierte Daten. Gewählt wurde **A – Instrument
+(Dial)**. Zwei unabhängige Sichtprüfungen bestätigen die Umsetzung auf
+allen vier Seiten einschließlich Stop neben Start und im Seitenkopf.
+
+**Hardwarefrei bestätigt:** Desktop und Mobilansicht in Hell und Dunkel;
+Start, Stop und Übernehmen per Touch, Maus und Tastatur gegen eine simulierte
+Wallbox, einschließlich gesperrter Zustände. [Prüfnachweise zu `c110b07`](documentation.md#phase-3e--cockpit-prüfumfang-ohne-hardware).
+**Betreiberbefund:** Die Bedienprüfung im Browser wurde wiederholt mit 403
+abgewiesen. Die lokale Tunneladresse entspricht nicht der im laufenden
+Webcontainer freigegebenen Origin. Mit der freigegebenen Webadresse über
+das lokale Tunnelende lieferte die Prüfung viermal 200. Der Betreiber
+bestätigte, dass Start, Stop und Übernehmen wieder aktiv angezeigt wurden.
+Das ist kein Schreibtest und keine reale Hardwareabnahme.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
 

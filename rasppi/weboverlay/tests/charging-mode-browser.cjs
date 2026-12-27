@@ -187,6 +187,7 @@ async function dashboardMeasurementLoss(browser) {
     let current = draft(), reader = auto(), failure = null, held = null, controlCount = 0, getCount = 0;
     const posts = [], calls = [];
     await context.route(`${origin}/fixture`, route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="de"><meta charset="utf-8">
+      <a id="mode-shortcut" href="#wallbox-control"></a>
       <div id="wallbox-control"><label><input type="radio" id="control-mode-pv" name="charging-mode">PV-Regelung</label>
       <label><input type="radio" id="control-mode-manual" name="charging-mode">Manuell</label>
       <label><input type="radio" id="control-mode-custom" name="charging-mode">Benutzerdefiniert</label>
@@ -219,6 +220,7 @@ async function dashboardMeasurementLoss(browser) {
     const settle = () => page.waitForFunction(() => window.modeEvents.length && !window.modeEvents.at(-1).pending);
     const observe = value => page.evaluate(automation => dispatchEvent(new CustomEvent('evse:automation-observation', { detail: { automation } })), value);
     const actual = () => page.locator('#automation-status').textContent();
+    const shortcut = () => page.locator('#mode-shortcut').textContent();
     const feedback = () => page.locator('#automation-feedback').textContent();
     const checked = async mode => { assert.equal(await page.locator('input:checked').count(), 1); assert.equal(await page.locator(`#control-mode-${mode}`).isChecked(), true); };
     const select = async mode => { await page.locator(`#control-mode-${mode}`).click(); await settle(); };
@@ -230,14 +232,17 @@ async function dashboardMeasurementLoss(browser) {
     assert.equal(posts.length, 0); assert.equal(controlCount, 0);
     // Backend support is insufficient; legacy reader remains manual.
     await observe(null); await checked('manual'); assert.equal(await page.locator('#control-mode-custom').isDisabled(), true);
+    assert.match(await shortcut(), /Status unbekannt/);
     await observe(reader); calls.length = 0;
     await select('pv');
     assert.deepEqual(calls, ['control', 'mode', 'post']);
     assert.match(await feedback(), /angefordert/); assert.doesNotMatch(await feedback(), /aktiviert/);
     assert.match(await actual(), /Reader: Manuell/);
+    assert.match(await shortcut(), /PV-Regelung · Bestätigung offen/);
     await checked('pv');
     reader = auto({ requested_mode: 'pv', activation_id: current.activation.id, state: 'adjusting' });
     await observe(reader); assert.match(await actual(), /passt Strom an/); assert.equal(await feedback(), '');
+    assert.equal(await shortcut(), 'Moduswahl: PV-Regelung ↓');
     const beforeForeign = posts.length;
     reader = auto({ requested_mode: 'custom', activation_id: H(32, '9'), state: 'resuming' });
     await observe(reader); await checked('custom');
@@ -251,6 +256,7 @@ async function dashboardMeasurementLoss(browser) {
     // Reader restart requires deliberate reselection, no automatic replay.
     reader = auto({ guard: H(32, 'f'), requested_mode: 'pv', state: 'awaiting_activation' });
     const beforeRestart = posts.length; await observe(reader); await checked('pv');
+    assert.match(await shortcut(), /PV-Regelung · neu wählen/);
     assert.match(await actual(), /erneut wählen/); assert.equal(posts.length, beforeRestart);
     await select('pv'); assert.equal(posts.at(-1).guard, H(32, 'f')); assert.equal(posts.length, beforeRestart + 1);
     // Frozen state remains visible and can only be retried by an explicit click.

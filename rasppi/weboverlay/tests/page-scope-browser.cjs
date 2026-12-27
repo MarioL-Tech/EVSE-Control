@@ -27,7 +27,7 @@ const base = process.env.TEST_URL || process.env.WEB_TEST_URL || 'http://127.0.0
         await page.emulateMedia({ colorScheme: scheme });
         await page.reload();
         const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-        assert.equal(bg, scheme === 'light' ? 'rgb(237, 243, 242)' : 'rgb(12, 26, 33)', 'Reload uses the redesigned system palette');
+        assert.equal(bg, scheme === 'light' ? 'rgb(237, 243, 245)' : 'rgb(9, 21, 32)', 'Reload uses the redesigned system palette');
       }
       await page.close();
     }

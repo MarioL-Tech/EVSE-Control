@@ -62,6 +62,15 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await context.route('**/api/wallbox-control', async route => {
       if (route.request().method() === 'GET') {
         getCount++;
+        if (getFailure === 403 || getFailure === 503) return route.fulfill({ status: getFailure, json: {
+          status: getFailure === 403 ? 'forbidden' : 'unavailable',
+          csrf: null, inspection: null, command: null, command_sent: false } });
+        if (getFailure === 'session') return route.fulfill({ json: { ...envelope(), csrf: null } });
+        if (typeof getFailure === 'string') return route.fulfill({ json: {
+          ...envelope(), inspection: inspection({ status: getFailure === 'busy' ? 'busy' : 'unavailable',
+            reason: getFailure, lease: null, fresh_for_seconds: 0,
+            hardware_max_ma: null, effective_max_ma: null, firmware_raw: null })
+        } });
         if (getFailure) return route.abort();
         return route.fulfill({ json: envelope() });
       }
@@ -131,7 +140,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert.equal(postCount, 0, 'Initial settings GET and local input never POST');
     await range.focus(); await page.keyboard.press('Home');
     assert.equal(await range.inputValue(), '6');
-    assert.equal(await page.locator('.overview .summary-card').count(), 4);
+    assert.equal(await page.locator('.dashboard .summary-card').count(), 4);
     assert(await page.locator('.overview').evaluate(el => el.nextElementSibling.id === 'wallbox-control'));
     assert.equal(await page.locator('.page-header .readonly').count(), 0);
     assert.equal(await page.locator('main > section.current-data').count(), 0);
@@ -207,7 +216,13 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       await page.locator('#wallbox-control').screenshot({ path: path.join(artifacts, `phase1-limit-${width}.png`), animations: 'disabled' });
     }
     partial = false;
-    await page.locator('#control-stop').click(); await untilText('control-result', /^Stop:/); await untilText('control-result', /Protokoll-ACK/); await ready();
+    assert(await page.locator('#control-stop').evaluate(header => {
+      const inline = document.getElementById('control-stop-inline');
+      header.click();
+      inline.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return header.disabled && inline.disabled;
+    }), 'Both Stop buttons lock synchronously, including against a second synthetic click');
+    await untilText('control-result', /^Stop:/); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 3); assert.deepEqual(payloads[2], { operation: 'stop', current_ma: 0 });
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some(key => /wallbox|command|control-request/.test(key))), false);
     await page.goto(new URL('/wallbox', base).href); await ready();
@@ -252,7 +267,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await page.locator('#control-start').evaluate(el => el.click());
     await pause(150); assert.equal(postCount, 3, 'Local draft and disabled actions cannot dispatch');
     await page.screenshot({ path: path.join(artifacts, 'overview-control-missing-cap-320.png'), fullPage: true, animations: 'disabled' });
-    await page.locator('#control-stop').click(); await untilText('control-result', /Protokoll-ACK/); await ready();
+    await page.locator('#control-stop-inline').click(); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 4, 'Stop needs no installation maximum');
     configMissing = false; onlySix = true; await refresh(); await ready();
     assert.equal(await range.getAttribute('max'), '6');
@@ -283,6 +298,25 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert.equal(await page.locator('#control-result').textContent(), retained, 'GET failure retains last command outcome');
     assert(await page.locator('#control-stop').isDisabled());
     assert(!await range.isDisabled(), 'Failed inspection still allows local draft, never a write');
+    for (const [code, reason] of [
+      [403, /Zugriff gesperrt.*403.*Webadresse/], [503, /nicht verfügbar.*503/],
+      ['busy', /^Reader ausgelastet\.$/],
+      ['session', /^Bediensitzung fehlt\.$/],
+      ['modbus_unavailable', /^Keine Verbindung zur Wallbox\.$/],
+      ['inspection_read_failed', /^Wallbox konnte nicht ausgelesen werden\.$/],
+      ['unknown_fixture', /^Bedienverbindung nicht verfügbar\.$/]
+    ]) {
+      getFailure = code;
+      await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await untilText('control-status', reason);
+      for (const action of ['apply', 'start', 'stop-inline', 'stop']) {
+        const button = page.locator('#control-' + action);
+        assert(await button.isDisabled());
+        await button.dispatchEvent('click');
+      }
+      assert.equal(await page.locator('#control-result').textContent(), retained);
+      assert.equal(postCount, 5);
+    }
     await range.focus(); await page.keyboard.press('ArrowRight');
     assert.equal(postCount, 5);
     await page.evaluate(() => {
@@ -322,6 +356,8 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       } else {
         assert.doesNotMatch(result, /Ausgang unbekannt/, `HTTP ${mode.responseCode}`);
         await untilText('control-result', /Kein Schreibauftrag versendet/);
+        if (mode.responseCode === 403) assert.match(result, /403.*Webadresse und Sitzung/);
+        if (mode.responseCode === 503) assert.match(result, /Bedienverbindung nicht verfügbar.*503/);
       }
       await pause(350);
       assert.equal(postCount, beforePost + 1, `HTTP ${mode.responseCode}: no automatic POST retry`);
@@ -433,6 +469,46 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert(await page.locator('#limit-values').isHidden());
     assert.equal(reads, 3);
     assert.equal(postCount, beforeFreshness + 1);
+    // Mix current deferred scripts with both older editor structures. Move
+    // the hint before boot; a DOM change after mounting would miss listeners.
+    const html = fs.readFileSync(path.join(__dirname, '../static/index.html'), 'utf8');
+    const hint = html.match(/<p id="control-hint"[^>]*>[^<]*<\/p>/)[0];
+    for (const stepper of [false, true]) {
+      let shell = html.replace(hint, '').replace('<p id="control-result"', hint + '<p id="control-result"');
+      shell = shell.replace(/<button id="control-stop-inline"[^>]*>Stop<\/button>/, '');
+      if (!stepper) shell = shell.replace(/<label for="control-current">[\s\S]*?<input id="control-current"/,
+        '<label for="control-current">Manueller Entwurf <output id="control-draft" for="control-current">—</output></label><input id="control-current"');
+      const url = new URL('/', base).href;
+      await page.route(url, route => route.fulfill({ contentType: 'text/html', body: shell }), { times: 1 });
+      const before = postCount;
+      await page.goto(url); await ready();
+      assert.equal(await page.locator('.control-editor + #control-hint').count(), 1);
+      assert.equal(await page.locator('#control-plus').count(), Number(stepper));
+      assert.equal(await page.locator('#control-stop-inline').count(), 0);
+      await range.fill('9');
+      for (const [action, message] of [['apply', /^Stromvorgabe: Protokoll-ACK/], ['start', /Start: Protokoll-ACK/],
+        ['stop', /^Stop: Protokoll-ACK/]]) {
+        await page.locator('#control-' + action).click();
+        await untilText('control-result', message); await ready();
+      }
+      assert.deepEqual(payloads.slice(before), [
+        { operation: 'set_current', current_ma: 9000 }, { operation: 'start', current_ma: 9000 },
+        { operation: 'stop', current_ma: 0 }
+      ]);
+      assert.equal(await page.locator('.page-header #control-result').count(), 1);
+      console.log('Older editor with current JS: Apply, Start, Stop; stepper:', stepper);
+    }
+    // Model an older controller that knows only the header Stop.
+    const controller = fs.readFileSync(path.join(__dirname, '../static/wallbox-control.js'), 'utf8');
+    await page.route('**/static/wallbox-control.js', route => route.fulfill({
+      contentType: 'application/javascript', body: controller.replaceAll("'stop-inline'", "'absent-in-old-controller'")
+    }), { times: 1 });
+    const beforeLegacy = postCount;
+    await page.goto(new URL('/', base).href); await ready();
+    assert.equal(await page.locator('#control-stop-inline[hidden]').count(), 1);
+    await page.locator('#control-stop').click(); await untilText('control-result', /^Stop: Protokoll-ACK/); await ready();
+    assert.deepEqual(payloads.slice(beforeLegacy), [{ operation: 'stop', current_ma: 0 }]);
+    console.log('Current editor with header-only controller: one Stop');
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Wallbox mocked browser checks passed');

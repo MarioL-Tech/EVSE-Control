@@ -167,8 +167,10 @@ bleibt ein Entwurf, kein Hardwareauftrag und keine Änderung einer bereits aktiv
 Regelung. Die spätere bewusste Moduswahl erfasst diesen Entwurf als unveränderlichen
 Snapshot. Die Modusauswahl zeigt den Bedienstand. Für die tatsächliche
 Regelung auf die Reader-Rückmeldung achten, für den Ladevorgang auf
-„Lädt tatsächlich“ und die Phasenströme. **Stop** bleibt im Kopf der
-Übersicht. Bei unbekanntem Ausgang nicht erneut senden. Unter **Diagnose →
+„Lädt tatsächlich“ und die Phasenströme. **Stop** steht rechts neben
+**Start** und bleibt beim Scrollen auch im Kopf der Übersicht erreichbar.
+Beide Tasten lösen denselben Auftrag aus. Bei unbekanntem Ausgang
+auch nicht mit der anderen Taste erneut senden. Unter **Diagnose →
 Stromlimit prüfen** den letzten Sendeversuch mit dem wirksamen Limit
 vergleichen. Einzelheiten: [Modusvertrag](documentation.md#charging-profiles).
 
@@ -1177,6 +1179,94 @@ Dann http://127.0.0.1:8081 öffnen. Ist Port 8080 hingegen **auf dem Pi** belegt
 `WEB_PORT=8081` in der lokalen Weboverlay-`.env` setzen, Compose erneut starten
 und auch das rechte Tunnelziel auf `127.0.0.1:8081` ändern. Vorhandene Dienste
 nicht stoppen/ersetzen, um den Port frei zu machen.
+
+**Anzeige erreichbar, Bedienung gesperrt?** Das rechte Tunnelziel muss der
+tatsächlichen Docker-Bindung entsprechen. SSH leitet TCP weiter, ändert aber
+nicht die Webadresse im Browser. `localhost`, `127.0.0.1`, ein anderer Port
+oder ein Wechsel von HTTPS zu HTTP sind unterschiedliche Origins.
+Die Beispiele oben zeigen den Anzeigezugriff, nicht automatisch die Bedienfreigabe.
+Bei einer LAN-Bindung statt Loopback ist rechts im Tunnel die gebundene
+LAN-Adresse nötig. Links bleibt der Tunnel auf Loopback beschränkt.
+
+Für einen reinen Verbindungstest **auf dem Rechner mit dem Browser** bei
+offenem Tunnel (Beispieladresse durch die tatsächlich genutzte Adresse ersetzen):
+
+```bash
+curl -q --noproxy '*' --silent --max-time 15 --output /dev/null --write-out 'HTTP %{http_code}\n' \
+  http://127.0.0.1:8080/api/wallbox-control
+```
+
+`HTTP 000` ist kein HTTP-Status: curl hat keine HTTP-Antwort erhalten.
+Auf dem Pi meint `localhost` den Pi selbst, nicht das lokale Ende des Tunnels.
+Ein Aufruf dort prüft also weder den Tunnel noch die Browserfreigabe.
+Auch ein erfolgreicher curl-Aufruf prüft nicht die Sitzung des Browsers.
+
+Öffnest du die Übersicht als `http://localhost:8080`, kannst du genau diesen
+Namen am selben IPv4-Tunnel prüfen, ohne dass die Namensauflösung auf IPv6
+ausweicht. Der Vergleich ändert weder die Browseradresse noch die Freigabe:
+
+```bash
+curl -q --noproxy '*' --silent --max-time 15 --output /dev/null --write-out 'HTTP %{http_code}\n' \
+  --resolve localhost:8080:127.0.0.1 http://localhost:8080/api/wallbox-control
+```
+
+Kommt bei einem Namen 403 und beim anderen 200, ist die Gegenstelle
+erreichbar, akzeptiert aber nicht beide Namen. Das ist keine Aufforderung,
+über die andere Adresse einen Befehl zu senden.
+
+In den Browser-Entwicklertools unter Netzwerk die Übersicht neu laden und
+nur den Status des GET auf `/api/wallbox-control` prüfen. Bei 403 die genutzte
+Adresse samt Protokoll und Port lokal mit der freigegebenen
+`WEB_CONTROL_ORIGIN` vergleichen (ohne explizite Vorgabe erbt Compose
+`SETTINGS_EDITOR_ORIGIN`, sonst HTTP mit Bindeadresse und Port). Maßgeblich
+ist der laufende Container, nicht ein noch nicht übernommener Entwurf.
+Bei 503 ist die Bedienprüfung nicht verfügbar;
+das allein beweist keinen Reader-Ausfall. Fehlt der GET, den Ladestatus von
+`wallbox-control.js` prüfen. Bei 200 den sichtbaren Bedienhinweis beachten.
+Keine Antwortinhalte, Cookies oder Header weitergeben. Keine Testbefehle senden,
+keine Origin-Prüfung abschalten und keine zusätzlichen Ports freigeben.
+
+#### Gleiche Webadresse im LAN und durch den SSH-Tunnel
+
+Im vertrauenswürdigen LAN direkt die bereits freigegebene Webadresse
+öffnen. Auch beim Tunnel muss **dieselbe Adresse in der Adressleiste**
+stehen. Nur das TCP-Ziel auf dem Browserrechner wird umgeleitet. Dafür
+weder die Container neu bauen noch eine zweite Origin erlauben.
+
+Beispiel mit Dokumentationsadresse: Für `http://192.0.2.1:18080` und einen
+bereits eingerichteten, nur lokal gebundenen SSH-Forward von `127.0.0.1:8080`
+zum passenden HTTP-Endpunkt auf dem Pi. **Beide** Vorkommen der
+Beispieladresse und die Ports an die eigene Konfiguration anpassen.
+Nicht verwenden, wenn ein vorgeschriebener Proxy, PAC oder eine
+Browserrichtlinie die Verbindung vermittelt. Keine Richtlinie abschalten.
+
+1. Zuerst den SSH-Forward mit `ExitOnForwardFailure=yes` starten. Bei einem
+   Bindefehler abbrechen, keinen fremden lokalen Dienst verwenden.
+2. In einem zweiten Terminal auf dem Browserrechner nur für diese Seite ein
+   separates Chromium-Profil öffnen (ggf. `helium` statt `chromium`):
+
+   ```bash
+   profil=$(mktemp -d) && chromium --user-data-dir="$profil" \
+     --host-resolver-rules="MAP 192.0.2.1:18080 127.0.0.1:8080" \
+     'http://192.0.2.1:18080/'
+   ```
+
+3. Unter **Network** beim Neuladen die Spalte **Remote address** einblenden.
+   Für den Dokumentabruf und den GET `/api/wallbox-control` muss dort das
+   lokale Tunnelende stehen, im Beispiel `127.0.0.1:8080`. Bei anderem
+   Ziel, fehlendem Nachweis oder Zertifikatswarnung abbrechen. Ein 200
+   allein beweist weder den Tunnelweg noch die Bedienbereitschaft.
+   Bedienhinweis prüfen, **keinen Testbefehl senden**.
+4. Das separate Browserfenster vollständig schließen, erst dann den
+   Tunnel beenden. Nur das neu erzeugte Profil anschließend verwerfen.
+
+Die Regel ist keine Netzwerksperre: Ein Browser, der sie ignoriert, kann
+die Adresse direkt ansprechen. Nur in einem vertrauenswürdigen Netz ohne
+Gefahr einer Adressverwechslung verwenden. Bei HTTPS muss der Tunnel zum
+HTTPS-Endpunkt führen, das Zertifikat für den freigegebenen Namen im
+separaten Profil vertrauenswürdig sein und die Regel den wirksamen Port
+(normalerweise 443) enthalten. Kein Wechsel auf HTTP. SSH schützt nur
+bis zum SSH-Server. Keine Host-, Origin- oder CSRF-Header umschreiben.
 
 ### Direkter Zugriff im vertrauenswürdigen LAN
 

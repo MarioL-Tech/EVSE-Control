@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:; form-action 'none'; base-uri 'none'">
+<title>Cockpit · EVSE Designstudie</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  --paper:#edf3f5;--ink:#112942;--muted:#52647a;--accent:#007578;--on:#fff;
+  --line:color-mix(in srgb,var(--ink) 18%,transparent);--fill:color-mix(in srgb,var(--ink) 6%,transparent);
+  --stop:#b12237;--radius:30px;
+  margin:0;background:var(--paper);color:var(--ink);font:16px/1.35 Arial,sans-serif;
+  font-variant-numeric:tabular-nums
+}
+.studio{--paper:#f6f5f0;--ink:#272723;--muted:#68645e;--accent:#ad3e11;--radius:4px}
+.pulse{--paper:#f3f5eb;--ink:#1d3028;--muted:#4e634f;--accent:#316410;--radius:0}
+@media(prefers-color-scheme:dark){
+  body{--paper:#091520;--ink:#f2f7ff;--muted:#9fafc3;--accent:#53e0ce;--on:#0b1c25;--stop:#ff8790}
+  .studio{--paper:#211f1d;--ink:#faf5eb;--muted:#beb3a7;--accent:#ff9761}
+  .pulse{--paper:#111610;--ink:#f2f5ee;--muted:#adbba8;--accent:#c3fa58}
+}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 12px}
+button{border-radius:var(--radius);font-weight:600}
+button:enabled:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+aside,header,nav,.row,.actions,.step,.facts{display:flex;align-items:center}
+aside{background:#24272b;color:white;justify-content:center;gap:12px;font-size:14px}
+aside b{font-size:11px;letter-spacing:1.6px}
+aside select{background:#24272b;border-left:1px solid #52565b;border-radius:0}
+.wrap{width:min(1140px,91vw);margin:auto}
+header{height:92px;justify-content:space-between;border-bottom:1px solid var(--line)}
+#logo{width:42px;height:42px;margin-right:10px}
+.brand{font-size:20px;letter-spacing:-.7px;font-weight:bold}
+.brand span{font-weight:400}
+nav{gap:10px;color:var(--muted)}
+nav button{font-weight:400}
+nav [aria-current]{background:var(--fill);color:var(--ink);font-weight:600}
+main{padding:42px 0}
+#home{display:grid;grid-template-columns:58% 42%;align-items:center;min-height:min(65vh,680px)}
+.hero{text-align:center;position:relative;min-width:0}
+h1,h2,p{margin:0;font-weight:400}
+h1,.eyebrow{font-size:14px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+h1{color:var(--accent)}
+h1:before{content:'';display:inline-block;background:currentColor;width:.58em;height:.58em;margin-right:.65em;border-radius:50%;vertical-align:2px}
+.value{font-size:clamp(72px,7vw,112px);letter-spacing:-.065em;line-height:1.09}
+.value small{font-size:.28em;letter-spacing:-.04em;margin-left:.45em;color:var(--muted)}
+.gauge,.car,.trace{display:none}
+.dial .gauge{display:block;width:85%;max-width:530px;margin:auto;color:var(--accent)}
+.dial .readout{position:absolute;inset:43% 0 auto;transform:translateY(-28%)}
+.dial .value small{display:block;margin:4px 0}
+.dial .hero:after{content:"Wirkleistung";position:absolute;bottom:6%;left:0;right:0;color:var(--muted)}
+.controls{padding:10px 0 10px 12%;border-left:1px solid var(--line)}
+.facts{justify-content:space-between;gap:8px;margin-bottom:44px}
+.facts span,.row,.eyebrow,footer,small{color:var(--muted)}
+.facts span{display:block;font-size:15px;margin-bottom:4px}
+.facts b{font-size:24px;letter-spacing:-.04em;font-weight:500;white-space:nowrap}
+.row{justify-content:space-between;gap:8px}
+.row strong{color:var(--ink)}
+.step{justify-content:space-between;margin:16px 0;gap:10px}
+.step button{background:var(--fill);height:52px;width:54px;font-size:24px}
+#draft{font-size:36px;letter-spacing:-1px}
+#apply{width:100%;border:1px solid var(--line)}
+.actions{gap:12px;margin:24px 0 12px}
+.actions button{flex:1;height:56px;font-size:18px}
+#start{background:var(--accent);color:var(--on)}
+#stop{background:color-mix(in srgb,var(--stop) 10%,transparent);color:var(--stop);border:1px solid currentColor}
+#notice{min-height:42px;font-size:15px;color:var(--muted)}
+#notice.warn{color:var(--stop)}
+footer{border-top:1px solid var(--line);padding:16px 0;font-size:14px}
+.studio .hero{text-align:left}
+.studio .car{display:block;width:99%;margin:12px 0 0 -3%}
+.studio .value{font-size:clamp(84px,9vw,140px);font-family:Georgia,serif;letter-spacing:-.07em}
+.studio .value small{font:400 max(16px,.21em) Arial,sans-serif}
+.studio .controls{border:none}
+.studio .facts{border-bottom:1px solid var(--line);padding-bottom:24px}
+.studio .step button{background:none;border:1px solid var(--line)}
+.pulse #home{display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+.pulse .hero{display:flex;align-items:center;justify-content:space-between;text-align:left}
+.pulse .trace{display:block;width:62%}
+.pulse .controls{display:grid;grid-template-columns:1fr 260px 158px;gap:18px 38px;align-items:center;border:0;border-top:1px solid var(--line);margin-top:42px;padding:32px 0 0}
+.pulse .facts{margin:0;grid-row:1/3;align-self:start;display:grid;grid-template-columns:1fr 1fr}
+.pulse .row{grid-column:2/4}
+.pulse .step,.pulse .actions{margin:0}
+.pulse #apply{height:52px}
+.pulse #notice{grid-column:2/4;min-height:0}
+.pulse h1,.pulse .facts,.pulse #draft,.pulse .row,.pulse .value{font-family:monospace}
+.pulse .value{font-size:clamp(62px,6.2vw,86px)}
+.pulse h1:before{border-radius:0}
+#secondary{max-width:800px;margin:0 auto}
+h2{font-size:clamp(32px,5vw,64px);letter-spacing:-.05em;margin-bottom:24px}
+#secondary .row{border-top:1px solid var(--line);padding:20px 0}
+#plot{color:var(--accent);width:100%;display:block}
+#plot text{fill:var(--muted);font:18px monospace}
+@media(max-width:960px){
+  .wrap{width:min(92vw,560px)}
+  header{height:68px}
+  .brand{font-size:17px}
+  #logo{width:34px;height:34px}
+  nav{position:fixed;inset:auto 0 0;justify-content:space-evenly;gap:0;z-index:2;border-top:1px solid var(--line);background:var(--paper);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+  nav button{padding:0 6px;font-size:13px}
+  main{padding:22px 0 0}
+  #home,.pulse #home{display:block;min-height:0}
+  .dial .gauge{width:min(90%,350px,43vh)}
+  .dial .value,.studio .value,.pulse .value{font-size:clamp(50px,16vw,76px)}
+  .dial .hero:after{font-size:13px}
+  .studio .hero{text-align:center}
+  .studio .car{margin:0 auto;width:min(100%,410px)}
+  .pulse .hero{display:block}
+  .pulse .trace{width:100%;margin-top:12px}
+  h1{font-size:12px}
+  .controls,.pulse .controls{display:block;border:0;margin:0;padding:0}
+  .facts,.studio .facts,.pulse .facts{display:flex;border-block:1px solid var(--line);margin:14px 0 20px;padding:14px 0}
+  .facts span{font-size:13px}
+  .facts b{font-size:clamp(16px,5vw,22px)}
+  .row{font-size:14px}
+  .step,.pulse .step{margin:10px 0}
+  .step button,.pulse #apply{height:44px}
+  #draft{font-size:28px}
+  .actions,.pulse .actions{margin:14px 0 10px}
+  .actions button{height:48px}
+  #notice{font-size:14px}
+  aside{gap:3px;font-size:13px}
+  aside b{font-size:10px;letter-spacing:.7px}
+  aside select{padding:0 4px;max-width:40vw}
+  footer{margin:0 0 calc(72px + env(safe-area-inset-bottom));font-size:13px;padding:8px 0}
+  #plot text{font-size:26px}
+}
+@media(max-width:370px){
+  nav button{padding:0 3px;font-size:12px}
+  header{height:54px}
+  main{padding-top:12px}
+  .facts,.studio .facts,.pulse .facts{padding:10px 0;margin:8px 0 12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-running] #arc{animation:appear .75s ease-out}
+  [data-running] #point{animation:beat 2.4s ease-in-out infinite}
+  @keyframes appear{from{stroke-dasharray:0 100}}
+  @keyframes beat{50%{opacity:.4}}
+}
+</style>
+<body class="dial">
+<aside>
+  <b>DEMO</b>
+  <select id="design" aria-label="Entwurf"><option value="dial">A · Instrument</option><option value="studio">B · Studio</option><option value="pulse">C · Puls</option></select>
+  <select id="scenario" aria-label="Testfall"><option value="charging">Laden</option><option value="paused">Pause</option><option value="missing">Messlücke</option><option value="blocked">Zugriff gesperrt</option></select>
+</aside>
+<div class="wrap">
+<header>
+  <div class="brand row"><img id="logo" src="../rasppi/weboverlay/static/icon.svg" alt=""><strong>EVSE<span> Control</span></strong></div>
+  <nav aria-label="Ansichten"><button aria-current="page">Übersicht</button><button>Diagramme</button><button>Diagnose</button><button>Settings</button></nav>
+  <span>Manuell</span>
+</header>
+<main>
+<section id="home">
+  <div class="hero">
+    <svg class="gauge" viewBox="0 0 400 320" aria-hidden="true">
+      <g fill="none" stroke-width="9" stroke-linecap="round">
+        <path id="track" d="M66 301A166 166 0 1 1 334 301" stroke="var(--line)"/>
+        <path id="arc" d="M66 301A166 166 0 1 1 334 301" pathLength="100" stroke="currentColor"/>
+      </g>
+      <g id="ticks" stroke="var(--muted)"></g>
+      <g font-size="17" fill="var(--muted)" text-anchor="middle"><text x="101" y="307">0</text><text x="299" y="307">11</text></g>
+    </svg>
+    <div class="readout"><h1 id="state"></h1><div class="value"><span id="power"></span><small>kW</small></div></div>
+    <img class="car" src="web-entwuerfe-studio.svg" alt="">
+    <div class="trace"></div>
+  </div>
+  <div class="controls">
+    <div class="facts">
+      <div><span>Geladen</span><b id="energy"></b></div>
+      <div><span>Netzbezug</span><b id="grid"></b></div>
+      <div><span>Limit</span><b id="limit"></b></div>
+    </div>
+    <div class="row"><strong>Stromvorgabe</strong><span>6 – 16 A</span></div>
+    <div class="step"><button id="decrease" aria-label="Strom verringern">−</button><output id="draft"></output><button id="increase" aria-label="Strom erhöhen">+</button></div>
+    <button id="apply">Übernehmen</button>
+    <div class="actions"><button id="start">Start</button><button id="stop">Stop</button></div>
+    <p role="status" id="notice"></p>
+  </div>
+</section>
+<section id="secondary" hidden>
+  <h2></h2>
+  <div id="chart" hidden>
+    <svg id="plot" viewBox="0 0 680 246" role="img" aria-label="Beispiel: Ladeleistung der letzten 15 Minuten in kW">
+      <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <path d="M16 24H660M16 117H660M16 210H660" stroke="var(--line)" stroke-dasharray="4 5"/>
+      <path id="area" fill="url(#wash)"/><path id="curve" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+      <circle id="point" r="7" fill="currentColor"/>
+      <text x="16" y="239">−15 min</text><text x="338" y="239" text-anchor="middle">−7:30</text><text x="660" y="239" text-anchor="end">Jetzt</text>
+    </svg>
+  </div>
+  <div id="rows"></div>
+</section>
+</main>
+<footer>Simulation · Keine Verbindung zur Wallbox</footer>
+</div>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const tabs = [...document.querySelectorAll('nav button')];
+const show = (id, value) => { byId(id).textContent = value; };
+const kw = value => value.toFixed(2).replace('.', ',');
+let missing, blocked, running, draft, limit, power;
+for (let i=0; i<=72; i++) {
+  const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  tick.setAttribute('transform','rotate(' + (i*3.5-126) + ' 200 203)');
+  for (const [k,v] of Object.entries({x1:200,x2:200,y1:51,y2:i%6?57:64})) tick.setAttribute(k,v);
+  byId('ticks').append(tick);
+}
+function draw() {
+  const values = [0,0,4.14,4.18,4.14,4.11,4.14,5.51,5.47,5.52,5.48,6.76,6.7,6.76,6.73];
+  if (!missing) values.push(power);
+  const x = (values.length-1)*42+16, y = 210-values.at(-1)*16.8;
+  const path = values.map((v,i)=>(i?'L':'M')+(16+i*42)+' '+(210-v*16.8)).join(' ');
+  byId('curve').setAttribute('d',path);
+  byId('area').setAttribute('d',path+'V210H16Z');
+  byId('point').setAttribute('cx',x);
+  byId('point').setAttribute('cy',y);
+  byId('point').style.display = missing?'none':'';
+  byId('arc').setAttribute('stroke-dasharray',(missing?0:power/11.04*100)+' 100');
+  byId('arc').style.visibility = missing||!power?'hidden':'visible';
+  document.body.toggleAttribute('data-running', running&&!missing);
+}
+function render(message) {
+  show('state',missing?'Keine Messwerte':running?'Lädt':'Pausiert');
+  show('power',missing?'—':kw(power));
+  show('energy',missing?'—':'12,40 kWh');
+  show('grid',missing?'—':kw(running?1.24:0.35)+' kW');
+  show('limit',missing?'—':limit+' A');
+  show('draft',draft+' A');
+  const locked = missing || blocked;
+  byId('increase').disabled = locked || draft===16;
+  byId('decrease').disabled = locked || draft===6;
+  byId('apply').disabled = locked;
+  byId('start').disabled = locked;
+  byId('stop').disabled = blocked;
+  byId('notice').classList.toggle('warn',locked);
+  show('notice', blocked?'Bedienung gesperrt · Adresse nicht freigegeben.':
+    missing?(message||'Messwerte fehlen · Stop verfügbar.'):
+    message || (draft!==limit?'Entwurf · Start nutzt '+draft+' A.':''));
+  draw();
+}
+function reset() {
+  const sample = byId('scenario').value;
+  document.body.className = byId('design').value;
+  missing = sample==='missing';
+  blocked = sample==='blocked';
+  running = sample==='charging'||blocked;
+  power = running?6.76:0;
+  draft = limit = 10;
+  render();
+  selectTab(0);
+}
+function selectTab(index) {
+  tabs.forEach((tab,i)=>i===index?tab.setAttribute('aria-current','page'):tab.removeAttribute('aria-current'));
+  byId('home').hidden = index!==0;
+  byId('secondary').hidden = index===0;
+  byId('chart').hidden = index!==1;
+  (index===1?byId('chart'):document.querySelector('.trace')).append(byId('plot'));
+  if (!index) return;
+  document.querySelector('h2').textContent = tabs[index].textContent;
+  const rows = [
+    [],
+    [['Zeitraum','15 Minuten'],['Leistung',missing?'—':kw(power)+' kW'],['Geladen',byId('energy').textContent]],
+    [['Messwerte',missing?'Fehlen':'Live'],['Bedienung',blocked?'Adresse gesperrt':'Verfügbar'],['Wallbox-Limit',byId('limit').textContent]],
+    [['Lademodus','Manuell'],['Stromvorgabe',draft+' A'],['Installationsgrenze','16 A']]
+  ];
+  byId('rows').replaceChildren();
+  for (const [label,value] of rows[index]) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.textContent = label;
+    const strong = document.createElement('strong');
+    strong.textContent = value;
+    row.append(strong);
+    byId('rows').append(row);
+  }
+}
+function setDraft(delta) { draft+=delta; render(); }
+byId('increase').onclick = () => setDraft(1);
+byId('decrease').onclick = () => setDraft(-1);
+byId('apply').onclick = () => {
+  limit=draft;
+  if (running) power=limit*.69;
+  render('Limit übernommen · '+limit+' A');
+};
+byId('start').onclick = () => {
+  limit=draft;
+  power=limit*.69;
+  running=true;
+  render('Ladevorgang gestartet.');
+};
+byId('stop').onclick = () => {
+  running=false;
+  power=0;
+  render(missing?'Stop bestätigt · Messung fehlt.':'Ladevorgang gestoppt.');
+};
+tabs.forEach((tab,i)=>tab.onclick=()=>selectTab(i));
+byId('design').onchange=byId('scenario').onchange=reset;
+reset();
+</script>
+</body>
+</html>

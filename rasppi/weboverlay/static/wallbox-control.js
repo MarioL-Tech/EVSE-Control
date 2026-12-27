@@ -69,8 +69,12 @@
     if (step.status === 'rejected_by_device') return 'Vom Gerät abgelehnt';
     return step.attempted ? 'Keine bestätigte Ausführung' : 'Nicht gesendet / technisch abgelehnt';
   }
-  function resultText(body, request) {
+  function resultText(body, request, httpStatus) {
     if (body.status === 'outcome_unknown') return 'Ausgang unbekannt – nicht automatisch wiederholt. Livewerte prüfen; Browserabbruch ist kein Hardware-Storno.';
+    if (!body.command_sent && httpStatus === 403 && body.status === 'forbidden')
+      return 'Kein Schreibauftrag versendet. Zugriff gesperrt (403). Webadresse und Sitzung prüfen.';
+    if (!body.command_sent && httpStatus === 503 && body.status === 'unavailable')
+      return 'Kein Schreibauftrag versendet. Bedienverbindung nicht verfügbar (503).';
     if (!body.command_sent) return 'Kein Schreibauftrag versendet. Verbindung und technische Voraussetzungen prüfen.';
     const c = body.command;
     if (!c) return 'Auftrag versendet, Ergebnis unbekannt – nicht automatisch wiederholt.';
@@ -138,6 +142,8 @@
     const fill = `${editing.max > editing.min ? (draft - editing.min) / (editing.max - editing.min) * 100 : 0}%`;
     if (range.style.getPropertyValue('--control-fill') !== fill) range.style.setProperty('--control-fill', fill);
     disabled('current', busy || document.hidden || suspended || editing.max === editing.min);
+    if (get('minus')) disabled('minus', range.disabled || draft <= editing.min);
+    if (get('plus')) disabled('plus', range.disabled || draft >= editing.max);
     disabled('apply', !usable || !limits || !manualAllowed());
     disabled('start', !usable || !limits || !manualAllowed());
     if (reportedBusy !== busy) {
@@ -146,6 +152,7 @@
     }
     // A configured installation maximum is intentionally NOT a Stop condition.
     disabled('stop', !usable);
+    if (get('stop-inline')) disabled('stop-inline', !usable);
     text('draft', limits ? `${draft} A` : `${draft} A · Entwurf`);
     const blocked = busy ? 'Auftrag läuft.' : document.hidden || suspended ? 'Bedienung pausiert.' :
       activationPending ? 'Moduswahl wird geprüft.' :
@@ -157,6 +164,22 @@
       if (button.title !== blocked) button.title = blocked;
     }
   }
+  function inspectionFailure(result) {
+    // Display only known protocol meanings, never raw reader or transport text.
+    switch (result?.reason) {
+      case 'busy':
+      case 'queue_full':
+      case 'lease_capacity': return 'Reader ausgelastet.';
+      case 'reader_unavailable': return 'Reader nicht verfügbar.';
+      case 'modbus_unavailable':
+      case 'serial_unavailable': return 'Keine Verbindung zur Wallbox.';
+      case 'inspection_read_failed': return 'Wallbox konnte nicht ausgelesen werden.';
+      case 'deadline_elapsed': return 'Bedienprüfung abgelaufen.';
+      case 'session_changed':
+      case 'invalid_session': return 'Bedienverbindung gewechselt.';
+      default: return 'Bedienverbindung nicht verfügbar.';
+    }
+  }
   function accept(body, started = null) {
     inspection = body.inspection;
     if (!draftEdited && configuredCurrentMa !== null) {
@@ -165,7 +188,8 @@
     }
     csrf = body.csrf;
     ready = body.status === 'ok' && inspection?.status === 'ok';
-    text('status', ready ? 'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.' : 'Bedienverbindung nicht verfügbar.');
+    text('status', !ready ? inspectionFailure(inspection) : !csrf ? 'Bediensitzung fehlt.' :
+      'Bedienverbindung geprüft. Messwerte werden getrennt abgerufen.');
     window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: {
       automation: body.command?.automation ?? body.inspection?.automation ?? null,
       started: ready && !body.command_sent ? started : null,
@@ -180,16 +204,23 @@
     activeGet = controller;
     const started = { wall: Date.now(), mono: performance.now() };
     const timeout = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
+    let failure = 'Bedienprüfung fehlgeschlagen.';
     try {
       const headers = root.dataset.decisionFormat === '1' ? { 'X-EVSE-Decision': '1' } : {};
       const response = await fetch(ENDPOINT, { method: 'GET', headers, credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
       const body = parseResponse(await response.json());
       if (token !== generation || controller.signal.aborted) return;
-      if (!response.ok) throw new Error('http');
+      if (!response.ok) {
+        if (response.status === 403 && body.status === 'forbidden')
+          failure = 'Zugriff gesperrt (403). Freigegebene Webadresse prüfen.';
+        else if (response.status === 503 && body.status === 'unavailable')
+          failure = 'Bedienverbindung nicht verfügbar (503).';
+        throw new Error('http');
+      }
       accept(body, started);
     } catch (_) {
       if (token === generation) {
-        ready = false; csrf = null; text('status', 'Bedienprüfung fehlgeschlagen. Letztes Auftragsergebnis bleibt erhalten.');
+        ready = false; csrf = null; text('status', failure);
         window.dispatchEvent(new CustomEvent('evse:automation-observation', { detail: { automation: null } }));
       }
     } finally {
@@ -204,6 +235,12 @@
     if (operation !== 'stop' && !manualAllowed()) return;
     const payload = commandBody(operation, draft, bounds(inspection));
     if (!payload) return;
+    // Older HTML puts the hint after the editor. Resolve and move the one
+    // feedback region before acquiring busy, so layout cannot latch out Stop.
+    const hint = get('hint');
+    const anchor = operation === 'stop' ? get('stop') : hint.closest('.control-editor') || hint;
+    anchor.after(get('result'));
+    emphasizeUncertainty(false);
     busy = true;
     clearTimeout(timer);
     generation++;
@@ -211,12 +248,6 @@
     const controller = new AbortController();
     activePost = controller;
     const token = generation;
-    // Keep the one live region with the action that produced it. Stop can be
-    // invoked at either end of the dashboard, far from the current editor.
-    const result = get('result');
-    emphasizeUncertainty(false);
-    if (operation === 'stop') get('stop').after(result);
-    else get('hint').after(result);
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
     render();
     const timeout = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);
@@ -229,7 +260,7 @@
       emphasizeUncertainty(body.status === 'outcome_unknown' ||
         (body.command_sent && body.command?.operation !== operation) ||
         [body.command, body.command?.write, body.command?.preparation].some(step => step?.status === 'outcome_unknown'));
-      text('result', resultText(body, payload));
+      text('result', resultText(body, payload, response.status));
 
     } catch (_) {
       if (token === generation) {
@@ -244,9 +275,12 @@
       if (!document.hidden && !suspended) void inspect();
     }
   }
-  get('current').addEventListener('input', event => {
-    const value = Number(event.target.value);
+  function editDraft(value) {
     if (draftAmps(value, draftBounds(inspection)) !== null) { draftEdited = true; draft = value; render(); }
+  }
+  get('current').addEventListener('input', event => editDraft(Number(event.target.value)));
+  for (const [id, delta] of [['minus', -1], ['plus', 1]]) get(id)?.addEventListener('click', () => {
+    if (!get(id).disabled && !get('current').disabled) editDraft(draft + delta);
   });
   window.addEventListener('evse:automation-mode', event => {
     if (!['manual', 'pv', 'custom'].includes(event.detail?.mode)) return;
@@ -259,7 +293,11 @@
     render();
   });
   window.addEventListener('evse:refresh-control', () => { if (!busy && !activeGet) void inspect(); });
-  for (const [id, op] of [['apply', 'set_current'], ['start', 'start'], ['stop', 'stop']]) get(id).addEventListener('click', () => { void send(op); });
+  // Both Stop targets share the same admission, in-flight lock and result.
+  for (const [id, op] of [['apply', 'set_current'], ['start', 'start'], ['stop', 'stop'], ['stop-inline', 'stop']])
+    get(id)?.addEventListener('click', () => { void send(op); });
+  // Cached scripts without the second handler must not show a dead button.
+  if (get('stop-inline')) get('stop-inline').hidden = false;
   function reset(hiding = false) {
     suspended = hiding || document.hidden;
     generation++; clearTimeout(timer); ready = false; csrf = null;

@@ -42,8 +42,10 @@
       <header class="page-header"><h1>Diagnose</h1><span class="readonly">Nur lesen</span></header>
       <p id="wallbox-warning" class="warning-message" data-tone="warning" role="status" hidden></p>
       <section class="status-panel current-data" aria-labelledby="current-data-heading">
-        <p class="eyebrow">Telemetrie · MQTT</p>
-        <h2 id="current-data-heading">Aktuelle Wallbox-Messdaten</h2>
+        <div class="telemetry-heading">
+          <h2 id="current-data-heading">Aktuelle Wallbox-Messdaten</h2>
+          <p class="eyebrow">Telemetrie · MQTT</p>
+        </div>
         <div class="status-line" role="status"><span id="status" class="badge" data-tone="muted">Warten auf Daten</span><span id="reason">Verbindung zur Anzeige wird hergestellt.</span></div>
         <div class="metadata">
           <span>MQTT-Broker verbunden <strong id="broker">Unbekannt</strong></span>
@@ -55,15 +57,15 @@
           <div><dt>Letzte gültige Abfrage</dt><dd id="last-success">—</dd></div>
           <div><dt>Lesefehler</dt><dd id="read-error">—</dd></div>
         </dl>
-        <p class="diagnosis-next"><strong>Bei fehlenden Daten:</strong> Broker und Telemetrie prüfen. Wann war die letzte gültige Abfrage? Liegt ein Lesefehler vor?</p>
-        <p class="diagnosis-note">Zeitangaben in der lokalen Browserzeit. „—“ bedeutet „keine Angabe“, nicht 0.</p>
+        <p class="diagnosis-next"><strong>Daten fehlen?</strong> Broker, Telemetrie, letzte gültige Abfrage und Lesefehler prüfen.</p>
+        <p class="diagnosis-note">Lokale Browserzeit · „—“ bedeutet keine Angabe, nicht 0.</p>
       </section>
       <section class="details-grid diagnosis-readings" aria-label="Technische Diagnose">
         <article class="card">
-          <p class="eyebrow">Statusregister</p>
           <h2>Wallbox-Diagnose</h2>
+          <p class="eyebrow">Statusregister</p>
           <p id="wallbox-error" class="diagnostic">—</p>
-          <p class="diagnosis-next"><strong>Fehlercode prüfen:</strong> Code und Messzeit notieren und im Wallbox-Handbuch nachschlagen.</p>
+          <p class="diagnosis-next">Code und Messzeit notieren. Fehlercode im Wallbox-Handbuch nachschlagen.</p>
           <dl class="facts">
             <div><dt>Ladezustand</dt><dd id="charging-state">—</dd></div>
             <div><dt>Ladezustand (Rohwert)</dt><dd id="charging-raw">—</dd></div>
@@ -72,8 +74,8 @@
           </dl>
         </article>
         <article class="card">
-          <p class="eyebrow">Wallbox · Telemetrie</p>
           <h2>Phasenmessung</h2>
+          <p class="eyebrow">Wallbox · Telemetrie</p>
           <table aria-label="Spannung und Strom je Phase">
             <thead><tr><th scope="col">Phase</th><th scope="col">Spannung</th><th scope="col">Strom</th></tr></thead>
             <tbody>
@@ -83,16 +85,16 @@
             </tbody>
           </table>
           <dl class="facts"><div><dt>Gemeldetes Stromlimit</dt><dd id="limit">—</dd></div></dl>
-          <p class="diagnosis-note">Das Limit begrenzt den Strom. Wie viel tatsächlich fließt, zeigen die Phasenwerte.</p>
+          <p class="diagnosis-note">Die Phasenwerte zeigen den tatsächlichen Strom, das Limit die Obergrenze.</p>
         </article>
       </section>
       <section id="limit-check" class="card" aria-labelledby="limit-heading">
         <div class="section-heading">
-          <div><p class="eyebrow">Separate Abfrage · Modbus</p><h2 id="limit-heading">Stromlimit prüfen</h2></div>
+          <div><h2 id="limit-heading">Stromlimit prüfen</h2><p class="eyebrow">Separate Abfrage · Modbus</p></div>
           <button type="button" id="read-limits">Werte auslesen</button>
         </div>
         <p id="limit-status" role="status">Einmalige Abfrage ohne Änderung der Stromvorgabe.</p>
-        <p class="diagnosis-next"><strong>Antwort unklar?</strong> Wirksames Limit auslesen und mit dem letzten Sendeversuch vergleichen. Vorgabe nicht erneut senden.</p>
+        <p class="diagnosis-next"><strong>Antwort unklar? Vorgabe nicht erneut senden.</strong> Wirksames Limit auslesen und mit dem letzten Sendeversuch vergleichen.</p>
         <div id="limit-values" hidden>
           <div class="details-grid">
             <dl class="facts">
@@ -107,7 +109,7 @@
             </dl>
           </div>
           <p id="diag-source" class="notice"></p>
-          <p class="diagnosis-note">Der Reader liest die Wallbox-Register nacheinander aus. Eine Abweichung erklärt nicht die Ursache. Gleiche Werte bestätigen den Auftrag nicht.</p>
+          <p class="diagnosis-note">Der Reader liest Register nacheinander. Eine Abweichung zeigt nicht die Ursache. Gleiche Werte bestätigen den Auftrag nicht.</p>
         </div>
       </section>
       <section class="history-section" aria-labelledby="history-heading">
@@ -119,7 +121,7 @@
           <label id="calendar-picker-label" class="calendar-picker" hidden><span id="calendar-picker-caption">Datum · Europe/Vienna</span><input id="calendar-date" type="date" aria-label="Datum wählen · Europe/Vienna" hidden></label>
           <div class="calendar-navigation"><button id="calendar-prev" type="button" aria-label="Vorheriger Zeitraum" disabled>‹</button><button id="calendar-now" type="button">Heute</button><button id="calendar-next" type="button" aria-label="Nächster Zeitraum" disabled>›</button></div>
           <p id="calendar-label" class="calendar-label" role="status">Live-Verlauf</p>
-          <form id="calendar-custom" hidden><label for="calendar-from">Von · Europe/Vienna<input id="calendar-from" type="datetime-local" required></label><label for="calendar-to">Bis (exklusiv) · Europe/Vienna<input id="calendar-to" type="datetime-local" required></label><button id="calendar-load" type="submit">Zeitraum laden</button><span>Maximal ein Kalenderjahr; Grenzen werden serverseitig geprüft.</span></form>
+          <form id="calendar-custom" hidden><label for="calendar-from">Von · Europe/Vienna<input id="calendar-from" type="datetime-local" required></label><label for="calendar-to">Bis (exklusiv) · Europe/Vienna<input id="calendar-to" type="datetime-local" required></label><button id="calendar-load" type="submit">Zeitraum laden</button><span>Maximal ein Kalenderjahr. Der Server prüft die Grenzen.</span></form>
         </div>
         <p class="history-state" role="status"><span id="history-source">Live-Verlauf</span><span id="history-detail">Browserverlauf seit Seitenöffnung.</span></p>
         <div id="chart-diagnostics-grid" class="chart-grid"></div>

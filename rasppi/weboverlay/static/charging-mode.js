@@ -253,7 +253,17 @@
     function render() {
       const setup = readerSetup(observed), mode = effective(), supported = !setup;
       const shortcut = doc.getElementById('mode-shortcut');
-      if (shortcut) shortcut.textContent = 'Moduswahl: ' + LABEL[mode] + ' ↓';
+      if (shortcut) {
+        // A selected radio is not proof of an applied activation.
+        const note = uncertain ? 'Ausgang unbekannt' : active?.mode ? 'Prüfung läuft' :
+          !observed ? 'Status unbekannt' : awaitingDesired() ? 'Bestätigung offen' :
+          localManual && observed.requested_mode !== 'manual' && observed.state !== 'manual_override' ?
+            'Wechsel unbestätigt' :
+          observed.state === 'awaiting_activation' ? 'neu wählen' :
+          observed.state === 'frozen' ? 'gesperrt' : '';
+        const caption = 'Moduswahl: ' + LABEL[mode] + (note ? ' · ' + note : '') + ' ↓';
+        if (shortcut.textContent !== caption) shortcut.textContent = caption;
+      }
       radios.forEach((r, index) => {
         const manual = MODES[index] === 'manual';
         r.checked = mode === MODES[index];
