@@ -28,8 +28,7 @@ die damalige **hardwarefreie** Abnahme. Die folgenden Punkte sind davon getrennt
 
 | Priorität | Aufgaben |
 | --- | --- |
-| Nächster Schritt | [Phase 3E – Cockpit](#phase-3e--cockpit): weniger Text, klare Bedienung |
-| Danach | Phase 4: Zusammenspiel und Dauerbetrieb |
+| Aktueller Prüfschritt | [Phase 4 – Zusammenspiel und Dauerbetrieb](#phase-4--zusammenspiel-und-dauerbetrieb) |
 | Separat an der Anlage | Phase 2 abschließen; erst danach und mit eigener Freigabe die Automatik erproben |
 | Hoch | Neustartursache und Archivzugriff, Regler unter Last und bei Störungen, Leistungsmessung und Codequalität |
 | Weitere Aufgaben | Abnahme auf echten Smartphones und einfachere Docker-Verwaltung |
@@ -221,6 +220,10 @@ bestätigte, dass Start, Stop und Übernehmen wieder aktiv angezeigt wurden.
 Das ist kein Schreibtest und keine reale Hardwareabnahme.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
+
+[Prüfvertrag](documentation.md#phase-4--zusammenspiel-und-dauerbetrieb):
+Reader-Neustart und Störungen, fünf simulierte Wochen und getrennte
+Echtzeitmessung mit zwei Leerlaufvergleichen. Kein Eingriff an der Anlage.
 
 - [ ] Wechsel zwischen manueller und automatischer Steuerung in beide Richtungen
   prüfen. Nach manuellem Eingriff darf die Automatik erst nach erneuter

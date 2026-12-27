@@ -641,12 +641,22 @@ Keine Wiederholung.
 Eine neue Aktivierung darf niemals den Zeitfehler derselben Eingabe löschen.
 Ungültige UTC/Monotonie/Drift (>2 s) wird nicht als neue Zeitbaseline installiert;
 erst eine gültige Uhr plus wirklich neue Aktivierung kann die Sperre lösen.
+Während der Sperre darf ein endliches lokales Zeitpaar als Vergleichspunkt
+dienen, nicht als Freigabe. Beim nächsten Poll müssen beide Uhren seitdem
+kohärent fortgeschritten und der HTTP-Uhrfehler aufgehoben sein. Zurück auf
+die alte Zeitachse zu springen kann selbst ein zweiter Uhrfehler sein. Auch
+eine nur an der I/O-Grenze beobachtete Abweichung zählt. Eine gleichzeitig
+mit einem Fehler gesehene Aktivierungs-ID wird nicht später nachgeholt.
 Bei Uhrfehler ist ausschließlich der oben beschriebene einmalige monotone
 Schutz-Stop zulässig; bei Busverlust findet kein serieller Auftrag statt. Stop-Tickets
 brauchen dagegen ausdrücklich KEIN frisches Sample, keine Hausdaten und keinen
 Hardwarecap: zuvor beobachtetes oder per Start-ACK angefordertes Laden genügt
 für genau einen Schutz-Stop. Danach bleibt unbekanntes Laden unbekannt und löst
 keine Wiederholung aus. Ein versuchter Stop ohne ACK friert ein.
+Ein abgelaufenes oder zurückgewiesenes Uhrschutz-Ticket ist endgültig
+verbraucht. Ein neuer, frischer manueller Modusauftrag mit passendem Guard
+übergibt die Verantwortung auch während laufender I/O. Eine alte ID oder
+ein fremder Guard dürfen den Uhrschutz-Stop nicht verdrängen.
 
 Der Owner erzeugt mit begrenztem CSPRNG einen neuen Guard je Boot und rotiert ihn
 nach jedem manuellen Start/SetCurrent/Stop sowie unklarem Buskontext. Vor manuellen
@@ -994,6 +1004,66 @@ Bedienansichten. In Lauf 2 fehlt in `charging-week-1440-dark.png` die
 deaktivierte Taste „Regeln speichern“. In der Gesamtaufnahme und in Lauf 1
 ist sie sichtbar. Die Ursache ist ungeklärt. Der Test prüft die Sperre bei
 unverändertem Entwurf und das tatsächliche Speichern nach einer Änderung.
+
+### Phase 4 – Zusammenspiel und Dauerbetrieb
+
+**Prüfvertrag.** Nur isolierte Docker-CI, keine Anlagenwerte. Der
+[Reader-Workflow](.github/workflows/wallbox-docker.yml) baut den Release-Reader
+auf Bookworm und Trixie, jeweils amd64 und arm64. Die beiden zusätzlichen
+Schritte auf Bookworm/amd64 nutzen die Build-Stufe ohne Netzwerk, Gerätefreigabe
+oder zusätzliche Fähigkeiten. Sie werden nicht beim normalen Imagebau auf
+dem Pi ausgeführt. Die Prüfläufe unterscheiden drei Zeitskalen:
+
+1. **Einzelne Grenzen.** [Engine](rasppi/wallbox/tests/automation_test.cpp):
+   UTC-Sprung in beide Richtungen, Korrektur bei gesetztem HTTP-Fehler,
+   Wechsel zu Manuell und Gate-Prüfung vor I/O. In
+   [PTY-Probe](rasppi/wallbox/tests/write_probe.cpp) und
+   [Schreibtests](rasppi/wallbox/tests/write_test.py) überschreitet die
+   eingespritzte Uhr die Frist nach Versand, exaktem Echo oder Rücklesung.
+   Ein gültiges Echo bleibt als ACK erhalten, ein später Grenzwert als
+   Beobachtung, aber nicht als Startfreigabe. Ohne bestätigte Antwort:
+   unklar, keine Wiederholung. Das ist keine Messung realer Leitungslaufzeit.
+2. **Simulierte fünf Wochen.** [Zeitspur](rasppi/wallbox/tests/automation_endurance.cpp):
+   dieselbe Engine mit vorgegebenen Erwartungen für jede Sekunde, einschließlich
+   manueller Sperre, alter Aktivierungs-ID, Wochenfenstern über Mitternacht,
+   auslaufenden Messwerten, Busverlust und verspätetem Ergebnis während eines
+   neuen Auftrags. Die Tests trennen Kandidatenfrist und dreisekündige
+   Auftragsfrist. Kein Nachweis von fünf Wochen realer Prozesslaufzeit.
+3. **Echte Prozesse.** [Reader-Neustart](rasppi/wallbox/tests/automation_recovery_test.py)
+   bei unverändertem Plan und simuliert weiterladendem Fahrzeug. Anschließend
+   Broker aus und wieder an, alte Sitzung und verspätete Aktivierung ablehnen.
+   Neue Freigabe nur nach bewusster Wahl. Der
+   [Owner-Test](rasppi/wallbox/tests/automation_owner_test.py) prüft zusätzlich
+   unter anderem verlorene ACKs, Ausfall der seriellen Abfrage, abgelaufene
+   Hauswerte und manuellen Eingriff zwischen Vorbereitung und Start. Ein
+   Prozessneustart ist kein Neustart des Pi.
+
+**Reader-Vergleich für [Leistung und Codequalität](ROADMAP.md#leistung-und-codequalität).**
+Der [Echtzeittest](rasppi/wallbox/tests/automation_soak.py) verwendet einen
+Reader, PTY, lokalen Mosquitto und simulierte HTTP-Quellen. Vor und nach
+der Regelung je 90 s ohne Stellaufträge, durchgehend 2 s Telemetrietakt
+und ein Inspect alle 10 s. Dazwischen fünf gleich aufgebaute Fenster zu
+360 s: je vier Wechselzyklen mit PV, Stromanpassung, Pause oder Hausausfall,
+Wiederaufnahme, manuellem Stop, Custom und manuellem Stromeingriff. Die
+Hausleistung ist vorgegeben, die gemessene Fahrzeugleistung in dieser
+Fixture null. Die elektrische Last wird nicht physikalisch nachgebildet.
+
+Je Fenster werden die exakte Folge der Schreibtelegramme, die Readerzustände
+und die tatsächlichen Pollabstände ohne Startvorprüfung geprüft. Reaktionszeit
+für Inspect und manuelle Befehle: ab Start des Testclients einschließlich
+Anmeldung bis zur korrelierten MQTT-Antwort (<3 s). Für Automatik: ab Änderung
+der Eingabe bis zum letzten erwarteten PTY-Telegramm (<7 s inklusive
+Quellenabruf und Poll). Diese Prüfgrenze ersetzt nicht die kürzere Frist
+des einzelnen Schreibauftrags.
+
+Messung nur am Reader: CPU-Zeit (User + System aus `/proc/PID/stat`) pro
+verstrichener Sekunde in Prozent eines Kerns, RSS aus `smaps_rollup` und
+offene Deskriptoren alle 10 s. Testgrenzen, keine Standortvorgaben:
+Pollabstand <3 s, CPU <15 %, CPU-Spanne der Lastfenster <3 Prozentpunkte,
+RSS-Medianspanne höchstens 4096 KiB und FD-Medianspanne höchstens zwei.
+Auch die Spitzen der Stichproben unter Last und im Nachlauf werden gegen
+den ersten Leerlaufmedian geprüft. Keine Aussage über kürzere Zwischenpeaks,
+andere Dienste, physische Hardware oder einen unbegrenzt leckfreien Betrieb.
 
 ### Änderungs-/Prüfledger
 

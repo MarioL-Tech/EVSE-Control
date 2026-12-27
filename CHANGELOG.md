@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:34 (Europe/Vienna)
+
+- Prüfvertrag und Vergleichsgrenzen für Phase 4 dokumentiert. Echte Prozesslaufzeit bleibt von simulierten Wochen und der separaten Anlagenabnahme getrennt.
+
 ## 2026-12-27 17:32 (Europe/Vienna)
 
 - Zeitbeobachtung auch beim Uhrschutz-Stop berücksichtigt. Manuelle Übernahme während einer Stromreduktion darf durch ein spätes ACK keine alte Startfreigabe zurückholen. Nach abgelaufenem Stop das beobachtete Fahrzeugende getrennt von einer Stop-Bestätigung prüfen.
