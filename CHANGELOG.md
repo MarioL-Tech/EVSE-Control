@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 16:53 (Europe/Vienna)
+
+- 3E.1 nach unabhängiger Prüfung des Browserbefunds und des lokalen Origin-Vergleichs bestätigt. Die Ablehnung der Bedienprüfung ist geklärt; ein erfolgreicher Zugriff am Standort bleibt separat nachzuweisen.
+
 ## 2026-12-27 16:52 (Europe/Vienna)
 
 - Im isolierten Tastaturtest denselben lokalen TCP-Endpunkt unter Loopback und unter der freigegebenen Browseradresse prüfen. Keine zusätzliche Origin, Freigabe oder Änderung an der Wallbox-Steuerung.

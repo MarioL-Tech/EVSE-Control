@@ -189,7 +189,7 @@ Standortnachweise getrennt führen.
 ist und was sich als Nächstes bedienen lässt. Technische Details bleiben
 erreichbar, ohne die Übersicht zu dominieren.
 
-- [ ] Klären, warum Start, Stop und Übernehmen beim Zugriff über den SSH-Tunnel
+- [x] Klären, warum Start, Stop und Übernehmen beim Zugriff über den SSH-Tunnel
   nicht bedienbar waren. Bedienverbindung, freigegebene Browseradresse und
   Klickziele getrennt prüfen. Bei einer Sperre den konkreten Grund knapp
   anzeigen. Origin- und CSRF-Schutz erhalten; Stop bei frischer Bedienverbindung
@@ -213,9 +213,11 @@ allen vier Seiten einschließlich Stop neben Start und im Seitenkopf.
 **Hardwarefrei bestätigt:** Desktop und Mobilansicht in Hell und Dunkel;
 Start, Stop und Übernehmen per Touch, Maus und Tastatur gegen eine simulierte
 Wallbox, einschließlich gesperrter Zustände. [Prüfnachweise zu `c110b07`](documentation.md#phase-3e--cockpit-prüfumfang-ohne-hardware).
-**Offen:** Der 403 beim IPv4-Tunneltest belegt nicht die Ursache im Browser.
-Den tatsächlichen Browser-GET und Bedienhinweis prüfen. Die reale
-Hardwareabnahme bleibt getrennt.
+**Betreiberbefund:** Die Bedienprüfung im Browser wurde wiederholt mit 403
+abgewiesen. Die lokale Tunneladresse entspricht nicht der im laufenden
+Webcontainer freigegebenen Origin. Die Ursache ist damit geklärt. Ein
+erfolgreicher Zugriff über die freigegebene Adresse auf der Anlage und die
+reale Hardwareabnahme sind davon getrennt und nicht bestätigt.
 
 ### Phase 4 – Zusammenspiel und Dauerbetrieb
 

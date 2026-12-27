@@ -916,10 +916,21 @@ Viewport mit der festen Navigation, keine zusammengesetzte Gesamtseite.
 ohne HTTP-Antwort ist kein Befund zur Browserfreigabe. Der
 [Tunneltest](SETUP.md#browserzugriff-über-vorhandenes-sshwireguard) gehört
 auf den Browserrechner. Dort wurde per curl über IPv4-Loopback ein 403
-beobachtet. Bei direktem GET ohne Origin und Fetch-Site prüft
-`ControlHttp::checkOrigin()` den Host einschließlich Port. Das spricht
-für eine abweichende Adresse, belegt aber nicht den Status des Browser-GET
-unter dem Namen `localhost`. Kein UI-Test ersetzt die Hardwareabnahme.
+beobachtet. Entscheidend ist der anschließende Betreiberbefund im Browser:
+`wallbox-control.js` lud mit 200, sieben von Zeile 185 ausgelöste Fetches
+lieferten 403. Auf dem Vergleichsstand `fbf99a8` ist das der GET auf
+`/api/wallbox-control`. Der Betreiber verglich im laufenden Webcontainer
+die wirksame Origin mit beiden HTTP-Loopback-Varianten am Tunnelport:
+keine stimmte überein. Die Adressleiste war im Netzwerkausschnitt nicht
+sichtbar. Die konkrete abweichende Komponente ist nicht nachgewiesen.
+
+`ControlHttp::checkOrigin()` prüft Host samt Port, gegebenenfalls Origin
+und Fetch-Site vor Sitzung und MQTT. Bei Ablehnung verwirft der Browser
+Bedienbereitschaft und CSRF-Token. Die Tasten sind dann absichtlich
+deaktiviert; ein verdecktes Klickziel ist zur Erklärung nicht nötig.
+Die unabhängige Nachprüfung bestätigt diese Ursache, nicht die Auslieferung
+der neuen Rückmeldung am Standort, eine erfolgreiche Bedienprüfung nach
+Umstellung der Browseradresse oder den Zustand der Wallbox.
 
 **Instrument (Dial):** Der Bogen zeigt die frische Wirkleistung in kW.
 Die Skalenenden 11, 22 und darüber die nächste 5-kW-Stufe dienen nur der
