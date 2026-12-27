@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:17 (Europe/Vienna)
+
+- Tunnel-Diagnose präzisiert: Testrechner, Loopback- und LAN-Bindung, curl-Anzeige 000 und wirksame Browserfreigabe getrennt erklären.
+
 ## 2026-12-27 01:12 (Europe/Vienna)
 
 - Nach Sichtprüfung der ersten Dial-Ansichten Stromsteller und Aktionen vor Modus- und Fahrzeugdetails platziert. Mobil kompaktere Messwerte; Moduslink springt direkt zur Auswahl. Geometrie und Navigation in den Browsertests nachgezogen. PWA v53.

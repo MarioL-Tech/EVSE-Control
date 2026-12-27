@@ -1183,11 +1183,29 @@ tatsächlichen Docker-Bindung entsprechen. SSH leitet TCP weiter, ändert aber
 nicht die Webadresse im Browser. `localhost`, `127.0.0.1`, ein anderer Port
 oder ein Wechsel von HTTPS zu HTTP sind unterschiedliche Origins.
 Die Beispiele oben zeigen den Anzeigezugriff, nicht automatisch die Bedienfreigabe.
+Bei einer LAN-Bindung statt Loopback ist rechts im Tunnel die gebundene
+LAN-Adresse nötig. Links bleibt der Tunnel auf Loopback beschränkt.
+
+Für einen reinen Verbindungstest **auf dem Rechner mit dem Browser** bei
+offenem Tunnel (Beispieladresse durch die tatsächlich genutzte Adresse ersetzen):
+
+```bash
+curl -q --noproxy '*' --silent --max-time 15 --output /dev/null --write-out 'HTTP %{http_code}\n' \
+  http://127.0.0.1:8080/api/wallbox-control
+```
+
+`HTTP 000` ist kein HTTP-Status: curl hat keine HTTP-Antwort erhalten.
+Auf dem Pi meint `localhost` den Pi selbst, nicht das lokale Ende des Tunnels.
+Ein Aufruf dort prüft also weder den Tunnel noch die Browserfreigabe.
+Auch ein erfolgreicher curl-Aufruf prüft nicht die Sitzung des Browsers.
 
 In den Browser-Entwicklertools unter Netzwerk die Übersicht neu laden und
 nur den Status des GET auf `/api/wallbox-control` prüfen. Bei 403 die genutzte
 Adresse samt Protokoll und Port lokal mit der freigegebenen
-`WEB_CONTROL_ORIGIN` vergleichen. Bei 503 ist die Bedienprüfung nicht verfügbar;
+`WEB_CONTROL_ORIGIN` vergleichen (ohne explizite Vorgabe erbt Compose
+`SETTINGS_EDITOR_ORIGIN`, sonst HTTP mit Bindeadresse und Port). Maßgeblich
+ist der laufende Container, nicht ein noch nicht übernommener Entwurf.
+Bei 503 ist die Bedienprüfung nicht verfügbar;
 das allein beweist keinen Reader-Ausfall. Fehlt der GET, den Ladestatus von
 `wallbox-control.js` prüfen. Bei 200 den sichtbaren Bedienhinweis beachten.
 Keine Antwortinhalte, Cookies oder Header weitergeben. Keine Testbefehle senden,
