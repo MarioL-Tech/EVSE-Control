@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 15:57 (Europe/Vienna)
+
+- In Settings wechseln Auswahlfelder und Schaltflächen Text- und Hintergrundfarbe ohne kontrastarmen Übergang. Die Druckbewegung bleibt erhalten. Browserprüfung der Übergangsregeln ergänzt, PWA v58.
+
 ## 2026-12-27 15:55 (Europe/Vienna)
 
 - In der Einrichtung beide Stop-Tasten und den rein lesenden Vergleich von localhost und IPv4-Loopback am selben SSH-Tunnel erklärt.

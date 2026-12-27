@@ -224,6 +224,11 @@ const defaults = () => {
     assert(await page.locator('#charging-save').isDisabled(), 'Restoring the rule preserves its windows and original dirty state');
     for (const [width, colorScheme] of [[1440, 'dark'], [390, 'light'], [320, 'light']]) {
       await page.setViewportSize({ width, height: 1000 }); await page.emulateMedia({ colorScheme });
+      // Check the actual transition rules, not just settled screenshot colors.
+      assert(await page.locator('#charging-fields select, #charging-save').evaluateAll(controls =>
+        controls.length > 1 && controls.every(el => !getComputedStyle(el).transitionProperty
+          .split(/,\s*/).some(property => ['all', 'color', 'background', 'background-color'].includes(property)))),
+      'Profile control text and fill must not fade through low contrast on theme change');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert(await page.locator('.charging-profile input[type="number"], .charging-window input').evaluateAll(inputs =>
         inputs.every(input => input.getBoundingClientRect().height >= 44)), 'Numeric/time inputs have touch-sized targets');

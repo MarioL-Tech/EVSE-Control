@@ -1,1 +1,1 @@
-Gesamtprüfung: Phase 3E – gemeinsame Stop-Sperre und ältere Bedienlogik, PWA v57.
+Gesamtprüfung: Phase 3E – Kontrast der Profilfelder beim Themewechsel, PWA v58.

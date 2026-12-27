@@ -23,6 +23,9 @@
 .settings-main .setting-category h2 { font-size: 1.25rem; font-weight: 600; }
 .settings-main summary:hover, .settings-main h2:target { color: var(--accent); }
 .settings-main button { padding-inline: 18px; overflow-wrap: anywhere; }
+/* Light and dark foreground/background pairs lose contrast mid-fade.
+   Switch their colors together, keeping the button press motion. */
+.settings-main :is(button, select) { transition-property: transform; }
 .settings-main button:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .profile-layout, .rfid-layout {
   display: grid;
