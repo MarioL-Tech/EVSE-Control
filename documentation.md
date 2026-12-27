@@ -873,7 +873,27 @@ verlängern. Manueller Eingriff behält Vorrang, auch im letzten Schreib-Gate.
   mit je 181 Tests auf drei MariaDB-Versionen, [UART](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911325218)
   mit 54 Tests und [ESP32](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/51911324949) mit 42 nativen Fällen und Firmware-Build ohne Flash.
 
-**Bedienung über einen Tunnel:** `control-http.cjs` vergleicht dieselbe
+### Phase 3E – Cockpit: Prüfumfang ohne Hardware
+
+**Auswahl und Übertragung.** Die [interaktive Auswahlvorlage](docs/web-entwuerfe-cockpit.html)
+zeigt Instrument, Studio und Puls mit identischen Beispieldaten, ohne Dienstzugriff.
+[Vergleichslauf](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52026395359)
+auf `62115e2`: 3 Varianten × 4 Zustände × 3 Breiten × 2 Farbschemata.
+Die Produktumsetzung der gewählten Variante A (Dial) begann mit `01d2c76`.
+Die vier Seiten behalten gegenüber `7b21aea` alle 197 vorhandenen IDs,
+die bisherigen Bedienelemente und das Originalschild. Der Link am Instrument
+springt jetzt direkt zu `#mode-options`; `#wallbox-control` bleibt erreichbar.
+Die Moduswahl ist keine Bestätigung: Ein noch ausstehender Wechsel, eine
+erforderliche Neuwahl und ein unklarer Ausgang sind am Link erkennbar.
+
+**Mischversionen.** Bei den Editorstrukturen aus `7b21aea` und `902ab7a`
+steht der Hinweis außerhalb des Editors. `wallbox-control-browser.cjs`
+stellt beide Formen vor der Skriptinitialisierung nach (ohne und mit
+Schrittregler). Erwartet werden genau Übernehmen und Start mit 9 A sowie
+Stop ohne Stromvorgabe. Das prüft die Kompatibilität der Bedienlogik,
+nicht den Updatezeitpunkt eines installierten Clients.
+
+**Browserfreigabe.** `control-http.cjs` vergleicht dieselbe
 TCP-Gegenstelle mit passendem Host, abweichendem Namen und abweichendem
 Port. Ein abgelehnter Host darf weder eine Sitzung anlegen noch MQTT erreichen.
 `wallbox-control-browser.cjs` prüft die getrennten Hinweise für 403 und 503,
@@ -882,8 +902,14 @@ Lesefehler), gesperrte Aktionen und den Erhalt eines unklaren Auftragsergebnisse
 `layout-browser.cjs` bedient Übernehmen, Start und Stop per Touch (320 und
 390 px), Maus und Enter (1440 px). Nach negativer Prüfung werden die
 Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur
-Wiederkehr geprüft. Die Antworten sind simuliert. Der Test belegt weder
-den SSH-Zugang einer konkreten Anlage noch echte Wallbox-Befehle.
+Wiederkehr geprüft. Die Antworten sind simuliert. Die Aufnahmen
+`dial-ready-*.png` und `dial-forbidden-*.png` zeigen den zum Editor gescrollten
+Viewport mit der festen Navigation, keine zusammengesetzte Gesamtseite.
+
+**Aussagegrenzen.** Eine Anfrage auf dem Pi gegen dessen eigenes Loopback
+ohne HTTP-Antwort ist kein Befund zur Browserfreigabe. Der
+[Tunneltest](SETUP.md#browserzugriff-über-vorhandenes-sshwireguard) gehört
+auf den Browserrechner. Kein UI-Test ersetzt die Hardwareabnahme.
 
 **Instrument (Dial):** Der Bogen zeigt die frische Wirkleistung in kW.
 Die Skalenenden 11, 22 und darüber die nächste 5-kW-Stufe dienen nur der

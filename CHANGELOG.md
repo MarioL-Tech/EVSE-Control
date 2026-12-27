@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:31 (Europe/Vienna)
+
+- Prüfumfang von Phase 3E in der technischen Dokumentation abgegrenzt: Entwurfsauswahl, Übertragung, ältere HTML-Editoren und Aussagegrenzen des Tunneltests.
+
 ## 2026-12-27 01:24 (Europe/Vienna)
 
 - Ältere HTML-Editoren mit Hinweis außerhalb des Stromstellers abfangen. Rückmeldung vor der Busy-Sperre platzieren, damit Stop nach Übernehmen oder Start nicht durch einen DOM-Fehler gesperrt bleibt. Mischversionstest mit und ohne Plus/Minus ergänzt. PWA v55.
