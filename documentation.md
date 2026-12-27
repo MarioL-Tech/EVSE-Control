@@ -1065,6 +1065,26 @@ Auch die Spitzen der Stichproben unter Last und im Nachlauf werden gegen
 den ersten Leerlaufmedian geprüft. Keine Aussage über kürzere Zwischenpeaks,
 andere Dienste, physische Hardware oder einen unbegrenzt leckfreien Betrieb.
 
+**Betriebswechsel auf `a78f40b` (hardwarefrei unabhängig bestätigt).**
+Im [Reader-Test](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588627)
+prüft der [simulierte Bus](rasppi/wallbox/tests/automation_owner_test.py)
+drei Fälle: Nach manuellem Stop löst eine verspätete Aktivierung mit altem
+Guard keinen Schreibzugriff aus. Beim Stop während der Startvorbereitung
+folgen auf die Stromvorgabe nur Stop und kein Start. Nach manueller
+Übernahme und bewusster Neuaktivierung läuft die Simulation wieder mit 6 A.
+
+Im [Weblauf](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168892)
+wechselte der Browser von Manuell über das eigene Profil zur PV-Regelung.
+Nach Hausausfall und manuellem Stop blieb die Sperre auch bei Rückkehr
+der Hausdaten sichtbar. Maus, Tastatur und Touch ergaben jeweils die
+[erwarteten 13 Schreibtelegramme](rasppi/weboverlay/tests/control-e2e.py).
+Zwei unabhängige Sichtprüfungen umfassten 45 bzw. 52 synthetische Bilder.
+In mobilen Ganzseitenbildern liegt die feste Navigation teils über Inhalt.
+Nach Scrollen prüfte der [Layouttest](rasppi/weboverlay/tests/layout-browser.cjs)
+die sichtbaren Ziele zwischen Kopf- und Navigationsleiste und bediente sie
+bei 320 und 390 px per Touch. Das belegt nicht jede Scrollposition oder
+die Bedienung auf einem physischen Telefon.
+
 **Uhrfehler im Vorher/Nachher-Vergleich.** Der HTTP-Worker hält das
 Fehlerkennzeichen nach einem Zeitsprung bis zu einer anderen Aktivierungs-ID.
 Der alte Regler begann erst nach dem Löschen des Kennzeichens wieder damit,

@@ -225,7 +225,7 @@ Das ist kein Schreibtest und keine reale Hardwareabnahme.
 Reader-Neustart und Störungen, fünf simulierte Wochen und getrennte
 Echtzeitmessung mit zwei Leerlaufvergleichen. Kein Eingriff an der Anlage.
 
-- [ ] Wechsel zwischen manueller und automatischer Steuerung in beide Richtungen
+- [x] Wechsel zwischen manueller und automatischer Steuerung in beide Richtungen
   prüfen. Nach manuellem Eingriff darf die Automatik erst nach erneuter
   bewusster Aktivierung übernehmen.
 - [ ] Neustart, Verbindungsverlust, veraltete Messwerte, verspätete Antworten

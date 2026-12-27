@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:57 (Europe/Vienna)
+
+- Phase 4: Betriebswechsel nach unabhängiger Prüfung hardwarefrei bestätigt und Grenzen der beiden Sichtprüfungen dokumentiert. Störfälle und Dauerlauf bleiben offen.
+
 ## 2026-12-27 17:41 (Europe/Vienna)
 
 - Reproduktion der nach Uhrkorrektur verworfenen Aktivierung mit unverändertem Ausgangscode und bestandene Gegenproben der korrigierten Engine gegenübergestellt.
