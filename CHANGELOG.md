@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:26 (Europe/Vienna)
+
+- Uhrkorrektur gegen die jüngste Beobachtung prüfen, auch bei Rückkehr zur alten Zeitachse. Ein verworfenes Uhrschutz-Ticket bleibt gesperrt; nur eine neue, zum Guard passende manuelle Wahl erhält Vorrang vor diesem Stop.
+
 ## 2026-12-27 17:25 (Europe/Vienna)
 
 - Fristfälle für exakte, verspätete Modbus-Echos und fehlendes Empfangsbudget sowie Regressionstests zur Uhrkorrektur und zum einmaligen Schutz-Stop ergänzt.

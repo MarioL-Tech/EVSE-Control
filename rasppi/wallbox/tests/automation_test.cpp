@@ -381,7 +381,7 @@ void latched_clock_recovery() {
     }
     // HttpSource invalidates both sources on a jump. Subsequent fresh polls
     // keep the error latched until the plan supplies a different activation.
-    for (int jump : {-60,60}) for (bool unstable : {false,true}) {
+    for (int jump : {-60,60}) for (int correction : {-1,0,1}) {
         Engine e; auto i=input(); auto &s=i.sources.settings; activate(e,i);
         tick(i); i.utc+=jump; i.sources.clock_error=true;
         s.valid=i.sources.house.valid=false;
@@ -393,8 +393,8 @@ void latched_clock_recovery() {
         }
         tick(i,2); i.sources.clock_error=false; s.activation=std::string(32,'c');
         i.sources.house.fetched_at=i.utc;
-        if (unstable) {
-            i.utc+=jump; i.sources.house.fetched_at=i.utc;
+        if (correction) {
+            i.utc+=correction*jump; i.sources.house.fetched_at=i.utc;
             check(!e.step(i) && e.status()==Status::Frozen,"second jump consumes simultaneous activation");
             for (int n=0;n<3;++n) {
                 tick(i,2);
@@ -409,6 +409,26 @@ void latched_clock_recovery() {
 }
 
 void clock_stop_ticket() {
+    for (bool during_io : {false,true}) for (int choice=0;choice<3;++choice) {
+        Engine e; auto i=input(); activate(e,i);
+        e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i); i.utc+=60; i.sources.clock_error=true;
+        std::optional<Action> ticket;
+        if (during_io) ticket=need(e,i,Operation::Stop);
+        auto &s=i.sources.settings;
+        s.mode=Mode::Manual;
+        s.activation=std::string(32,choice==2?'a':'c'); // 'a' was already seen at boot.
+        if (choice==1) s.guard=std::string(32,'2');
+        if (!during_io) ticket=e.step(i);
+        if (choice==0) {
+            check(during_io ? !e.accepts(*ticket,i) : !ticket, "new manual choice has priority");
+        } else {
+            check(ticket && ticket->clock_protection && e.accepts(*ticket,i),
+                  "stale or replayed manual choice cannot withdraw protection");
+        }
+        if (ticket) e.complete(*ticket,{});
+        check(e.status()==Status::Frozen && !e.step(i),"selection during fault cannot rearm");
+    }
     for (bool poll : {false,true}) for (int fault=0;fault<5;++fault) {
         Engine e; auto i=input(); activate(e,i);
         e.complete(need(e,i,Operation::Start,10000),{true,true});
@@ -535,7 +555,7 @@ void tests() {
       check(stop.clock_protection && e.accepts(stop,i),"clock fault permits only one bounded protective Stop");
       auto invalid=i; invalid.now=stop.deadline;
       check(!e.accepts(stop,invalid),"clock protection does not extend monotonic deadline");
-      e.complete(stop,{true,true});
+      e.complete(stop,{});
       tick(i); check(!e.step(i),"clock fault cannot repeat Stop");
       tick(i); check(!e.step(i) && e.status()==Status::Frozen,"stable corrected clock never resumes automatically");
       i.sources.settings.activation=std::string(32,'c'); i.sample->charging=false; tick(i);

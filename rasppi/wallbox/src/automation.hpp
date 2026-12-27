@@ -108,6 +108,7 @@ private:
     void clear_release() noexcept;
     void observe_lifecycle(const Telemetry &, double sample_at) noexcept;
     void consume_pending_activation(const Settings &);
+    bool fresh_manual_choice(const Input &) const noexcept;
     Status status_ = Status::AwaitingActivation;
     std::string activation_, revision_;
     Mode mode_ = Mode::Manual;
