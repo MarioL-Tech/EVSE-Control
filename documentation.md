@@ -945,6 +945,29 @@ im Browser mit simuliertem HTTP, nicht durch einen realen Gerätezugriff.
 Beide Läufe prüften 14.976 Vergleichswerte, 26 Reglerzustände bei 390 und
 1440 px, 38 Theme-Fälle sowie den PWA-Wechsel mit offenem Altclient.
 
+**Nachprüfung der Ladeprofile (PWA v58).** Die vorherige 390-px-Aufnahme
+zeigte während des Farbwechsels im ersten Auswahlfeld einen Kontrast von
+nur rund 1,1:1. Auf einer von zwei 1440-px-Gesamtaufnahmen fehlten zudem
+die fünf Feldbeschriftungen im benutzerdefinierten Profil. Die Ursache des
+Unterschieds zwischen diesen beiden Gesamtaufnahmen ist nicht nachgewiesen.
+Settings schaltet jetzt Text und Fläche ohne Farbüberblendung um.
+`charging-settings-browser.cjs` prüft die CSS-Übergänge sowie Zuordnung,
+Lage und Erreichbarkeit aller fünf Beschriftungen. Für die Sichtprüfung
+entstehen neben den Gesamtseiten auch gescrollte Ausschnitte bei 320, 390
+und 1440 px. [Lauf 1](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52126474395/artifacts/17983569327)
+und [Lauf 2](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52126474395/artifacts/17984335565)
+gehören zum Stand `c110b07`. In beiden Läufen sind alle fünf Beschriftungen in
+der Gesamtseite (1440 px, dunkel) und den drei gescrollten Profilansichten
+sichtbar. Im ersten Auswahlfeld der 390-px-Aufnahme ergeben die beiden
+häufigsten Farben im Textbereich (#112942 auf #e0e7ea) etwa 11,8:1.
+Das ist eine Stichprobe, keine Kontrastfreigabe für die gesamte Website.
+
+Die [Web-CI für v58](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52126474395)
+wiederholte die obige Eingabematrix mit 13 exakten PTY-Schreibtelegrammen je
+Eingabeart, die Sperr- und Mischversionstests sowie die PWA- und Reglerprüfung.
+Je Weblauf zeigen zwölf separate Editoraufnahmen den freigegebenen und den
+durch HTTP 403 gesperrten Zustand in beiden Farbschemata.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

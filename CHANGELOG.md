@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 16:20 (Europe/Vienna)
+
+- Beide v58-Bildsätze und den Eingabenachweis verlinkt. Die Profilbeschriftungen sind in beiden Läufen sichtbar, das geprüfte mobile Auswahlfeld erreicht rund 11,8:1 Kontrast.
+
 ## 2026-12-27 15:57 (Europe/Vienna)
 
 - In Settings wechseln Auswahlfelder und Schaltflächen Text- und Hintergrundfarbe ohne kontrastarmen Übergang. Die Druckbewegung bleibt erhalten. Browserprüfung der Übergangsregeln ergänzt, PWA v58.
