@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:32 (Europe/Vienna)
+
+- Zeitbeobachtung auch beim Uhrschutz-Stop berücksichtigt. Manuelle Übernahme während einer Stromreduktion darf durch ein spätes ACK keine alte Startfreigabe zurückholen. Nach abgelaufenem Stop das beobachtete Fahrzeugende getrennt von einer Stop-Bestätigung prüfen.
+
 ## 2026-12-27 17:29 (Europe/Vienna)
 
 - Uhrfehler im letzten I/O-Schritt und Übergabe einer ausstehenden Startfreigabe an Manuell abgesichert. Im Test die Ergebnisanmeldung bestätigen, Hauswerte vor Aktivierung stabilisieren, Startvorprüfungen vom Polltakt trennen und Ressourcen auch gegen den Leerlauf prüfen.

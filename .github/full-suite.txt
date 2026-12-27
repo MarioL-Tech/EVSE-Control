@@ -1,1 +1,1 @@
-Gesamtprüfung: Phase 4 – Uhrwechsel beim Senden, Modusübergabe und Leerlaufvergleich.
+Gesamtprüfung: Phase 4 – Übergabe bei laufendem Auftrag und gekoppelter Uhrkorrektur.

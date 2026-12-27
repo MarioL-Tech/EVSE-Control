@@ -147,11 +147,21 @@ bool Engine::fresh_manual_choice(const Input &i) const noexcept {
         std::find(consumed_activations_.begin(),consumed_activations_.end(),s.activation)==consumed_activations_.end();
 }
 bool Engine::accepts(const Action &a,const Input &i) noexcept {
-    const bool takeover=pending_ && pending_->clock_protection && fresh_manual_choice(i);
+    const bool takeover=pending_ && fresh_manual_choice(i);
     consume_pending_activation(i.sources.settings);
     if (takeover) {
-        pending_->clock_protection=false;
-        clear_release(); // hand back the previous Start, not the clock latch
+        manual_=true;
+        clear_release(); // late completions cannot reclaim automatic ownership
+    }
+    const bool clock_ok=std::isfinite(i.now) && utc_valid(i.utc) && (!have_clock_ ||
+        (i.now>=last_now_ && i.utc>=last_utc_ && std::abs((i.utc-last_utc_)-(i.now-last_now_))<=2));
+    if (!clock_ok || i.sources.clock_error || !i.bus_connected) frozen_=true;
+    // Include even a brief return to the original time line during a
+    // protective Stop. Only a later poll can establish a new reference.
+    if (pending_ && pending_->serial==a.serial && (!clock_ok || i.sources.clock_error || clock_recovery_)) {
+        if (std::isfinite(i.now) && i.now>=last_now_ && utc_valid(i.utc))
+            clock_recovery_=std::make_pair(i.now,i.utc);
+        else clock_recovery_.reset();
     }
     if (a.operation==Operation::Stop && a.clock_protection) {
         if (!pending_ || pending_->serial!=a.serial || !pending_->clock_protection) return false;
@@ -159,16 +169,6 @@ bool Engine::accepts(const Action &a,const Input &i) noexcept {
         pending_->clock_protection=false; // A rejected Stop cannot wait for bus or time recovery.
         return false;
     }
-    const bool clock_ok=std::isfinite(i.now) && utc_valid(i.utc) && (!have_clock_ ||
-        (i.now>=last_now_ && i.utc>=last_utc_ && std::abs((i.utc-last_utc_)-(i.now-last_now_))<=2));
-    if (!clock_ok || i.sources.clock_error) {
-        frozen_=true;
-        // A jump may only be visible during preflight. Compare the next
-        // poll to this sample, not just the pre-fault time line.
-        if (pending_ && pending_->serial==a.serial && std::isfinite(i.now) &&
-            i.now>=last_now_ && utc_valid(i.utc)) clock_recovery_=std::make_pair(i.now,i.utc);
-    }
-    if (!i.bus_connected) frozen_=true;
     if (a.operation==Operation::Stop && a.limit_protection) {
         if (!pending_ || pending_->serial!=a.serial || !pending_->limit_protection) return false;
         if (!manual_ && clock_ok && a.activation==i.sources.settings.activation &&
@@ -264,7 +264,10 @@ std::optional<Action> Engine::step(const Input &i) {
         else if (armed_ && (s.revision!=revision_ || s.mode!=mode_)) frozen_=true; // saving never activates
     }
     if (!clock_ok || !i.bus_connected) frozen_=true;
-    if (takeover && (!clock_ok || (pending_ && pending_->clock_protection))) clear_release();
+    if (takeover && (!clock_ok || pending_)) {
+        manual_=true;
+        clear_release();
+    }
     if (pending_ && pending_->clock_protection && (manual_ || takeover || !action_is_current(*pending_,i)))
         pending_->clock_protection=false;
     if (pending_ && pending_->limit_protection && (!clock_ok || !action_is_current(*pending_,i) || outside_manual(s,i.utc)))
