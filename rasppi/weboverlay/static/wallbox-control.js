@@ -69,8 +69,12 @@
     if (step.status === 'rejected_by_device') return 'Vom Gerät abgelehnt';
     return step.attempted ? 'Keine bestätigte Ausführung' : 'Nicht gesendet / technisch abgelehnt';
   }
-  function resultText(body, request) {
+  function resultText(body, request, httpStatus) {
     if (body.status === 'outcome_unknown') return 'Ausgang unbekannt – nicht automatisch wiederholt. Livewerte prüfen; Browserabbruch ist kein Hardware-Storno.';
+    if (!body.command_sent && httpStatus === 403 && body.status === 'forbidden')
+      return 'Kein Schreibauftrag versendet. Zugriff gesperrt (403). Webadresse und Sitzung prüfen.';
+    if (!body.command_sent && httpStatus === 503 && body.status === 'unavailable')
+      return 'Kein Schreibauftrag versendet. Bedienverbindung nicht verfügbar (503).';
     if (!body.command_sent) return 'Kein Schreibauftrag versendet. Verbindung und technische Voraussetzungen prüfen.';
     const c = body.command;
     if (!c) return 'Auftrag versendet, Ergebnis unbekannt – nicht automatisch wiederholt.';
@@ -255,7 +259,7 @@
       emphasizeUncertainty(body.status === 'outcome_unknown' ||
         (body.command_sent && body.command?.operation !== operation) ||
         [body.command, body.command?.write, body.command?.preparation].some(step => step?.status === 'outcome_unknown'));
-      text('result', resultText(body, payload));
+      text('result', resultText(body, payload, response.status));
 
     } catch (_) {
       if (token === generation) {

@@ -885,6 +885,20 @@ Trefferflächen, die Fokussperre und das Ausbleiben von POSTs bis zur
 Wiederkehr geprüft. Die Antworten sind simuliert. Der Test belegt weder
 den SSH-Zugang einer konkreten Anlage noch echte Wallbox-Befehle.
 
+**Instrument (Dial):** Der Bogen zeigt die frische Wirkleistung in kW.
+Die Skalenenden 11, 22 und darüber die nächste 5-kW-Stufe dienen nur der
+Anzeige. Sie sind weder Gerätegrenzen noch eine Phasenerkennung. Bei 0 kW
+bleibt die Skala sichtbar, bei Messausfall entfallen Skalenmaximum und
+Ausschlag. Plus, Minus und Schieberegler ändern denselben lokalen Entwurf.
+Ein abgewiesener POST ohne Versand unterscheidet Zugriff bzw. Sitzung
+(403) von einer fehlenden Bedienverbindung (503).
+
+Zusätzlich zu den HTTP-Fixtures führt die Web-CI `control-mode-e2e-browser.cjs`
+mit Maus und Tastatur (1440 px) sowie Touch (390 px) aus. Jeder Durchlauf
+startet eine eigene isolierte Gegenstelle. Pro Lauf fordert `control-e2e.py`
+genau 13 PTY-Schreibframes. Nach Brokerverlust prüft der Browser die gesperrten
+Trefferflächen bzw. den verweigerten Fokus und das Ausbleiben weiterer POSTs.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

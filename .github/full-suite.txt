@@ -1,1 +1,1 @@
-Gesamtprüfung: Phase 3E – Instrument (Dial), Messskala, Entwurf und Bedienpfad, PWA v51.
+Gesamtprüfung: Phase 3E – Dial, drei Eingabewege bis zur PTY, HTTP-Sperren, PWA v52.

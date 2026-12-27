@@ -350,6 +350,8 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       } else {
         assert.doesNotMatch(result, /Ausgang unbekannt/, `HTTP ${mode.responseCode}`);
         await untilText('control-result', /Kein Schreibauftrag versendet/);
+        if (mode.responseCode === 403) assert.match(result, /403.*Webadresse und Sitzung/);
+        if (mode.responseCode === 503) assert.match(result, /Bedienverbindung nicht verfügbar.*503/);
       }
       await pause(350);
       assert.equal(postCount, beforePost + 1, `HTTP ${mode.responseCode}: no automatic POST retry`);

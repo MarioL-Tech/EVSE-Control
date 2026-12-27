@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:09 (Europe/Vienna)
+
+- Die drei Eingabewege bis zur simulierten Wallbox und nach Brokerverlust prüfen. Bei abgewiesenem POST ohne Versand Zugriff/Sitzung (403) und fehlende Bedienverbindung (503) unterscheiden. PWA v52.
+
 ## 2026-12-27 01:07 (Europe/Vienna)
 
 - Phase 3E: Auswahl A (Dial) auf alle vier Ansichten übertragen. Messbogen nur bei frischen Daten, Plus/Minus bearbeiten ausschließlich den lokalen Strom-Entwurf. Tests für Skala, Frische, Bedienung und die präzise 503-Meldung nach Brokerverlust angepasst. PWA v51.

@@ -4,7 +4,11 @@ const assert = require('node:assert/strict');
 (async () => {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({serviceWorkers: 'block'});
+    const input = process.env.CONTROL_INPUT || 'mouse';
+    assert(['keyboard', 'touch', 'mouse'].includes(input));
+    const touch = input === 'touch';
+    const page = await browser.newPage({serviceWorkers: 'block', hasTouch: touch,
+      viewport: {width: touch ? 390 : 1440, height: touch ? 844 : 900}});
     const posts = [];
     page.on('request', r => { if (r.method() === 'POST') posts.push(new URL(r.url()).pathname); });
     page.setDefaultTimeout(15000);
@@ -49,7 +53,18 @@ const assert = require('node:assert/strict');
     });
     async function clickPost(path, button) {
       await page.evaluate(p => window.armPost(p), path);
-      await button.click();
+      if (path !== '/api/wallbox-control') await button.click();
+      else {
+        await page.waitForFunction(id => !document.getElementById(id).disabled, await button.getAttribute('id'));
+        if (await button.getAttribute('id') !== 'control-stop')
+          await button.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+        if (touch) await button.tap();
+        else if (input === 'keyboard') {
+          await button.focus();
+          assert(await button.evaluate(el => el === document.activeElement));
+          await page.keyboard.press('Enter');
+        } else await button.click();
+      }
       const receipt = await (await page.waitForFunction(() => window.postReceipt)).jsonValue();
       assert(!receipt.unreadable, 'Browser must receive a readable response to the original POST');
       return receipt;
@@ -192,12 +207,33 @@ const assert = require('node:assert/strict');
     const inspectionLost = () => page.waitForFunction(() =>
       document.getElementById('control-status').textContent === 'Bedienverbindung nicht verfügbar (503).');
     await inspectionLost();
-    assert(await page.locator('#control-stop').isDisabled());
+    const blockedCount = posts.length;
+    for (const id of ['apply', 'start', 'stop']) {
+      const button = page.locator('#control-' + id);
+      assert(await button.isDisabled());
+      if (input === 'keyboard') {
+        await slider.focus();
+        await button.evaluate(el => el.focus());
+        assert(await slider.evaluate(el => document.activeElement === el));
+        await page.keyboard.press('Enter');
+      } else {
+        const [x, y, hit] = await button.evaluate(el => {
+          if (el.id !== 'control-stop') el.scrollIntoView({block: 'center', behavior: 'instant'});
+          const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+          return [x, y, document.elementFromPoint(x, y) === el];
+        });
+        assert(hit, id + ' is unobscured after broker loss');
+        if (touch) await page.touchscreen.tap(x, y);
+        else await page.mouse.click(x, y);
+      }
+    }
+    assert.equal(posts.length, blockedCount);
     await feedback('Ausgang unbekannt – nicht automatisch wiederholt');
     await page.reload();
     await inspectionLost();
     assert.deepEqual(posts, ['/api/charging-settings', '/api/charging-mode', '/api/charging-mode', '/api/wallbox-control',
       '/api/charging-mode', ...Array(7).fill('/api/wallbox-control')]);
     console.log('Browser: Moduswahl und Limits; manuelle Vorlage, Apply/Stop/Start, Geräteablehnung und ungewisser Ausgang ohne Nachholen.');
+    console.log('PTY browser input and blocked controls:', input);
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });
