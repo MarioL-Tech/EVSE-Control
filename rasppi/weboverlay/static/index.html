@@ -76,6 +76,7 @@
         <p id="control-status" class="subtle" role="status">Bedienverbindung wird geprüft.</p>
         <div class="control-editor">
           <label for="control-current">Stromvorgabe · Entwurf</label>
+          <p id="control-hint" class="subtle">Grenzen werden geprüft.</p>
           <div class="amp-stepper">
             <button type="button" id="control-minus" aria-label="Entwurf um ein Ampere senken" disabled>−</button>
             <output id="control-draft" for="control-current">—</output>
@@ -84,7 +85,6 @@
           <input id="control-current" type="range" min="6" max="6" step="1" value="6" disabled aria-describedby="control-hint">
           <div class="control-actions"><button id="control-apply" type="button" disabled aria-describedby="control-hint">Übernehmen</button><button id="control-start" type="button" disabled aria-describedby="control-hint">Start</button></div>
         </div>
-        <p id="control-hint" class="subtle">Grenzen werden geprüft.</p>
         <p id="control-result" class="subtle" role="status" hidden></p>
         <fieldset class="control-modes" id="mode-options"><legend>Lademodus</legend><div class="control-mode-options">
           <label><input id="control-mode-pv" type="radio" name="charging-mode" value="pv" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>PV-Regelung</label>

@@ -83,6 +83,8 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 .dashboard .esp32-panel { margin-top: 18px; }
 .dashboard .control-editor { grid-template-columns: minmax(0,1fr); }
 .dashboard .control-editor label { justify-content: center; color: var(--muted); }
+#control-hint { margin: 0; text-align: center; color: var(--text); }
+#mode-shortcut { max-width: 100%; text-align: center; }
 .amp-stepper {
   display: grid; align-items: center; grid-template-columns: 50px minmax(0, 1fr) 50px;
   max-width: 24rem; width: 100%; margin-inline: auto; text-align: center;
@@ -104,7 +106,7 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 #reg-history { margin-top: 14px; color: var(--muted); }
 #regulation .control-facts > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
 #regulation :is(dt,dd) { font-size: .9rem; margin: 0; }
-#reg-delay { margin-top: 10px; }
+#reg-delay { margin-top: 10px; font-size: .875rem; }
 #reg-brief { font-size: .9rem; line-height: 1.4; min-height: 2lh; }
 @media (min-width: 1201px) {
   #reg-brief { display: none; }

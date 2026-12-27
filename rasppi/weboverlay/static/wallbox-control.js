@@ -246,7 +246,7 @@
     const result = get('result');
     emphasizeUncertainty(false);
     if (operation === 'stop') get('stop').after(result);
-    else get('hint').after(result);
+    else get('hint').closest('.control-editor').after(result);
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
     render();
     const timeout = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);

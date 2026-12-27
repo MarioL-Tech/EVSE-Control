@@ -482,6 +482,9 @@ async function skipLinkState(page, visible) {
         const post = route.request().method() === 'POST';
         const payload = post ? route.request().postDataJSON() : null;
         if (post) payloads.push(payload);
+        if (blocked === 'address' && !post) return route.fulfill({ status: 403, json: {
+          status: 'forbidden', csrf: null, command_sent: false, command: null, inspection: null
+        } });
         if (blocked && !post) return route.fulfill({ json: {
           status: 'ok', csrf: 'fixture-csrf', command_sent: false, command: null,
           inspection: { ...inspection, status: 'unavailable', reason: 'modbus_unavailable',
@@ -558,6 +561,22 @@ async function skipLinkState(page, visible) {
           assert.equal(await page.locator('#control-draft').textContent(), amps + ' A');
         }
         assert.equal(payloads.length, beforeEdit, 'Stepper edits only the draft');
+        async function editorView(state) {
+          await page.locator('.control-editor').evaluate(el =>
+            el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          const visible = await page.evaluate(() => {
+            const top = document.querySelector('.page-header').getBoundingClientRect().bottom;
+            const bottom = innerWidth <= 740 ? document.querySelector('.sidebar nav').getBoundingClientRect().top : innerHeight;
+            return ['status', 'hint', 'minus', 'plus', 'apply', 'start'].filter(id => {
+              const el = document.getElementById('control-' + id), r = el.getBoundingClientRect();
+              return r.top < top || r.bottom > bottom ||
+                !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            });
+          });
+          assert.deepEqual(visible, [], state + ': status, limits and controls clear of header and navigation');
+          await page.screenshot({path: `/artifacts/dial-${state}-${width}-${scheme}.png`, animations: 'disabled'});
+        }
+        await editorView('ready');
         for (const input of width < 768 ? ['touch'] : ['mouse', 'keyboard']) {
           for (const [id, operation, label] of [['apply', 'set_current', 'Stromvorgabe'],
             ['start', 'start', 'Start'], ['stop', 'stop', 'Stop']]) {
@@ -603,6 +622,11 @@ async function skipLinkState(page, visible) {
           if (width < 768) await page.touchscreen.tap(x, y);
           else await page.mouse.click(x, y);
         }
+        blocked = 'address';
+        await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('(403)'));
+        for (const id of ['apply', 'start', 'stop']) assert(await page.locator('#control-' + id).isDisabled());
+        await editorView('forbidden');
         // Wait for a fresh read as a barrier and check requests as well as replies.
         blocked = false;
         await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));

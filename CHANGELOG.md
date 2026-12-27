@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:19 (Europe/Vienna)
+
+- Dial-Sichtprüfung: unbestätigte Moduswechsel bereits am Instrument kennzeichnen, Sperrgrund und Grenzen direkt beim Entwurf zeigen. Zusätzliche Viewport-Prüfung mit bedienbaren Aktionen und HTTP 403 bei 320, 390 und 1440 px in Hell und Dunkel. PWA v54.
+
 ## 2026-12-27 01:17 (Europe/Vienna)
 
 - Tunnel-Diagnose präzisiert: Testrechner, Loopback- und LAN-Bindung, curl-Anzeige 000 und wirksame Browserfreigabe getrennt erklären.
