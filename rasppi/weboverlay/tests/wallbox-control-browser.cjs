@@ -463,6 +463,33 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     assert(await page.locator('#limit-values').isHidden());
     assert.equal(reads, 3);
     assert.equal(postCount, beforeFreshness + 1);
+    // Mix current deferred scripts with both older editor structures. Move
+    // the hint before boot; a DOM change after mounting would miss listeners.
+    const html = fs.readFileSync(path.join(__dirname, '../static/index.html'), 'utf8');
+    const hint = html.match(/<p id="control-hint"[^>]*>[^<]*<\/p>/)[0];
+    for (const stepper of [false, true]) {
+      let shell = html.replace(hint, '').replace('<p id="control-result"', hint + '<p id="control-result"');
+      if (!stepper) shell = shell.replace(/<label for="control-current">[\s\S]*?<input id="control-current"/,
+        '<label for="control-current">Manueller Entwurf <output id="control-draft" for="control-current">—</output></label><input id="control-current"');
+      const url = new URL('/', base).href;
+      await page.route(url, route => route.fulfill({ contentType: 'text/html', body: shell }), { times: 1 });
+      const before = postCount;
+      await page.goto(url); await ready();
+      assert.equal(await page.locator('.control-editor + #control-hint').count(), 1);
+      assert.equal(await page.locator('#control-plus').count(), Number(stepper));
+      await range.fill('9');
+      for (const [action, message] of [['apply', /^Stromvorgabe: Protokoll-ACK/], ['start', /Start: Protokoll-ACK/],
+        ['stop', /^Stop: Protokoll-ACK/]]) {
+        await page.locator('#control-' + action).click();
+        await untilText('control-result', message); await ready();
+      }
+      assert.deepEqual(payloads.slice(before), [
+        { operation: 'set_current', current_ma: 9000 }, { operation: 'start', current_ma: 9000 },
+        { operation: 'stop', current_ma: 0 }
+      ]);
+      assert.equal(await page.locator('.page-header #control-result').count(), 1);
+      console.log('Older editor with current JS: Apply, Start, Stop; stepper:', stepper);
+    }
     assert.deepEqual(errors, []);
     await context.close();
     console.log('Wallbox mocked browser checks passed');

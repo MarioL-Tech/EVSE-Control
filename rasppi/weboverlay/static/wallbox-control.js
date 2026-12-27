@@ -234,6 +234,12 @@
     if (operation !== 'stop' && !manualAllowed()) return;
     const payload = commandBody(operation, draft, bounds(inspection));
     if (!payload) return;
+    // Older HTML puts the hint after the editor. Resolve and move the one
+    // feedback region before acquiring busy, so layout cannot latch out Stop.
+    const hint = get('hint');
+    const anchor = operation === 'stop' ? get('stop') : hint.closest('.control-editor') || hint;
+    anchor.after(get('result'));
+    emphasizeUncertainty(false);
     busy = true;
     clearTimeout(timer);
     generation++;
@@ -241,12 +247,6 @@
     const controller = new AbortController();
     activePost = controller;
     const token = generation;
-    // Keep the one live region with the action that produced it. Stop can be
-    // invoked at either end of the dashboard, far from the current editor.
-    const result = get('result');
-    emphasizeUncertainty(false);
-    if (operation === 'stop') get('stop').after(result);
-    else get('hint').closest('.control-editor').after(result);
     text('result', 'Auftrag wird angefragt. Ein Browserabbruch storniert keinen Hardwareauftrag.');
     render();
     const timeout = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);

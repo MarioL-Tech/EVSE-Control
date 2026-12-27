@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:24 (Europe/Vienna)
+
+- Ältere HTML-Editoren mit Hinweis außerhalb des Stromstellers abfangen. Rückmeldung vor der Busy-Sperre platzieren, damit Stop nach Übernehmen oder Start nicht durch einen DOM-Fehler gesperrt bleibt. Mischversionstest mit und ohne Plus/Minus ergänzt. PWA v55.
+
 ## 2026-12-27 01:19 (Europe/Vienna)
 
 - Dial-Sichtprüfung: unbestätigte Moduswechsel bereits am Instrument kennzeichnen, Sperrgrund und Grenzen direkt beim Entwurf zeigen. Zusätzliche Viewport-Prüfung mit bedienbaren Aktionen und HTTP 403 bei 320, 390 und 1440 px in Hell und Dunkel. PWA v54.
