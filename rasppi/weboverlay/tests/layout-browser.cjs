@@ -356,7 +356,7 @@ async function skipLinkState(page, visible) {
          assert.deepEqual(await page.locator('form, input:not([type="checkbox"]), [role="button"], [role="checkbox"]').evaluateAll(nodes => nodes.map(n => n.id).sort()),
            route === '/' ? ['control-current', 'control-mode-custom', 'control-mode-manual', 'control-mode-pv'] : ['calendar-custom', 'calendar-date', 'calendar-from', 'calendar-to']);
          assert.deepEqual(await page.locator('button').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-           (route === '/' ? ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'esp32-toggle'] :
+           (route === '/' ? ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'control-stop-inline', 'esp32-toggle'] :
              ['', '', '', '', '', '', '', 'calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display',
                ...(route === '/diagnose' ? ['read-limits'] : [])]).sort());
         if (route !== '/') {
@@ -567,19 +567,23 @@ async function skipLinkState(page, visible) {
           const visible = await page.evaluate(() => {
             const top = document.querySelector('.page-header').getBoundingClientRect().bottom;
             const bottom = innerWidth <= 740 ? document.querySelector('.sidebar nav').getBoundingClientRect().top : innerHeight;
-            return ['status', 'hint', 'minus', 'plus', 'apply', 'start'].filter(id => {
+            return ['status', 'hint', 'minus', 'plus', 'apply', 'start', 'stop-inline'].filter(id => {
               const el = document.getElementById('control-' + id), r = el.getBoundingClientRect();
               return r.top < top || r.bottom > bottom ||
                 !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
             });
           });
           assert.deepEqual(visible, [], state + ': status, limits and controls clear of header and navigation');
+          const start = await page.locator('#control-start').boundingBox();
+          const stop = await page.locator('#control-stop-inline').boundingBox();
+          assert(Math.abs(start.y - stop.y) < 1 && stop.x >= start.x + start.width + 8 &&
+            stop.height >= 58, state + ': Stop directly right of Start with separate touch targets');
           await page.screenshot({path: `/artifacts/dial-${state}-${width}-${scheme}.png`, animations: 'disabled'});
         }
         await editorView('ready');
         for (const input of width < 768 ? ['touch'] : ['mouse', 'keyboard']) {
           for (const [id, operation, label] of [['apply', 'set_current', 'Stromvorgabe'],
-            ['start', 'start', 'Start'], ['stop', 'stop', 'Stop']]) {
+            ['start', 'start', 'Start'], ['stop-inline', 'stop', 'Stop']]) {
             const button = page.locator('#control-' + id);
             if (id !== 'stop') await button.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
             if (input === 'touch') await button.tap();
@@ -588,7 +592,7 @@ async function skipLinkState(page, visible) {
             await page.waitForFunction(name => document.getElementById('control-result').textContent
               .includes(name + ': Protokoll-ACK'), label);
             await ready();
-            expected.push({ operation, current_ma: id === 'stop' ? 0 : 9000 });
+            expected.push({ operation, current_ma: operation === 'stop' ? 0 : 9000 });
             assert.deepEqual(payloads, expected, `${width} ${scheme} ${input} ${id}`);
           }
           console.log('Control targets:', width, scheme, input, 'apply/start/stop');
@@ -604,7 +608,7 @@ async function skipLinkState(page, visible) {
         blocked = true;
         await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
         await page.waitForFunction(() => document.getElementById('control-status').textContent === 'Keine Verbindung zur Wallbox.');
-        for (const id of ['apply', 'start', 'stop']) {
+        for (const id of ['apply', 'start', 'stop-inline', 'stop']) {
           const button = page.locator('#control-' + id);
           assert(await button.isDisabled());
           await page.locator('#control-current').focus();
@@ -630,7 +634,7 @@ async function skipLinkState(page, visible) {
         await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
         await denied;
         await page.waitForFunction(() => document.getElementById('control-status').textContent.includes('(403)'));
-        for (const id of ['apply', 'start', 'stop']) assert(await page.locator('#control-' + id).isDisabled());
+        for (const id of ['apply', 'start', 'stop-inline', 'stop']) assert(await page.locator('#control-' + id).isDisabled());
         await editorView('forbidden');
         // Chromium also reports this deliberately rejected GET to the console.
         // Require exactly one such message, only inside this negative case.

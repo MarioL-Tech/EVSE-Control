@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 01:54 (Europe/Vienna)
+
+- Stop direkt rechts neben Start ergänzt, Übernehmen darüber. Der feste Stop im Kopf bleibt erreichbar. Beide nutzen denselben Steuerpfad. Layout-, Sperr-, Mischversions- und PTY-Tests angepasst, PWA v56.
+
 ## 2026-12-27 01:42 (Europe/Vienna)
 
 - Die absichtliche 403-Antwort im Browser-Negativtest erzeugt eine Chromium-Konsolenmeldung. Jetzt genau diesen GET und genau eine zugehörige Meldung im Sperrfall verlangen; alle übrigen Fehler bleiben Testfehler.

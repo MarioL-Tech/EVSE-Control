@@ -198,7 +198,7 @@ async function protectedUI(page, route) {
   assert.equal(await page.locator('#timestamp, #freshness').count(), 0);
   assert.equal(await page.locator('.sidebar').count(), 1);
   assert.deepEqual(await page.locator('button:not([data-calendar-period])').evaluateAll(nodes => nodes.map(n => n.id).sort()),
-    (route === '/' ? ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'esp32-toggle'] : ['calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
+    (route === '/' ? ['control-apply', 'control-minus', 'control-plus', 'control-start', 'control-stop', 'control-stop-inline', 'esp32-toggle'] : ['calendar-load', 'calendar-next', 'calendar-now', 'calendar-prev', 'reset-display']).sort());
   if (route === '/') {
     assert(await page.locator('#esp32-toggle').isDisabled(), 'Unavailable ESP32 never enables management');
   }

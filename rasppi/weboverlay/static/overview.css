@@ -96,10 +96,16 @@ main :is(input, button, a, #smartmeter) { scroll-margin-block-start: 9rem; }
 .amp-stepper button:disabled { opacity: .5; }
 .amp-stepper button:enabled:hover { background: var(--accent-soft); }
 #control-draft { background: none; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
-.dashboard .control-actions { grid-column: 1; grid-row: auto; display: flex; }
+.dashboard .control-actions {
+  grid-column: 1; grid-row: auto; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px;
+}
+#control-apply { grid-column: 1 / -1; }
+#control-stop-inline:enabled { color: var(--bad); border-color: var(--bad); background: var(--surface); }
+#control-stop-inline:enabled:hover { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
 .dashboard .control-actions button, #control-stop { border-radius: 40px; }
 .dashboard .esp32-panel { border: none; border-top: 1px solid var(--border); padding-inline: 0; background: none; border-radius: 0; }
-.dashboard .control-actions button { flex: 1 1 8rem; padding-inline: 8px; overflow-wrap: anywhere; }
+.dashboard .control-actions button { padding-inline: 8px; overflow-wrap: anywhere; }
 .dashboard .control-mode-options { gap: 6px; }
 .dashboard .control-mode-options label { padding: 10px; box-shadow: none; min-height: 80px; font-size: .86rem; }
 #automation-status:not(:empty), #reg-history:not(:empty) { color: var(--muted); padding-block: 6px; }

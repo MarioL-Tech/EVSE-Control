@@ -152,6 +152,7 @@
     }
     // A configured installation maximum is intentionally NOT a Stop condition.
     disabled('stop', !usable);
+    if (get('stop-inline')) disabled('stop-inline', !usable);
     text('draft', limits ? `${draft} A` : `${draft} A · Entwurf`);
     const blocked = busy ? 'Auftrag läuft.' : document.hidden || suspended ? 'Bedienung pausiert.' :
       activationPending ? 'Moduswahl wird geprüft.' :
@@ -292,7 +293,9 @@
     render();
   });
   window.addEventListener('evse:refresh-control', () => { if (!busy && !activeGet) void inspect(); });
-  for (const [id, op] of [['apply', 'set_current'], ['start', 'start'], ['stop', 'stop']]) get(id).addEventListener('click', () => { void send(op); });
+  // Both Stop targets share the same admission, in-flight lock and result.
+  for (const [id, op] of [['apply', 'set_current'], ['start', 'start'], ['stop', 'stop'], ['stop-inline', 'stop']])
+    get(id)?.addEventListener('click', () => { void send(op); });
   function reset(hiding = false) {
     suspended = hiding || document.hidden;
     generation++; clearTimeout(timer); ready = false; csrf = null;

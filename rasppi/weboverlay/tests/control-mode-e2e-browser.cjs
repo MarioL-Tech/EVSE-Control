@@ -140,7 +140,7 @@ const assert = require('node:assert/strict');
       document.getElementById('regulation').hidden && document.getElementById('reg-history').hidden &&
       document.getElementById('reg-delay').textContent === '' &&
       /Kein frischer Hauswert für PV/u.test(document.getElementById('automation-status').textContent), null, {timeout: 30000});
-    assert((await command('stop','stop','acknowledged')).write.acknowledged);
+    assert((await command('stop-inline','stop','acknowledged')).write.acknowledged);
     await feedback('Stop: Protokoll-ACK. Laden bei Rücklesung: Nein');
     await page.waitForFunction(() => /durch manuellen Eingriff gesperrt/u.test(document.getElementById('automation-status').textContent)
       && document.getElementById('control-mode-manual').checked && document.getElementById('grid-status').textContent === 'Live',
@@ -208,7 +208,7 @@ const assert = require('node:assert/strict');
       document.getElementById('control-status').textContent === 'Bedienverbindung nicht verfügbar (503).');
     await inspectionLost();
     const blockedCount = posts.length;
-    for (const id of ['apply', 'start', 'stop']) {
+    for (const id of ['apply', 'start', 'stop-inline', 'stop']) {
       const button = page.locator('#control-' + id);
       assert(await button.isDisabled());
       if (input === 'keyboard') {

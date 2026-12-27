@@ -261,7 +261,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     await page.locator('#control-start').evaluate(el => el.click());
     await pause(150); assert.equal(postCount, 3, 'Local draft and disabled actions cannot dispatch');
     await page.screenshot({ path: path.join(artifacts, 'overview-control-missing-cap-320.png'), fullPage: true, animations: 'disabled' });
-    await page.locator('#control-stop').click(); await untilText('control-result', /Protokoll-ACK/); await ready();
+    await page.locator('#control-stop-inline').click(); await untilText('control-result', /Protokoll-ACK/); await ready();
     assert.equal(postCount, 4, 'Stop needs no installation maximum');
     configMissing = false; onlySix = true; await refresh(); await ready();
     assert.equal(await range.getAttribute('max'), '6');
@@ -469,6 +469,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
     const hint = html.match(/<p id="control-hint"[^>]*>[^<]*<\/p>/)[0];
     for (const stepper of [false, true]) {
       let shell = html.replace(hint, '').replace('<p id="control-result"', hint + '<p id="control-result"');
+      shell = shell.replace(/<button id="control-stop-inline"[^>]*>Stop<\/button>/, '');
       if (!stepper) shell = shell.replace(/<label for="control-current">[\s\S]*?<input id="control-current"/,
         '<label for="control-current">Manueller Entwurf <output id="control-draft" for="control-current">—</output></label><input id="control-current"');
       const url = new URL('/', base).href;
@@ -477,6 +478,7 @@ const ack = { status: 'acknowledged', attempted: true, acknowledged: true };
       await page.goto(url); await ready();
       assert.equal(await page.locator('.control-editor + #control-hint').count(), 1);
       assert.equal(await page.locator('#control-plus').count(), Number(stepper));
+      assert.equal(await page.locator('#control-stop-inline').count(), 0);
       await range.fill('9');
       for (const [action, message] of [['apply', /^Stromvorgabe: Protokoll-ACK/], ['start', /Start: Protokoll-ACK/],
         ['stop', /^Stop: Protokoll-ACK/]]) {

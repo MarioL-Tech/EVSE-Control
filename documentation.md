@@ -883,6 +883,10 @@ Die Produktumsetzung der gewählten Variante A (Dial) begann mit `01d2c76`.
 Die vier Seiten behalten gegenüber `7b21aea` alle 197 vorhandenen IDs,
 die bisherigen Bedienelemente und das Originalschild. Der Link am Instrument
 springt jetzt direkt zu `#mode-options`; `#wallbox-control` bleibt erreichbar.
+Unter Übernehmen stehen Start und Stop nebeneinander. Der zusätzliche Stop
+rechts von Start und der beim Scrollen erreichbare Stop im Seitenkopf teilen
+sich Freigabe, laufenden Auftrag und Rückmeldung. Beide benötigen weder einen
+bestimmten Modus noch eine gültige Stromgrenze.
 Die Moduswahl ist keine Bestätigung: Ein noch ausstehender Wechsel, eine
 erforderliche Neuwahl und ein unklarer Ausgang sind am Link erkennbar.
 
