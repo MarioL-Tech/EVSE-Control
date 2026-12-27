@@ -1065,6 +1065,25 @@ Auch die Spitzen der Stichproben unter Last und im Nachlauf werden gegen
 den ersten Leerlaufmedian geprüft. Keine Aussage über kürzere Zwischenpeaks,
 andere Dienste, physische Hardware oder einen unbegrenzt leckfreien Betrieb.
 
+**Uhrfehler im Vorher/Nachher-Vergleich.** Der HTTP-Worker hält das
+Fehlerkennzeichen nach einem Zeitsprung bis zu einer anderen Aktivierungs-ID.
+Der alte Regler begann erst nach dem Löschen des Kennzeichens wieder damit,
+zwei lokale Zeitbeobachtungen zu vergleichen. So konnte er die erste neue
+Wahl nach stabiler Korrektur verbrauchen, ohne sie auszuführen.
+Im [Gegenversuch auf `56ce4e5`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52137327171)
+war der Produktcode unter `rasppi/wallbox/src` identisch mit `0f50092`.
+Auf allen vier Reader-Plattformen scheiterte die Prüfung
+`first explicit activation after stable HTTP clock recovery must work`.
+
+Die Prüfung bleibt im [korrigierten Stand `a78f40b`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906)
+erhalten. Sie bestand unter anderem auf
+[Bookworm arm64](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588389)
+und [Trixie amd64](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588653)
+zusammen mit den Gegenproben: kein automatisches Wiederanlaufen, kein Start
+bei einem zweiten Sprung mit gleichzeitiger Neuwahl, keine Wiederverwendung
+dieser Wahl. Der Test setzt Zeit und HTTP-Fehler am Engine-Eingang. Er
+verstellt nicht die Systemuhr eines Rechners oder laufenden HTTP-Workers.
+
 ### Änderungs-/Prüfledger
 
 2026-11-26: Die unten dokumentierte frühere Cap-Erneuerung erst im freien

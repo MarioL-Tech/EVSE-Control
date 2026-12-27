@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 17:41 (Europe/Vienna)
+
+- Reproduktion der nach Uhrkorrektur verworfenen Aktivierung mit unverändertem Ausgangscode und bestandene Gegenproben der korrigierten Engine gegenübergestellt.
+
 ## 2026-12-27 17:34 (Europe/Vienna)
 
 - Prüfvertrag und Vergleichsgrenzen für Phase 4 dokumentiert. Echte Prozesslaufzeit bleibt von simulierten Wochen und der separaten Anlagenabnahme getrennt.
