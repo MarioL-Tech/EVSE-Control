@@ -137,13 +137,38 @@ void Engine::consume_pending_activation(const Settings &s) {
     consumed_activations_.push_back(s.activation);
     frozen_=true; // mode changes during IO require a genuinely later activation
 }
+// Only a new, causally valid choice can withdraw a protective Stop. Query
+// before recording the nonce, both at the poll and at the final IO gate.
+bool Engine::fresh_manual_choice(const Input &i) const noexcept {
+    const auto &s=i.sources.settings;
+    return s.mode==Mode::Manual && s.valid && fresh(s.expires,i.now) && guard_matches(i) &&
+        epoch(s.activation) && s.activation!=activation_ && !nonce_overflow_ &&
+        std::find(seen_activations_.begin(),seen_activations_.end(),s.activation)==seen_activations_.end() &&
+        std::find(consumed_activations_.begin(),consumed_activations_.end(),s.activation)==consumed_activations_.end();
+}
 bool Engine::accepts(const Action &a,const Input &i) noexcept {
+    const bool takeover=pending_ && fresh_manual_choice(i);
     consume_pending_activation(i.sources.settings);
-    if (a.operation==Operation::Stop && a.clock_protection)
-        return pending_ && pending_->serial==a.serial && !manual_ && action_is_current(a,i);
+    if (takeover) {
+        manual_=true;
+        clear_release(); // late completions cannot reclaim automatic ownership
+    }
     const bool clock_ok=std::isfinite(i.now) && utc_valid(i.utc) && (!have_clock_ ||
         (i.now>=last_now_ && i.utc>=last_utc_ && std::abs((i.utc-last_utc_)-(i.now-last_now_))<=2));
     if (!clock_ok || i.sources.clock_error || !i.bus_connected) frozen_=true;
+    // Include even a brief return to the original time line during a
+    // protective Stop. Only a later poll can establish a new reference.
+    if (pending_ && pending_->serial==a.serial && (!clock_ok || i.sources.clock_error || clock_recovery_)) {
+        if (std::isfinite(i.now) && i.now>=last_now_ && utc_valid(i.utc))
+            clock_recovery_=std::make_pair(i.now,i.utc);
+        else clock_recovery_.reset();
+    }
+    if (a.operation==Operation::Stop && a.clock_protection) {
+        if (!pending_ || pending_->serial!=a.serial || !pending_->clock_protection) return false;
+        if (!manual_ && action_is_current(*pending_,i)) return true;
+        pending_->clock_protection=false; // A rejected Stop cannot wait for bus or time recovery.
+        return false;
+    }
     if (a.operation==Operation::Stop && a.limit_protection) {
         if (!pending_ || pending_->serial!=a.serial || !pending_->limit_protection) return false;
         if (!manual_ && clock_ok && a.activation==i.sources.settings.activation &&
@@ -195,18 +220,25 @@ void Engine::complete(const Action &a, Outcome result) {
 std::optional<Action> Engine::step(const Input &i) {
     decision_.reset();
     const auto &s=i.sources.settings;
+    const bool takeover=fresh_manual_choice(i);
     consume_pending_activation(s);
     bool clock_ok=std::isfinite(i.now) && i.now>=0 && utc_valid(i.utc) && !i.sources.clock_error && (!have_clock_ ||
         (i.now>=last_now_ && i.utc>=last_utc_ && std::abs((i.utc-last_utc_)-(i.now-last_now_))<=2));
     // A corrected system clock may establish a new reference only while frozen,
     // from two separate coherent finite observations. This never clears the
     // freeze or reuses a nonce consumed during the fault.
-    if (!clock_ok && frozen_ && !i.sources.clock_error && std::isfinite(i.now) && i.now>=last_now_ && utc_valid(i.utc)) {
-        if (clock_recovery_ && i.now>clock_recovery_->first && i.utc>=clock_recovery_->second &&
-            std::abs((i.utc-clock_recovery_->second)-(i.now-clock_recovery_->first))<=2) clock_ok=true;
-        clock_recovery_=std::make_pair(i.now,i.utc);
-    } else if (clock_ok || i.sources.clock_error || !std::isfinite(i.now) || i.now<last_now_ || !utc_valid(i.utc)) clock_recovery_.reset();
-    const bool clock_stop=!clock_ok && !frozen_ && armed_ && !manual_ && !pending_ && !stop_wait_ &&
+    // HTTP keeps its error latched until the activation changes. Track local
+    // time while waiting, but never authorize or install a reference under the latch.
+    const bool usable_time=std::isfinite(i.now) && i.now>=last_now_ && utc_valid(i.utc);
+    if (frozen_ && clock_recovery_) {
+        // Returning to the original time line may itself be another jump.
+        clock_ok=usable_time && !i.sources.clock_error && i.now>clock_recovery_->first &&
+            i.utc>=clock_recovery_->second &&
+            std::abs((i.utc-clock_recovery_->second)-(i.now-clock_recovery_->first))<=2;
+    }
+    if (!clock_ok && usable_time) clock_recovery_=std::make_pair(i.now,i.utc);
+    else clock_recovery_.reset();
+    const bool clock_stop=!clock_ok && !frozen_ && armed_ && !manual_ && !takeover && !pending_ && !stop_wait_ &&
         (observed_running_ || start_wait_) && i.bus_connected && std::isfinite(i.now) && i.now>=last_now_;
     // Invalid observations must never poison the reference used by later gates.
     if (clock_ok) { last_now_=i.now; last_utc_=i.utc; have_clock_=true; }
@@ -232,6 +264,12 @@ std::optional<Action> Engine::step(const Input &i) {
         else if (armed_ && (s.revision!=revision_ || s.mode!=mode_)) frozen_=true; // saving never activates
     }
     if (!clock_ok || !i.bus_connected) frozen_=true;
+    if (takeover && (!clock_ok || pending_)) {
+        manual_=true;
+        clear_release();
+    }
+    if (pending_ && pending_->clock_protection && (manual_ || takeover || !action_is_current(*pending_,i)))
+        pending_->clock_protection=false;
     if (pending_ && pending_->limit_protection && (!clock_ok || !action_is_current(*pending_,i) || outside_manual(s,i.utc)))
         pending_->limit_protection=false;
     if (clock_ok && v && armed_ && !manual_ && !pending_) observe_lifecycle(*v,i.sample_at);

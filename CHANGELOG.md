@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-27 18:19 (Europe/Vienna)
+
+- Changelog-Konflikt zwischen kompakter Bedienung (PWA v59) und Phase 4 aufgelöst. Beide Eintragsfolgen bleiben erhalten.
+
+## 2026-12-27 18:16 (Europe/Vienna)
+
+- Phase 4 nach unabhängigen Einzelprüfungen und integrierter Schlussprüfung hardwarefrei abgenommen. Keine Freigabe für unbeaufsichtigten Betrieb oder reale Tests.
+
+## 2026-12-27 18:14 (Europe/Vienna)
+
+- Phase 4: Fünf simulierte Wochen, Reader-Neustart und 33 Minuten Echtzeit mit 20 Regelzyklen ausgewertet. Sieben Messfenster mit CPU, RSS, Deskriptoren, Polls, Reaktionszeiten und gezielten Hausausfällen dokumentiert.
+
+## 2026-12-27 18:11 (Europe/Vienna)
+
+- Phase 4: Vergleichsmaßstab des Readers präzisiert und den abgebrochenen Vorlauf mit nicht geklärter Telegrammabweichung aus der Messreihe ausgeschlossen.
+
+## 2026-12-27 17:57 (Europe/Vienna)
+
+- Phase 4: Betriebswechsel nach unabhängiger Prüfung hardwarefrei bestätigt und Grenzen der beiden Sichtprüfungen dokumentiert. Störfälle und Dauerlauf bleiben offen.
+
+## 2026-12-27 17:41 (Europe/Vienna)
+
+- Reproduktion der nach Uhrkorrektur verworfenen Aktivierung mit unverändertem Ausgangscode und bestandene Gegenproben der korrigierten Engine gegenübergestellt.
+
+## 2026-12-27 17:34 (Europe/Vienna)
+
+- Prüfvertrag und Vergleichsgrenzen für Phase 4 dokumentiert. Echte Prozesslaufzeit bleibt von simulierten Wochen und der separaten Anlagenabnahme getrennt.
+
+## 2026-12-27 17:32 (Europe/Vienna)
+
+- Zeitbeobachtung auch beim Uhrschutz-Stop berücksichtigt. Manuelle Übernahme während einer Stromreduktion darf durch ein spätes ACK keine alte Startfreigabe zurückholen. Nach abgelaufenem Stop das beobachtete Fahrzeugende getrennt von einer Stop-Bestätigung prüfen.
+
+## 2026-12-27 17:29 (Europe/Vienna)
+
+- Uhrfehler im letzten I/O-Schritt und Übergabe einer ausstehenden Startfreigabe an Manuell abgesichert. Im Test die Ergebnisanmeldung bestätigen, Hauswerte vor Aktivierung stabilisieren, Startvorprüfungen vom Polltakt trennen und Ressourcen auch gegen den Leerlauf prüfen.
+
+## 2026-12-27 17:26 (Europe/Vienna)
+
+- Uhrkorrektur gegen die jüngste Beobachtung prüfen, auch bei Rückkehr zur alten Zeitachse. Ein verworfenes Uhrschutz-Ticket bleibt gesperrt; nur eine neue, zum Guard passende manuelle Wahl erhält Vorrang vor diesem Stop.
+
+## 2026-12-27 17:25 (Europe/Vienna)
+
+- Fristfälle für exakte, verspätete Modbus-Echos und fehlendes Empfangsbudget sowie Regressionstests zur Uhrkorrektur und zum einmaligen Schutz-Stop ergänzt.
+
+## 2026-12-27 17:23 (Europe/Vienna)
+
+- Phase 4: gemeinsame Reader-Fixture für Prozessneustart und MQTT-Wiederverbindung, 35 simulierte Tage sowie 30 Minuten Echtzeit-Regelbetrieb mit Leerlaufvergleich in isolierter Docker-CI ergänzt.
+
 ## 2026-12-27 17:11 (Europe/Vienna)
 
 - Übersicht gekürzt: Entwurf und Sperrgrund nur einmal, kürzere Links und weniger doppelte Modushinweise. Bei fehlender Verbindung verweisen die Bedienelemente direkt auf den konkreten Status. PWA v59.

@@ -41,6 +41,7 @@ class Fixture:
         self.import_w = 0
         self.resume_seconds = 0
         self.power = -4500  # three phases * 230 V => conservative 6 A
+        self.last_meter_read = None
         self.limit = 32000
         self.effective = 6000
         self.running = False
@@ -89,6 +90,7 @@ class Fixture:
                                                              weekdays=[], windows=[], outside_window="pause"),
                                                  installation=fixture.topology))
                     elif self.path == "/api/smartmeter":
+                        fixture.last_meter_read = (time.monotonic(), fixture.power, fixture.house)
                         stamp = fixture.stamp if fixture.stamp is not None else now - .05
                         value = dict(schema_version=1, status=fixture.house,
                                      power_w=fixture.power if fixture.house == "live" else None,
@@ -118,12 +120,16 @@ class Fixture:
                    MQTT_CLIENT_ID="automation-owner-test", MQTT_USERNAME="", MQTT_PASSWORD="",
                    MQTT_PASSWORD_FILE="", WALLBOX_INSTALLATION_MAX_MA="32000",
                    WALLBOX_AUTOMATION_WEB_URL=f"http://127.0.0.1:{self.server.server_port}")
-        self.process = subprocess.Popen([binary, "--device", os.ttyname(self.slave),
-                                         "--interval-ms", str(interval_ms), "--timeout-ms", str(timeout_ms)],
-                                        env=env, stdout=self.log, stderr=self.log)
+        self.reader_args = [binary, "--device", os.ttyname(self.slave),
+                            "--interval-ms", str(interval_ms), "--timeout-ms", str(timeout_ms)]
+        self.reader_env = env
+        self.process = self.launch_reader()
         self.serial = threading.Thread(target=self.serve, daemon=True)
         self.serial.start()
         self.reply = None
+
+    def launch_reader(self):
+        return subprocess.Popen(self.reader_args, env=self.reader_env, stdout=self.log, stderr=self.log)
 
     def serve(self):
         parser = Parser()
@@ -243,12 +249,18 @@ class Fixture:
         passive = operation in ("inspect", "diagnose")
         session = "-" if passive else self.reply["session"]
         lease = "-" if passive else self.reply["lease"]
-        sub = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-p", str(self.broker.port),
+        sub = subprocess.Popen(["stdbuf", "-oL", "mosquitto_sub", "-d", "-h", "127.0.0.1", "-p", str(self.broker.port),
                                 "-t", "test/wallbox/control/result/" + identity, "-C", "1", "-W",
                                 "12" if queue_at else "4"],
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         try:
-            time.sleep(.08)
+            # Do not publish a non-retained request on a timer: the result
+            # subscriber might still be starting. -W also bounds this read.
+            for line in sub.stdout:
+                if "received SUBACK" in line:
+                    break
+            else:
+                raise AssertionError("no SUBACK for result subscription")
             if queue_at:
                 self.at_frame.clear()
                 self.published.clear()
@@ -259,9 +271,11 @@ class Fixture:
                             f"v1|{identity}|{session}|{lease}|{operation}|{current}"], check=True, timeout=2)
             if queue_at:
                 self.published.set()
-            output, error = sub.communicate(timeout=5)
-            check(sub.returncode == 0, "no correlated owner reply: " + error)
-            reply = json.loads(output)
+            output, _ = sub.communicate(timeout=5)
+            payloads = [line for line in output.splitlines() if line.startswith("{")]
+            check(sub.returncode == 0 and len(payloads) == 1, "no correlated owner reply")
+            reply = json.loads(payloads[0])
+            check(reply["id"] == identity, "owner response ID mismatch")
             if reply.get("automation") is not None:
                 observe = operation == "inspect" and identity.startswith(DECISION_PREFIX)
                 check(("decision" in reply["automation"]) == observe, "observation without opt-in or missing field")
@@ -676,8 +690,9 @@ def slow_cap(binary, directory):
         f.close()
 
 
-with tempfile.TemporaryDirectory(prefix="evse-auto-owner-") as temp:
-    diagnostics(sys.argv[1], Path(temp))
-    run(sys.argv[1], Path(temp))
-    slow_cap(sys.argv[1], Path(temp))
-print("automation owner integration fixtures passed")
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="evse-auto-owner-") as temp:
+        diagnostics(sys.argv[1], Path(temp))
+        run(sys.argv[1], Path(temp))
+        slow_cap(sys.argv[1], Path(temp))
+    print("automation owner integration fixtures passed")

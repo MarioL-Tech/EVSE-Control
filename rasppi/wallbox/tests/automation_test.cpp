@@ -40,8 +40,11 @@ void activate(Engine &e,Input &i) {
     // save or clock failure. Account for the initial ticket without any IO.
     if (auto initial=e.step(i)) e.complete(*initial,{false,false});
 }
-Action need(Engine &e,Input &i,Operation op,int ma=0) {
-    auto a=e.step(i); check(a.has_value(),"missing action"); check(a->operation==op,"wrong operation");
+Action need(Engine &e,Input &i,Operation op,int ma=0,int line=__builtin_LINE()) {
+    auto a=e.step(i);
+    if (!a) throw std::runtime_error("missing action at test line " + std::to_string(line) +
+                                     ": " + status_name(e.status()));
+    check(a->operation==op,"wrong operation");
     check(a->target_ma==ma,"wrong target"); return *a;
 }
 void release_across_activations() {
@@ -368,8 +371,143 @@ void interrupted_delays() {
     }
 }
 
+void latched_clock_recovery() {
+    for (int jump : {-60,60}) {
+        Engine e; auto i=input(); activate(e,i);
+        auto ticket=need(e,i,Operation::Start,10000);
+        auto gate=i; gate.utc+=jump;
+        check(!e.accepts(ticket,gate),"gate-only jump rejected");
+        e.complete(ticket,{});
+        tick(i); i.sources.settings.activation=std::string(32,'c');
+        check(!e.step(i) && e.status()==Status::Frozen,"return jump after gate consumes activation");
+        tick(i); check(!e.step(i),"no automatic restart after correction");
+        tick(i); i.sources.settings.activation=std::string(32,'d');
+        need(e,i,Operation::Start,10000);
+    }
+    {
+        Engine e; auto i=input(); activate(e,i);
+        tick(i); i.utc+=60; i.sources.clock_error=true;
+        check(!e.step(i),"initial clock fault");
+        tick(i); check(!e.step(i),"first stable reference while latched");
+        tick(i); i.sources.settings.activation=std::string(32,'c');
+        check(!e.step(i) && e.status()==Status::Frozen,"coherent clock cannot bypass explicit fault");
+        tick(i); i.sources.clock_error=false;
+        check(!e.step(i) && e.status()==Status::Frozen,"activation under fault remains consumed");
+    }
+    // HttpSource invalidates both sources on a jump. Subsequent fresh polls
+    // keep the error latched until the plan supplies a different activation.
+    for (int jump : {-60,60}) for (int correction : {-1,0,1}) {
+        Engine e; auto i=input(); auto &s=i.sources.settings; activate(e,i);
+        tick(i); i.utc+=jump; i.sources.clock_error=true;
+        s.valid=i.sources.house.valid=false;
+        check(!e.step(i) && e.status()==Status::Frozen,"HTTP clock fault freezes control");
+        s.valid=i.sources.house.valid=true;
+        for (int n=0;n<3;++n) {
+            tick(i,2); i.sources.house.fetched_at=i.utc;
+            check(!e.step(i) && e.status()==Status::Frozen && !e.decision(),"stable polls cannot clear HTTP latch");
+        }
+        tick(i,2); i.sources.clock_error=false; s.activation=std::string(32,'c');
+        i.sources.house.fetched_at=i.utc;
+        if (correction) {
+            i.utc+=correction*jump; i.sources.house.fetched_at=i.utc;
+            check(!e.step(i) && e.status()==Status::Frozen,"second jump consumes simultaneous activation");
+            for (int n=0;n<3;++n) {
+                tick(i,2);
+                check(!e.step(i) && e.status()==Status::Frozen,"no deferred rearm after second jump");
+            }
+            s.activation=std::string(32,'d'); tick(i,2); i.sources.house.fetched_at=i.utc;
+        }
+        auto start=e.step(i);
+        check(start && start->operation==Operation::Start && start->target_ma==10000 && e.accepts(*start,i),
+              "first explicit activation after stable HTTP clock recovery must work");
+    }
+}
+
+void clock_stop_ticket() {
+    // Alternate between two individually plausible UTC offsets at successive
+    // gates. An emergency Stop still uses monotonic time only.
+    for (int jump : {-60,60}) {
+        Engine e; auto i=input(); activate(e,i);
+        e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i); i.utc+=jump;
+        const auto stop=need(e,i,Operation::Stop);
+        auto gate=i; gate.utc-=jump;
+        check(e.accepts(stop,gate),"emergency Stop survives UTC return");
+        e.complete(stop,{true,true});
+        tick(i); i.sources.settings.activation=std::string(32,'c');
+        check(!e.step(i) && e.status()==Status::Frozen,"jump after protective gate consumes new choice");
+        tick(i); check(!e.step(i) && e.status()==Status::Frozen,"no deferred activation");
+        tick(i); i.sources.settings.activation=std::string(32,'d');
+        need(e,i,Operation::Start,10000);
+    }
+    for (bool poll : {false,true}) for (bool jump : {false,true}) {
+        Engine e; auto i=input(); activate(e,i);
+        e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i); i.sources.house.power_w=-5760;
+        const auto lower=need(e,i,Operation::SetCurrent,8000);
+        auto &s=i.sources.settings;
+        tick(i); s.activation=std::string(32,'c'); s.mode=Mode::Manual;
+        if (jump) i.utc+=60;
+        if (poll) check(!e.step(i),"manual takeover at poll");
+        check(!e.accepts(lower,i),"manual takeover cancels reduction at gate");
+        e.complete(lower,{true,true}); // late ACK cannot restore the old Start
+        tick(i); check(!e.step(i) && e.status()==Status::Frozen,"pending change stays frozen");
+        tick(i); s.mode=Mode::Pv; s.activation=std::string(32,'d');
+        i.sources.house.power_w=-7200;
+        need(e,i,Operation::Start,10000);
+    }
+    for (bool during_io : {false,true}) for (int choice=0;choice<3;++choice) {
+        Engine e; auto i=input(); activate(e,i);
+        e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i); i.utc+=60; i.sources.clock_error=true;
+        std::optional<Action> ticket;
+        if (during_io) ticket=need(e,i,Operation::Stop);
+        auto &s=i.sources.settings;
+        s.mode=Mode::Manual;
+        s.activation=std::string(32,choice==2?'a':'c'); // 'a' was already seen at boot.
+        if (choice==1) s.guard=std::string(32,'2');
+        if (!during_io) ticket=e.step(i);
+        if (choice==0) {
+            check(during_io ? !e.accepts(*ticket,i) : !ticket, "new manual choice has priority");
+        } else {
+            check(ticket && ticket->clock_protection && e.accepts(*ticket,i),
+                  "stale or replayed manual choice cannot withdraw protection");
+        }
+        if (ticket) e.complete(*ticket,{});
+        check(e.status()==Status::Frozen && !e.step(i),"selection during fault cannot rearm");
+        if (choice==0) {
+            tick(i); i.sources.clock_error=false;
+            check(!e.step(i) && e.status()==Status::Frozen,"handover cannot clear clock latch");
+            tick(i); s.mode=Mode::Pv; s.activation=std::string(32,'d');
+            need(e,i,Operation::Start,10000); // previous manual takeover retired the old Start
+        }
+    }
+    for (bool poll : {false,true}) for (int fault=0;fault<5;++fault) {
+        Engine e; auto i=input(); activate(e,i);
+        e.complete(need(e,i,Operation::Start,10000),{true,true});
+        tick(i); i.utc-=60; i.sources.clock_error=true;
+        auto stop=need(e,i,Operation::Stop);
+        check(stop.clock_protection && e.accepts(stop,i),"clock Stop covers outstanding Start");
+        auto bad=i;
+        switch (fault) {
+        case 0: bad.now=stop.deadline; break;
+        case 1: bad.bus_connected=false; break;
+        case 2: bad.now=stop.issued_at-1; break;
+        case 3: e.manual_override(); break;
+        case 4: bad.sources.settings.activation=std::string(32,'c'); bad.sources.settings.mode=Mode::Manual;
+                bad.sources.clock_error=false; break;
+        }
+        if (poll) check(!e.step(bad),"no second clock Stop during pending IO");
+        else check(!e.accepts(stop,bad),"invalid or superseded clock Stop refused at gate");
+        check(!e.accepts(stop,i),"restored input cannot revive refused clock Stop");
+        e.complete(stop,{});
+        tick(i,4); check(!e.step(i) && !e.accepts(stop,i),"no replacement clock Stop after refusal");
+    }
+}
+
 void tests() {
     initialize_vienna_timezone();
+    latched_clock_recovery(); clock_stop_ticket();
     solar_day(); voltage_and_import_edges(); custom_calendar_trace(); interrupted_delays();
     release_across_activations(); missing_reduction_readback();
     { Engine e; auto i=input(); i.utc+=58; i.sources.settings.mode=Mode::Custom;
@@ -468,12 +606,16 @@ void tests() {
       tick(i); i.utc+=10;
       auto stop=need(e,i,Operation::Stop);
       check(stop.clock_protection && e.accepts(stop,i),"clock fault permits only one bounded protective Stop");
-      auto invalid=i; invalid.now=stop.deadline;
+      auto invalid=i; invalid.now=stop.deadline; invalid.utc+=3;
       check(!e.accepts(stop,invalid),"clock protection does not extend monotonic deadline");
-      e.complete(stop,{true,true});
-      tick(i); check(!e.step(i),"clock fault cannot repeat Stop");
+      e.complete(stop,{});
+      tick(i,4); check(!e.step(i),"clock fault cannot repeat Stop");
       tick(i); check(!e.step(i) && e.status()==Status::Frozen,"stable corrected clock never resumes automatically");
+      // The expired Stop was never sent. A first observation of vehicle
+      // finish on reactivation must not be mistaken for an acknowledged Stop.
       i.sources.settings.activation=std::string(32,'c'); i.sample->charging=false; tick(i);
+      check(!e.step(i) && e.status()==Status::VehicleFinished,"uncommanded finish blocks restart");
+      i.sources.settings.activation=std::string(32,'d'); tick(i);
       need(e,i,Operation::Start,10000); }
     { Engine e; auto i=input(); activate(e,i); i.bus_connected=false; check(!e.step(i),"disconnect");
       i.bus_connected=true; tick(i); check(!e.step(i) && e.status()==Status::Frozen,"disconnect latch"); }

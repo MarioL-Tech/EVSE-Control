@@ -641,12 +641,22 @@ Keine Wiederholung.
 Eine neue Aktivierung darf niemals den Zeitfehler derselben Eingabe löschen.
 Ungültige UTC/Monotonie/Drift (>2 s) wird nicht als neue Zeitbaseline installiert;
 erst eine gültige Uhr plus wirklich neue Aktivierung kann die Sperre lösen.
+Während der Sperre darf ein endliches lokales Zeitpaar als Vergleichspunkt
+dienen, nicht als Freigabe. Beim nächsten Poll müssen beide Uhren seitdem
+kohärent fortgeschritten und der HTTP-Uhrfehler aufgehoben sein. Zurück auf
+die alte Zeitachse zu springen kann selbst ein zweiter Uhrfehler sein. Auch
+eine nur an der I/O-Grenze beobachtete Abweichung zählt. Eine gleichzeitig
+mit einem Fehler gesehene Aktivierungs-ID wird nicht später nachgeholt.
 Bei Uhrfehler ist ausschließlich der oben beschriebene einmalige monotone
 Schutz-Stop zulässig; bei Busverlust findet kein serieller Auftrag statt. Stop-Tickets
 brauchen dagegen ausdrücklich KEIN frisches Sample, keine Hausdaten und keinen
 Hardwarecap: zuvor beobachtetes oder per Start-ACK angefordertes Laden genügt
 für genau einen Schutz-Stop. Danach bleibt unbekanntes Laden unbekannt und löst
 keine Wiederholung aus. Ein versuchter Stop ohne ACK friert ein.
+Ein abgelaufenes oder zurückgewiesenes Uhrschutz-Ticket ist endgültig
+verbraucht. Ein neuer, frischer manueller Modusauftrag mit passendem Guard
+übergibt die Verantwortung auch während laufender I/O. Eine alte ID oder
+ein fremder Guard dürfen den Uhrschutz-Stop nicht verdrängen.
 
 Der Owner erzeugt mit begrenztem CSPRNG einen neuen Guard je Boot und rotiert ihn
 nach jedem manuellen Start/SetCurrent/Stop sowie unklarem Buskontext. Vor manuellen
@@ -994,6 +1004,181 @@ Bedienansichten. In Lauf 2 fehlt in `charging-week-1440-dark.png` die
 deaktivierte Taste „Regeln speichern“. In der Gesamtaufnahme und in Lauf 1
 ist sie sichtbar. Die Ursache ist ungeklärt. Der Test prüft die Sperre bei
 unverändertem Entwurf und das tatsächliche Speichern nach einer Änderung.
+
+### Phase 4 – Zusammenspiel und Dauerbetrieb
+
+**Prüfvertrag.** Nur isolierte Docker-CI, keine Anlagenwerte. Der
+[Reader-Workflow](.github/workflows/wallbox-docker.yml) baut den Release-Reader
+auf Bookworm und Trixie, jeweils amd64 und arm64. Die beiden zusätzlichen
+Schritte auf Bookworm/amd64 nutzen die Build-Stufe ohne Netzwerk, Gerätefreigabe
+oder zusätzliche Fähigkeiten. Sie werden nicht beim normalen Imagebau auf
+dem Pi ausgeführt. Die Prüfläufe unterscheiden drei Zeitskalen:
+
+1. **Einzelne Grenzen.** [Engine](rasppi/wallbox/tests/automation_test.cpp):
+   UTC-Sprung in beide Richtungen, Korrektur bei gesetztem HTTP-Fehler,
+   Wechsel zu Manuell und Gate-Prüfung vor I/O. In
+   [PTY-Probe](rasppi/wallbox/tests/write_probe.cpp) und
+   [Schreibtests](rasppi/wallbox/tests/write_test.py) überschreitet die
+   eingespritzte Uhr die Frist nach Versand, exaktem Echo oder Rücklesung.
+   Ein gültiges Echo bleibt als ACK erhalten, ein später Grenzwert als
+   Beobachtung, aber nicht als Startfreigabe. Ohne bestätigte Antwort:
+   unklar, keine Wiederholung. Das ist keine Messung realer Leitungslaufzeit.
+2. **Simulierte fünf Wochen.** [Zeitspur](rasppi/wallbox/tests/automation_endurance.cpp):
+   dieselbe Engine mit vorgegebenen Erwartungen für jede Sekunde, einschließlich
+   manueller Sperre, alter Aktivierungs-ID, Wochenfenstern über Mitternacht,
+   auslaufenden Messwerten, Busverlust und verspätetem Ergebnis während eines
+   neuen Auftrags. Die Tests trennen Kandidatenfrist und dreisekündige
+   Auftragsfrist. Kein Nachweis von fünf Wochen realer Prozesslaufzeit.
+3. **Echte Prozesse.** [Reader-Neustart](rasppi/wallbox/tests/automation_recovery_test.py)
+   bei unverändertem Plan und simuliert weiterladendem Fahrzeug. Anschließend
+   Broker aus und wieder an, alte Sitzung und verspätete Aktivierung ablehnen.
+   Neue Freigabe nur nach bewusster Wahl. Der
+   [Owner-Test](rasppi/wallbox/tests/automation_owner_test.py) prüft zusätzlich
+   unter anderem verlorene ACKs, Ausfall der seriellen Abfrage, abgelaufene
+   Hauswerte und manuellen Eingriff zwischen Vorbereitung und Start. Ein
+   Prozessneustart ist kein Neustart des Pi.
+
+**Reader-Vergleich für [Leistung und Codequalität](ROADMAP.md#leistung-und-codequalität).**
+Der [Echtzeittest](rasppi/wallbox/tests/automation_soak.py) verwendet einen
+Reader, PTY, lokalen Mosquitto und simulierte HTTP-Quellen. Vor und nach
+der Regelung je 90 s ohne Stellaufträge, durchgehend 2 s Telemetrietakt
+und ein Inspect alle 10 s. Dazwischen fünf gleich aufgebaute Fenster zu
+360 s: je vier Wechselzyklen mit PV, Stromanpassung, Pause oder Hausausfall,
+Wiederaufnahme, manuellem Stop, Custom und manuellem Stromeingriff. Die
+Hausleistung ist vorgegeben, die gemessene Fahrzeugleistung in dieser
+Fixture null. Die elektrische Last wird nicht physikalisch nachgebildet.
+
+Je Fenster werden die exakte Folge der Schreibtelegramme, die Readerzustände
+und die tatsächlichen Pollabstände ohne Startvorprüfung geprüft. Reaktionszeit
+für Inspect und manuelle Befehle: ab Start des Testclients einschließlich
+Anmeldung bis zur korrelierten MQTT-Antwort (<3 s). Für Automatik: ab Änderung
+der Eingabe bis zum letzten erwarteten PTY-Telegramm (<7 s inklusive
+Quellenabruf und Poll). Diese Prüfgrenze ersetzt nicht die kürzere Frist
+des einzelnen Schreibauftrags.
+
+Messung nur am Reader: CPU-Zeit (User + System aus `/proc/PID/stat`) pro
+verstrichener Sekunde in Prozent eines Kerns, RSS aus `smaps_rollup` und
+offene Deskriptoren alle 10 s. Testgrenzen, keine Standortvorgaben:
+Pollabstand <3 s, CPU <15 %, CPU-Spanne der Lastfenster <3 Prozentpunkte,
+RSS-Medianspanne höchstens 4096 KiB und FD-Medianspanne höchstens zwei.
+Auch die Spitzen der Stichproben unter Last und im Nachlauf werden gegen
+den ersten Leerlaufmedian geprüft. Keine Aussage über kürzere Zwischenpeaks,
+andere Dienste, physische Hardware oder einen unbegrenzt leckfreien Betrieb.
+
+**Betriebswechsel auf `a78f40b` (hardwarefrei unabhängig bestätigt).**
+Im [Reader-Test](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588627)
+prüft der [simulierte Bus](rasppi/wallbox/tests/automation_owner_test.py)
+drei Fälle: Nach manuellem Stop löst eine verspätete Aktivierung mit altem
+Guard keinen Schreibzugriff aus. Beim Stop während der Startvorbereitung
+folgen auf die Stromvorgabe nur Stop und kein Start. Nach manueller
+Übernahme und bewusster Neuaktivierung läuft die Simulation wieder mit 6 A.
+
+Im [Weblauf](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168892)
+wechselte der Browser von Manuell über das eigene Profil zur PV-Regelung.
+Nach Hausausfall und manuellem Stop blieb die Sperre auch bei Rückkehr
+der Hausdaten sichtbar. Maus, Tastatur und Touch ergaben jeweils die
+[erwarteten 13 Schreibtelegramme](rasppi/weboverlay/tests/control-e2e.py).
+Zwei unabhängige Sichtprüfungen umfassten 45 bzw. 52 synthetische Bilder.
+In mobilen Ganzseitenbildern liegt die feste Navigation teils über Inhalt.
+Nach Scrollen prüfte der [Layouttest](rasppi/weboverlay/tests/layout-browser.cjs)
+die sichtbaren Ziele zwischen Kopf- und Navigationsleiste und bediente sie
+bei 320 und 390 px per Touch. Das belegt nicht jede Scrollposition oder
+die Bedienung auf einem physischen Telefon.
+
+**Uhrfehler im Vorher/Nachher-Vergleich.** Der HTTP-Worker hält das
+Fehlerkennzeichen nach einem Zeitsprung bis zu einer anderen Aktivierungs-ID.
+Der alte Regler begann erst nach dem Löschen des Kennzeichens wieder damit,
+zwei lokale Zeitbeobachtungen zu vergleichen. So konnte er die erste neue
+Wahl nach stabiler Korrektur verbrauchen, ohne sie auszuführen.
+Im [Gegenversuch auf `56ce4e5`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52137327171)
+war der Produktcode unter `rasppi/wallbox/src` identisch mit `0f50092`.
+Auf allen vier Reader-Plattformen scheiterte die Prüfung
+`first explicit activation after stable HTTP clock recovery must work`.
+
+Die Prüfung bleibt im [korrigierten Stand `a78f40b`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906)
+erhalten. Sie bestand unter anderem auf
+[Bookworm arm64](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588389)
+und [Trixie amd64](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588653)
+zusammen mit den Gegenproben: kein automatisches Wiederanlaufen, kein Start
+bei einem zweiten Sprung mit gleichzeitiger Neuwahl, keine Wiederverwendung
+dieser Wahl. Der Test setzt Zeit und HTTP-Fehler am Engine-Eingang. Er
+verstellt nicht die Systemuhr eines Rechners oder laufenden HTTP-Workers.
+
+**Vergleichsmaßstab.** Beide Leerlauffenster verwenden denselben Prozess,
+Telemetrietakt und Inspect-Verkehr wie die Lastfenster. Vorher fehlt eine
+neue Aktivierung, nachher gilt die manuelle Sperre. Gegenübergestellt werden
+Betriebsarten derselben Version, nicht zwei Codeversionen. Der frühere
+[MQTT-Grenztest](rasppi/wallbox/tests/mqtt_limit_test.py) misst `VmRSS`
+nur 1,6 s bei einem übergroßen Header. Er liefert ebenso wenig eine
+Dauerbetriebsreferenz wie Archivlesezeiten oder DOM-Zugriffe.
+
+**Ausgeschlossener Vorlauf.** Auf [`00237e5`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52137126222/job/161217246184)
+wich die Telegrammfolge in Lastfenster 2, Slot 18 beim Wechsel auf PV ab.
+Die konkrete Abweichung ist nicht protokolliert. Die Testquelle änderte
+Plan und Messwert gleichzeitig. Der Reader veröffentlicht den Plan jedoch
+vor dem nächsten Hauswert. Er konnte daher den neuen Plan noch mit dem
+vorherigen Hauswert auswerten. Ob das hier geschah, ist nicht belegt.
+Der neue Test stellt den Hauswert vorab bereit und prüft vor der Aktivierung
+den frischen Abruf. Die erwarteten Schreibtelegramme bleiben unverändert.
+
+**Messprotokoll vom 27.12.2026.** [Bookworm/amd64, `a78f40b`](https://github.com/MarioL-Tech/EVSE-Control/actions/runs/52138168906/job/161220588759):
+Ubuntu-26.04-Runner, Docker `debian:bookworm-slim` (Digest beginnt mit
+`8fc23199a669`), Release mit GCC 12.2.0, libmodbus 3.1.6-2.1+deb12u1,
+libmosquitto 2.0.21 mit Projektpatch, Broker 2.0.11-1.2+deb12u2.
+Alle vier Reader-Jobs bestanden je zehn Tests und den separaten
+Sanitizer-Test. Der beschleunigte Lauf ergab in 35 simulierten Tagen
+3.024.000 Schritte, 383 Aufträge, 35 simulierte unklare Antworten und
+18 Uhrschutz-Stopps. Der separate Prozessneustart mit erhaltenem PV-Plan
+und die MQTT-Neuverbindung erlaubten keinen eigenständigen Start.
+Die PTY sah genau zwei vorbereitete Starts, je einen pro bewusster Wahl.
+
+**Echtzeit:** 1.980 s einschließlich beider Leerlauffenster, davon 1.800 s
+Regelbetrieb mit 20 Zyklen. RSS und FD: Median / Stichprobenmaximum. Pollabstand: größter gemessener
+Abstand innerhalb des Fensters einschließlich der Teilstücke am Rand,
+nicht über Fenstergrenzen hinweg. Reaktionszeiten: Median / 95. Perzentil / Maximum
+je Fenster. Bei neun oder zwölf Werten entspricht das 95. Perzentil
+dem Maximum (aufgerundeter Rang).
+
+| Fenster | s | CPU % | RSS KiB | FD | Polls | Abstand s | Hausausfälle | Schreibtelegramme |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vorher | 90 | 0,244 | 12880 / 12888 | 10 / 10 | 45 | 2,001 | 0 | 0 |
+| Last 1 | 360 | 0,253 | 13038 / 13052 | 10 / 10 | 180 | 2,001 | 2 | 44 |
+| Last 2 | 360 | 0,253 | 13056 / 13060 | 10 / 10 | 180 | 2,000 | 2 | 44 |
+| Last 3 | 360 | 0,253 | 13072 / 13076 | 10 / 10 | 180 | 2,001 | 2 | 44 |
+| Last 4 | 360 | 0,253 | 13076 / 13076 | 10 / 10 | 179 | 2,001 | 2 | 44 |
+| Last 5 | 360 | 0,253 | 13080 / 13080 | 10 / 10 | 180 | 2,000 | 2 | 44 |
+| Nachher | 90 | 0,244 | 13080 / 13080 | 10 / 10 | 45 | 2,001 | 0 | 0 |
+
+| Fenster | Inspect ms | Manuell ms | Eingang → PTY ms |
+| --- | ---: | ---: | ---: |
+| Vorher | 44,68 / 44,77 / 44,77 | – | – |
+| Last 1 | 496,25 / 963,04 / 964,43 | 43,94 / 44,01 / 44,01 | 3955,84 / 3962,90 / 3964,10 |
+| Last 2 | 504,81 / 980,04 / 981,13 | 43,96 / 44,89 / 44,89 | 3972,67 / 3979,48 / 3981,05 |
+| Last 3 | 513,40 / 998,19 / 998,99 | 43,98 / 44,14 / 44,14 | 3990,18 / 3997,76 / 3998,51 |
+| Last 4 | 522,33 / 1014,21 / 1015,71 | 44,25 / 45,17 / 45,17 | 2008,71 / 3999,22 / 3999,49 |
+| Last 5 | 530,21 / 1030,63 / 1032,10 | 44,91 / 45,08 / 45,08 | 2023,51 / 2030,07 / 2031,89 |
+| Nachher | 44,76 / 46,72 / 46,72 | – | – |
+
+**Bewertung.** Die CPU lag unter Last um 0,009 Prozentpunkte über beiden
+Leerlaufwerten. Der RSS-Median stieg innerhalb der Lastfenster um 42 KiB,
+im Nachlauf blieb er 200 KiB über dem Vorlauf. FD-Median und -Maximum
+lagen in jedem Fenster bei 10. Bei 989 Telemetrieabfragen blieb auch
+das Fenster mit 179 statt 180 Polls unter der Abstandsgrenze.
+
+Bei 198 Inspect-Anfragen stieg der Fenstermedian unter Last von 496,25 auf
+530,21 ms und fiel danach auf 44,76 ms zurück (vorher 44,68 ms).
+Auch der langsamste Inspect blieb unter 3 s. Die 60 manuellen Befehle
+benötigten höchstens 45,17 ms. Bei den 100 automatischen Reaktionen
+sank der Median ab Last 4 auf rund 2 s; das Maximum lag dort noch bei
+knapp 4 s. Aus den Fensterwerten lässt sich keine Ursache ableiten.
+
+Kein unerwarteter Fehler in den geprüften Abläufen: je Lastfenster zwei
+gezielt ausgelöste Hausausfälle mit Stop und Wiederaufnahme sowie 44
+Schreibtelegramme in der erwarteten Reihenfolge, insgesamt 220. Maßgeblich
+sind die Zustands-, Frist- und Telegrammprüfungen samt erfolgreichem
+Abschluss, nicht das feste Feld `unexpected_errors` als Logzähler.
+Die Ressourcen blieben innerhalb der vereinbarten Grenzen. Kein Anlass,
+für diesen Lastfall Takt oder Sicherheitsprüfungen zu ändern.
 
 ### Änderungs-/Prüfledger
 
