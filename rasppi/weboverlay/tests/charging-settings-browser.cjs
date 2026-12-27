@@ -239,12 +239,16 @@ const defaults = () => {
       fs.mkdirSync('/artifacts', { recursive: true });
       // Capture the actual editor viewport as well as the long page. Let the
       // system theme change paint before inspecting labels below the fold.
-      await page.locator('#charging-custom-adjust_seconds').evaluate(async input => {
-        input.scrollIntoView({ block: 'center', behavior: 'instant' });
-        await document.fonts.ready;
+      await page.locator('#charging-custom-adjust_seconds').evaluate(input =>
+        input.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      // Recheck the live transitions on each frame. A stale animation's
+      // finished promise must not hold up the remaining browser suites.
+      await page.waitForFunction(async scheme => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
-      });
+        return document.documentElement.dataset.effectiveTheme === scheme &&
+          document.fonts.status === 'loaded' &&
+          !document.getAnimations().some(a => a instanceof CSSTransition && a.playState !== 'finished');
+      }, colorScheme, { timeout: 10000 });
       const customNumbers = page.locator('#charging-fields input[type=number][id^="charging-custom-"]');
       assert.equal(await customNumbers.count(), 5);
       assert.deepEqual(await customNumbers.evaluateAll(inputs => inputs.filter(input => {

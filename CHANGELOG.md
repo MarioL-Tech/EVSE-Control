@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27 16:29 (Europe/Vienna)
+
+- Nach Zeitüberschreitungen im älteren Weblauf die Wartezeit für stabile Profilaufnahmen begrenzt und den Mauszeiger vor dem Tastatur-Fokustest außerhalb der Hilfetasten positioniert. Keine Änderung der Produktoberfläche.
+
 ## 2026-12-27 16:24 (Europe/Vienna)
 
 - Übertragung des Dial-Entwurfs nach zwei unabhängigen Sichtprüfungen bestätigt. Abweichende Darstellung der gesperrten Speichertaste dokumentiert. Die Tunneldiagnose bleibt offen.

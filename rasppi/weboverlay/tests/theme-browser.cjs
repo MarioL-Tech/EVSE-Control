@@ -300,6 +300,9 @@ async function secondGuiPass(browser, width, colorScheme) {
     await stop.click({ trial: true }); await shot('bedienung');
     await link.click(); await page.waitForURL(new URL('/einstellungen#env-heading', base).href);
     assert.equal(await page.locator(':target').getAttribute('id'), 'env-heading');
+    // Keep the pointer off help triggers while scrolling and testing focus.
+    // The preceding link click left it inside the form's future viewport.
+    await page.mouse.move(0, 0);
     await switchLayout(page);
     const info = page.locator('[data-setting-info="esp32-uid"]'), trigger = info.locator('.setting-help > summary');
     const tooltip = info.getByRole('tooltip'), uid = page.locator('#esp32-uid');
